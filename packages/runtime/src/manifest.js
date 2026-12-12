@@ -1,4 +1,4 @@
-import { lstat, readFile } from "node:fs/promises";
+import { lstat, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import {
   LineCounter,
@@ -195,13 +195,43 @@ function collectResolvedSources(value, baseLocations, overrideLocations, parts =
   return sources;
 }
 
-export async function loadAuthoredManifest(root, specPath, manifestPath) {
+export function loadAuthoredSpecSource(source, specPath = "<stdin>") {
+  const rawBytes = typeof source === "string"
+    ? Buffer.from(source, "utf8")
+    : Buffer.from(source);
+  const text = rawBytes.toString("utf8");
+  const spec = parseSpecSource(text, specPath);
+  const manifest = structuredClone(spec.frontmatter);
+  return {
+    manifest,
+    body: spec.body,
+    frontmatter: spec.frontmatter,
+    rawBytes,
+    provenance: {
+      sources: collectResolvedSources(manifest, {}, spec.locations),
+      overrides: []
+    }
+  };
+}
+
+export async function loadAuthoredManifest(root, specPath, baseManifestPath) {
+  if (root === null) {
+    const info = await lstat(specPath);
+    if (info.isSymbolicLink()) {
+      throw new SeedSpecError("A SeedSpec package root must not be a symbolic link", {
+        code: "UNSAFE_PACKAGE_CONTENT"
+      });
+    }
+    const rawBytes = await readFile(specPath);
+    return loadAuthoredSpecSource(rawBytes, specPath);
+  }
   await assertNoSymlinkPath(root, specPath);
-  if (manifestPath) await assertNoSymlinkPath(root, manifestPath);
-  const specSource = await readFile(specPath, "utf8");
+  if (baseManifestPath) await assertNoSymlinkPath(root, baseManifestPath);
+  const rawBytes = await readFile(specPath);
+  const specSource = rawBytes.toString("utf8");
   const spec = parseSpecSource(specSource, specPath);
-  const base = manifestPath
-    ? await readMappingFile(manifestPath, "SeedSpec base manifest")
+  const base = baseManifestPath
+    ? await readMappingFile(baseManifestPath, "SeedSpec base manifest")
     : { value: {}, locations: {} };
   const manifest = mergeMappings(base.value, spec.frontmatter);
   const overrides = collectOverrides(base.value, spec.frontmatter).map((entry) => {
@@ -223,6 +253,7 @@ export async function loadAuthoredManifest(root, specPath, manifestPath) {
     manifest,
     body: spec.body,
     frontmatter: spec.frontmatter,
+    rawBytes,
     provenance: {
       sources: collectResolvedSources(manifest, base.locations, spec.locations),
       overrides
@@ -264,6 +295,12 @@ async function expandSubject(
         items: section[collectionKey].length
       });
       continue;
+    }
+    if (root === null) {
+      throw new SeedSpecError(
+        `Single-file SeedSpec cannot reference external section file: ${section.path}`,
+        { code: "INVALID_SINGLE_FILE_REFERENCE" }
+      );
     }
     const externalPath = assertConventionalPath(
       root,
@@ -434,6 +471,104 @@ export function flattenManifest(record) {
     "---",
     record.definition
   ].join("\n");
+}
+
+async function listRelativeFiles(root, current = root, files = []) {
+  const entries = await readdir(current, { withFileTypes: true });
+  for (const entry of entries) {
+    const full = path.join(current, entry.name);
+    if (entry.isDirectory()) {
+      await listRelativeFiles(root, full, files);
+    } else if (entry.isFile()) {
+      files.push(path.relative(root, full).split(path.sep).join("/"));
+    }
+  }
+  return files;
+}
+
+export async function inlineRecordManifest(record, computeDigest) {
+  const manifest = structuredClone(record.manifest);
+
+  if (manifest.context_modules && record.root !== null) {
+    const contextRoot = path.resolve(record.root, "context-modules");
+    manifest.context_modules = await Promise.all(manifest.context_modules.map(async (module) => {
+      if (module.format?.path) {
+        throw new SeedSpecError(
+          `Cannot inline context module ${module.id}: format.path (${module.format.path}) references an external file`,
+          { code: "CANNOT_INLINE_MODULE" }
+        );
+      }
+      if (!module.path) return module;
+      const fullPath = resolvePackagePath(record.root, module.path);
+      const moduleDir = path.dirname(fullPath);
+      if (moduleDir !== contextRoot) {
+        const siblingFiles = await listRelativeFiles(moduleDir);
+        const entrypointName = path.basename(fullPath);
+        const extras = siblingFiles.filter((file) => file !== entrypointName);
+        if (extras.length > 0) {
+          throw new SeedSpecError(
+            `Cannot inline context module ${module.id}: module directory contains companion files (${extras.join(", ")})`,
+            { code: "CANNOT_INLINE_MODULE" }
+          );
+        }
+      }
+      const content = await readFile(fullPath, "utf8");
+      if (!content.trim()) {
+        throw new SeedSpecError(
+          `Cannot inline empty context module ${module.id}: ${module.path}`,
+          { code: "EMPTY_CONTEXT_MODULE" }
+        );
+      }
+      const { path: _omittedPath, ...rest } = module;
+      return { ...rest, inline: content };
+    }));
+  }
+
+  if (manifest.bundled_packages && record.root !== null) {
+    const edgesById = new Map(record.bundledPackages.map((edge) => [edge.declaration.id, edge]));
+    manifest.bundled_packages = await Promise.all(manifest.bundled_packages.map(async (declaration) => {
+      if (!declaration.path) return declaration;
+      const edge = edgesById.get(declaration.id);
+      const child = edge.record;
+      const childFiles = await listRelativeFiles(child.root);
+      const { path: _omittedPath, ...rest } = declaration;
+      if (childFiles.length === 1 && childFiles[0] === "SPEC.md") {
+        const rawChild = await readFile(child.specPath, "utf8");
+        return { ...rest, inline: rawChild };
+      }
+      const accounted = new Set(["SPEC.md"]);
+      if (child.manifestPath) accounted.add("seedspec.yaml");
+      for (const section of child.provenance.sections) {
+        if (section.source?.file && section.source.file.startsWith(`${child.root}${path.sep}`)) {
+          accounted.add(path.relative(child.root, section.source.file).split(path.sep).join("/"));
+        }
+      }
+      for (const mod of child.manifest.context_modules ?? []) {
+        if (mod.path) accounted.add(mod.path);
+      }
+      for (const nested of child.manifest.bundled_packages ?? []) {
+        if (nested.path) {
+          const nestedPrefix = `${path.dirname(nested.path)}/`;
+          for (const file of childFiles) {
+            if (file.startsWith(nestedPrefix)) accounted.add(file);
+          }
+        }
+      }
+      const unaccounted = childFiles.filter((file) => !accounted.has(file));
+      if (unaccounted.length > 0) {
+        throw new SeedSpecError(
+          `Cannot inline bundled package ${declaration.id}: contains extra files (${unaccounted.join(", ")})`,
+          { code: "CANNOT_INLINE_PACKAGE" }
+        );
+      }
+      const inlinedChildManifest = await inlineRecordManifest(child, computeDigest);
+      const inlinedChildSpec = flattenManifest({ ...child, manifest: inlinedChildManifest });
+      const newDigest = computeDigest(inlinedChildSpec);
+      return { ...rest, digest: newDigest, inline: inlinedChildSpec };
+    }));
+  }
+
+  return manifest;
 }
 
 export async function assertFile(root, relativePath, { directory, label }) {

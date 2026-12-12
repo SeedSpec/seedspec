@@ -15,7 +15,9 @@ distinct identities but use one coordinated first-party release version; see
 | `@seedspec/runtime` | `0.5.0` |
 | `@seedspec/cli` | `0.5.0` |
 
-Experimental. Advances the coordinated protocol baseline to family `0.5`.
+Experimental. Protocol 0.5 extends the `SPEC.md` package contract with external
+prerequisites, structured configuration schemas and synthetic previews,
+single-file portable bundles, and remix provenance.
 
 ### External prerequisites
 
@@ -24,6 +26,18 @@ Experimental. Advances the coordinated protocol baseline to family `0.5`.
   `domain`, `access`, `required`, `when_missing`, and `capabilities`.
 - Surface declared prerequisites in `inspect`, `check`, and `preview` without
   probing external systems or storing credentials.
+
+### Single-file portable bundles and CLI file/stdin input
+
+- Allow optional `inline` content mutually exclusive with `path` on
+  `context_modules` and `bundled_packages`.
+- Accept standalone Markdown spec file paths and `-` (stdin) in `validate`,
+  `digest`, `inspect`, `flatten`, and `check`, computing the same `SPEC.md`
+  digest across single files, stdin streams, inline bundled children, and
+  single-file directories.
+- Add `flatten --inline` (and `flattenPackage(..., { inline: true })`) to embed
+  eligible file-based context modules and bundled packages into one portable
+  `SPEC.md` without silently dropping companion files.
 
 ### Structured configuration shapes and synthetic preview
 

@@ -5,11 +5,11 @@ Reference command-line interface for the SeedSpec Protocol 0.5 structural core.
 
 ```bash
 npx @seedspec/cli init ./package [--id <id>] [--name <name>] [--force] [--json]
-npx @seedspec/cli validate ./package
-npx @seedspec/cli digest ./package
-npx @seedspec/cli inspect ./package [--json]
-npx @seedspec/cli flatten ./package [--output ./flattened/SPEC.md]
-npx @seedspec/cli check ./package [--json] [--strict]
+npx @seedspec/cli validate <./package | ./SPEC.md | ->
+npx @seedspec/cli digest <./package | ./SPEC.md | ->
+npx @seedspec/cli inspect <./package | ./SPEC.md | -> [--json]
+npx @seedspec/cli flatten <./package | ./SPEC.md | -> [--inline] [--output ./flattened/SPEC.md]
+npx @seedspec/cli check <./package | ./SPEC.md | -> [--json] [--strict]
     [--evidence <file>] [--evaluate ./evaluate.mjs --workspace ./impl]
     [--output <file.json>]
 npx @seedspec/cli lock ./package [--output seedspec.lock.json] [--json]
@@ -24,8 +24,10 @@ npx @seedspec/cli conformance [cases.yaml] [--json] [--output <report.json>]
 npx @seedspec/cli version [--json]
 ```
 
-`validate`, `digest`, and `inspect` are read-only. `flatten` writes only the
-explicit output path. `check` may run a caller-supplied evaluator against a
+`validate`, `digest`, and `inspect` accept a package directory, a standalone
+Markdown spec file, or `-` for stdin, and are read-only. `flatten` writes only
+the explicit output path (`--inline` embeds eligible context modules and
+bundled packages into one portable `SPEC.md`). `check` may run a caller-supplied evaluator against a
 workspace; it does not execute files from the package. `check --output` writes
 JSON: a shaped evidence record when verification ran, or the full check report
 otherwise. `init` writes `SPEC.md` and can print the created record as JSON.

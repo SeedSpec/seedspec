@@ -66,10 +66,25 @@ function digestCollectedFiles(files) {
   return `sha256:${packageHash.digest("hex")}`;
 }
 
+export function computeSingleFileDigest(source) {
+  const content = typeof source === "string"
+    ? Buffer.from(source, "utf8")
+    : Buffer.from(source);
+  return digestCollectedFiles([{ relativePath: "SPEC.md", content }]);
+}
+
 async function collectedDirectoryFiles(root) {
   const rootInfo = await lstat(root);
   if (rootInfo.isSymbolicLink()) {
     throw new SeedSpecError("A SeedSpec package root must not be a symbolic link", {
+      code: "UNSAFE_PACKAGE_CONTENT"
+    });
+  }
+  if (rootInfo.isFile()) {
+    return [{ relativePath: "SPEC.md", content: await readFile(root) }];
+  }
+  if (!rootInfo.isDirectory()) {
+    throw new SeedSpecError(`SeedSpec packages may contain only regular files and directories: ${root}`, {
       code: "UNSAFE_PACKAGE_CONTENT"
     });
   }

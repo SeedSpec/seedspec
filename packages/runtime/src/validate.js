@@ -5,12 +5,15 @@ import {
 } from "./configuration.js";
 import { SeedSpecError } from "./errors.js";
 import { resolvePackageLocation } from "./files.js";
-import { computePackageDigest } from "./integrity.js";
+import { computePackageDigest, computeSingleFileDigest } from "./integrity.js";
 import {
   assertFile,
   collectSuccessAnchors,
   expandManifestSections,
-  loadAuthoredManifest
+  flattenManifest,
+  inlineRecordManifest,
+  loadAuthoredManifest,
+  loadAuthoredSpecSource
 } from "./manifest.js";
 import {
   compileProtocolSchema,
@@ -145,6 +148,11 @@ function validateSemanticReferences(manifest, anchors) {
   assertReferences(tasks, criterionIds, "success_criteria", "Task");
   assertReferences(capabilities, criterionIds, "success_criteria", "Capability");
   for (const module of modules) {
+    if (typeof module.inline === "string" && !module.inline.trim()) {
+      throw new SeedSpecError(`Inline context module ${module.id} must contain non-empty content`, {
+        code: "EMPTY_CONTEXT_MODULE"
+      });
+    }
     for (const capability of module.applies_to?.capabilities ?? []) {
       if (!capabilityIds.has(capability)) {
         throw new SeedSpecError(
@@ -177,30 +185,44 @@ function validateSemanticReferences(manifest, anchors) {
 
 async function validateLocalReferences(root, manifest) {
   for (const module of manifest.context_modules ?? []) {
-    await assertFile(root, module.path, {
-      directory: "context-modules",
-      label: `Context module ${module.id}`
-    });
-    if (path.extname(module.path).toLowerCase() !== ".md") {
-      throw new SeedSpecError(`Context module entrypoint must be Markdown: ${module.path}`, {
-        code: "INVALID_CONTEXT_MODULE_PATH"
+    if (module.path) {
+      if (root === null) {
+        throw new SeedSpecError(
+          `Single-file SeedSpec cannot reference external context module path: ${module.path}`,
+          { code: "INVALID_SINGLE_FILE_REFERENCE" }
+        );
+      }
+      await assertFile(root, module.path, {
+        directory: "context-modules",
+        label: `Context module ${module.id}`
       });
-    }
-    if (module.type === "skill" && path.basename(module.path) !== "SKILL.md") {
-      throw new SeedSpecError(`Skill context module must use SKILL.md: ${module.path}`, {
-        code: "INVALID_CONTEXT_MODULE_PATH"
-      });
-    }
-    if (
-      module.type === "implementation-profile"
-      && path.basename(module.path) !== "PROFILE.md"
-    ) {
-      throw new SeedSpecError(
-        `Implementation profile context module must use PROFILE.md: ${module.path}`,
-        { code: "INVALID_CONTEXT_MODULE_PATH" }
-      );
+      if (path.extname(module.path).toLowerCase() !== ".md") {
+        throw new SeedSpecError(`Context module entrypoint must be Markdown: ${module.path}`, {
+          code: "INVALID_CONTEXT_MODULE_PATH"
+        });
+      }
+      if (module.type === "skill" && path.basename(module.path) !== "SKILL.md") {
+        throw new SeedSpecError(`Skill context module must use SKILL.md: ${module.path}`, {
+          code: "INVALID_CONTEXT_MODULE_PATH"
+        });
+      }
+      if (
+        module.type === "implementation-profile"
+        && path.basename(module.path) !== "PROFILE.md"
+      ) {
+        throw new SeedSpecError(
+          `Implementation profile context module must use PROFILE.md: ${module.path}`,
+          { code: "INVALID_CONTEXT_MODULE_PATH" }
+        );
+      }
     }
     if (module.format?.path) {
+      if (root === null) {
+        throw new SeedSpecError(
+          `Single-file SeedSpec cannot reference external format path: ${module.format.path}`,
+          { code: "INVALID_SINGLE_FILE_REFERENCE" }
+        );
+      }
       await assertFile(root, module.format.path, {
         directory: "formats",
         label: `Format documentation for ${module.id}`
@@ -235,104 +257,162 @@ function assertIdentity(record, packages) {
       {
         code: "COMPOSITION_IDENTITY_COLLISION",
         details: [
-          `${existing.manifest.version} ${existing.digest} at ${existing.root}`,
-          `${record.manifest.version} ${record.digest} at ${record.root}`
+          `${existing.manifest.version} ${existing.digest} at ${existing.root ?? existing.specPath}`,
+          `${record.manifest.version} ${record.digest} at ${record.root ?? record.specPath}`
         ]
       }
     );
   }
 }
 
+async function validateAuthoredTree({ mode, root, specPath, manifestPath, authored }, state) {
+  const label = root ?? specPath;
+  const validateManifest = await compileProtocolSchema("seedspec.schema.json");
+  if (!validateManifest(authored.manifest)) {
+    throw new SeedSpecError(`Invalid SeedSpec manifest: ${label}`, {
+      code: "INVALID_MANIFEST",
+      details: formatSchemaErrors(validateManifest.errors)
+    });
+  }
+  if (!authored.body.trim()) {
+    throw new SeedSpecError(`SPEC.md must contain specification prose: ${specPath}`, {
+      code: "EMPTY_SPEC"
+    });
+  }
+  assertSectionIds(authored.manifest);
+  const expanded = await expandManifestSections(
+    root,
+    authored.manifest,
+    authored.provenance.sources,
+    specPath
+  );
+  if (!validateManifest(expanded.manifest)) {
+    throw new SeedSpecError(`Expanded SeedSpec manifest is invalid: ${label}`, {
+      code: "INVALID_EXPANDED_MANIFEST",
+      details: formatSchemaErrors(validateManifest.errors)
+    });
+  }
+  const successAnchors = collectSuccessAnchors(authored.body);
+  validateSemanticReferences(expanded.manifest, successAnchors);
+  await validateLocalReferences(root, expanded.manifest);
+
+  const bundledPackages = [];
+  for (const declaration of expanded.manifest.bundled_packages ?? []) {
+    let child;
+    if (declaration.inline !== undefined) {
+      child = await validateSpecSourceTree(
+        declaration.inline,
+        state,
+        `inline:${declaration.id}`
+      );
+    } else {
+      if (root === null) {
+        throw new SeedSpecError(
+          `Single-file SeedSpec cannot reference external bundled package path: ${declaration.path}`,
+          { code: "INVALID_SINGLE_FILE_REFERENCE" }
+        );
+      }
+      child = await validatePackageTree(bundledRoot(root, declaration), state);
+    }
+    const mismatches = [
+      child.manifest.id === declaration.id
+        ? null
+        : `id: declared ${declaration.id}; bundled ${child.manifest.id}`,
+      child.manifest.version === declaration.version
+        ? null
+        : `version: declared ${declaration.version}; bundled ${child.manifest.version}`,
+      child.digest === declaration.digest
+        ? null
+        : `digest: declared ${declaration.digest}; bundled ${child.digest}`
+    ].filter(Boolean);
+    if (mismatches.length > 0) {
+      throw new SeedSpecError(`Bundled package identity does not match ${declaration.id}`, {
+        code: "BUNDLED_PACKAGE_IDENTITY_MISMATCH",
+        details: mismatches
+      });
+    }
+    bundledPackages.push({ declaration, record: child });
+  }
+
+  const digest = mode === "directory"
+    ? await computePackageDigest(root)
+    : computeSingleFileDigest(authored.rawBytes);
+
+  const record = {
+    mode,
+    root,
+    specPath,
+    manifestPath,
+    manifest: expanded.manifest,
+    authoredManifest: authored.manifest,
+    definitionPath: specPath,
+    definition: authored.body,
+    digest,
+    provenance: {
+      ...authored.provenance,
+      sections: expanded.sections,
+      success_anchors: successAnchors
+    },
+    bundledPackages
+  };
+  assertIdentity(record, state.packages);
+  return record;
+}
+
+async function validateSpecSourceTree(source, state, label = "<stdin>") {
+  const authored = loadAuthoredSpecSource(source, label);
+  return validateAuthoredTree({
+    mode: "single-file",
+    root: null,
+    specPath: label,
+    manifestPath: null,
+    authored
+  }, state);
+}
+
 async function validatePackageTree(inputPath, state) {
-  const { root, specPath, manifestPath } = await resolvePackageLocation(inputPath);
-  const canonicalRoot = path.resolve(root);
-  if (state.active.has(canonicalRoot)) {
-    throw new SeedSpecError(`Bundled package cycle reaches ${canonicalRoot}`, {
+  const { mode, root, specPath, manifestPath } = await resolvePackageLocation(inputPath);
+  const canonicalKey = path.resolve(root ?? specPath);
+  if (state.active.has(canonicalKey)) {
+    throw new SeedSpecError(`Bundled package cycle reaches ${canonicalKey}`, {
       code: "BUNDLED_PACKAGE_CYCLE"
     });
   }
-  state.active.add(canonicalRoot);
+  state.active.add(canonicalKey);
   try {
     const authored = await loadAuthoredManifest(root, specPath, manifestPath);
-    const validateManifest = await compileProtocolSchema("seedspec.schema.json");
-    if (!validateManifest(authored.manifest)) {
-      throw new SeedSpecError(`Invalid SeedSpec manifest: ${root}`, {
-        code: "INVALID_MANIFEST",
-        details: formatSchemaErrors(validateManifest.errors)
-      });
-    }
-    if (!authored.body.trim()) {
-      throw new SeedSpecError(`SPEC.md must contain specification prose: ${specPath}`, {
-        code: "EMPTY_SPEC"
-      });
-    }
-    assertSectionIds(authored.manifest);
-    const expanded = await expandManifestSections(
-      root,
-      authored.manifest,
-      authored.provenance.sources,
-      specPath
-    );
-    if (!validateManifest(expanded.manifest)) {
-      throw new SeedSpecError(`Expanded SeedSpec manifest is invalid: ${root}`, {
-        code: "INVALID_EXPANDED_MANIFEST",
-        details: formatSchemaErrors(validateManifest.errors)
-      });
-    }
-    const successAnchors = collectSuccessAnchors(authored.body);
-    validateSemanticReferences(expanded.manifest, successAnchors);
-    await validateLocalReferences(root, expanded.manifest);
-
-    const bundledPackages = [];
-    for (const declaration of expanded.manifest.bundled_packages ?? []) {
-      const child = await validatePackageTree(bundledRoot(root, declaration), state);
-      const mismatches = [
-        child.manifest.id === declaration.id
-          ? null
-          : `id: declared ${declaration.id}; bundled ${child.manifest.id}`,
-        child.manifest.version === declaration.version
-          ? null
-          : `version: declared ${declaration.version}; bundled ${child.manifest.version}`,
-        child.digest === declaration.digest
-          ? null
-          : `digest: declared ${declaration.digest}; bundled ${child.digest}`
-      ].filter(Boolean);
-      if (mismatches.length > 0) {
-        throw new SeedSpecError(`Bundled package identity does not match ${declaration.id}`, {
-          code: "BUNDLED_PACKAGE_IDENTITY_MISMATCH",
-          details: mismatches
-        });
-      }
-      bundledPackages.push({ declaration, record: child });
-    }
-
-    const digest = await computePackageDigest(root);
-    const record = {
+    return await validateAuthoredTree({
+      mode,
       root,
       specPath,
       manifestPath,
-      manifest: expanded.manifest,
-      authoredManifest: authored.manifest,
-      definitionPath: specPath,
-      definition: authored.body,
-      digest,
-      provenance: {
-        ...authored.provenance,
-        sections: expanded.sections,
-        success_anchors: successAnchors
-      },
-      bundledPackages
-    };
-    assertIdentity(record, state.packages);
-    return record;
+      authored
+    }, state);
   } finally {
-    state.active.delete(canonicalRoot);
+    state.active.delete(canonicalKey);
   }
 }
 
-export async function validatePackage(inputPath) {
-  return validatePackageTree(inputPath, {
+export async function validateSpecSource(source, { label = "<stdin>" } = {}) {
+  return validateSpecSourceTree(source, {
+    active: new Set(),
+    packages: new Map()
+  }, label);
+}
+
+export async function validatePackage(input) {
+  if (input && typeof input === "object" && "source" in input) {
+    return validateSpecSource(input.source, { label: input.label });
+  }
+  return validatePackageTree(input, {
     active: new Set(),
     packages: new Map()
   });
+}
+
+export async function flattenPackage(input, { inline = false } = {}) {
+  const record = await validatePackage(input);
+  if (!inline) return flattenManifest(record);
+  const manifest = await inlineRecordManifest(record, computeSingleFileDigest);
+  return flattenManifest({ ...record, manifest });
 }

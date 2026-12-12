@@ -4,13 +4,11 @@
 
 ## Package
 
-- **SeedSpec package**: a folder whose entrypoint is `SPEC.md`. Optional
-  `seedspec.yaml` is a base manifest. Frontmatter wins.
+- **SeedSpec package**: a folder whose entrypoint is `SPEC.md` (with optional
+  base manifest `seedspec.yaml`; frontmatter wins), or a standalone single-file
+  Markdown specification.
 - **digest**: lowercase `sha256:` of authored portable bytes. Identifies
   content. Does not prove publisher, safety, or quality.
-- **derived_from**: optional descriptive metadata coordinate naming parent
-  SeedSpec package ID, version, and digest. Does not prove lineage or
-  licensing.
 - **kind**: optional shape hint. Does not change validity or composition.
 - **target_protocol**: optional family label. The
   installed runtime supplies the exact schema.
@@ -27,18 +25,21 @@
 - **preview**: optional synthetic sample inputs (`configuration` and/or `data`)
   for visual previews and configuration binding checks. Never adopter selections
   or real data.
+- **derived_from**: optional descriptive metadata coordinate naming parent
+  SeedSpec package ID, version, and digest. Does not prove lineage or
+  licensing.
 - **success criterion**: an acceptance claim. An anchor traces prose to a
   criterion. Neither is verification evidence.
 - **capability**: package-local observable behavior. Not a dependency
   graph. Not proof that current code has the behavior.
 - **task**: ordered implementation guidance. Advisory. Not a workflow the
   protocol runs. Completing tasks does not prove success.
-- **context module**: supporting readable material with a direct
-  entrypoint. Visibility is not mutation or execution.
+- **context module**: supporting readable material referenced by package path
+  or embedded inline. Visibility is not mutation or execution.
 - **implementation profile**: a context module describing one legitimate
   way to realize the intent. Selecting it does not prove compatibility.
 - **bundled child**: another package included by exact id, version,
-  digest, and path. Optional children are project selection.
+  digest, and path or inline `SPEC.md`. Optional children are project selection.
 
 ## Claims
 

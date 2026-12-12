@@ -51,9 +51,11 @@ requirements beyond the protocol.
 ```bash
 npx seedspec init ./package
 npx seedspec validate ./package
+npx seedspec validate ./SPEC.md
 npx seedspec digest ./package
 npx seedspec inspect ./package --json
 npx seedspec flatten ./package --output ./flattened/SPEC.md
+npx seedspec flatten ./package --inline --output ./portable.md
 npx seedspec check ./package
 npx seedspec preview ./package
 npx seedspec project ./package

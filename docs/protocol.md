@@ -7,13 +7,16 @@ tool-readable declarations. `SPEC.md` is the required package entrypoint.
 
 ## Package structure
 
-The minimum package is:
+A package can be stored as a directory or shared as a standalone single-file
+Markdown specification.
+
+The minimum directory package is:
 
 ```text
 SPEC.md
 ```
 
-Optional protocol locations are:
+Optional protocol locations in a directory package are:
 
 ```text
 SPEC.md
@@ -28,6 +31,12 @@ formats/
 context-modules/
 bundled-packages/
 ```
+
+A single-file package is one Markdown file (or UTF-8 stream) containing YAML
+frontmatter and nonempty Markdown prose. Single-file packages do not read
+sibling files and must not declare external `path` references for sections,
+context modules, format documentation, or bundled packages. They may carry
+inline sections, inline `context_modules`, and inline `bundled_packages`.
 
 `SPEC.md` contains optional YAML frontmatter and nonempty Markdown prose. The
 prose has no required headings or section structure.
@@ -108,12 +117,15 @@ during validation.
 
 ## Manifest sources
 
-Tools load manifest sources in this order:
+For directory packages, tools load manifest sources in this order:
 
 1. Load root `seedspec.yaml` when it exists.
 2. Load YAML frontmatter from root `SPEC.md`.
 3. Merge the frontmatter over the base manifest.
 4. Validate the resolved manifest.
+
+For single-file packages, tools load YAML frontmatter only from that file or
+stream and ignore sibling files.
 
 Mappings merge recursively. Frontmatter arrays, scalars, YAML `null`, and
 mismatched types replace the base value. Arrays never merge by identity,
@@ -122,8 +134,8 @@ position, or inferred meaning.
 Each source must contain a YAML mapping. Duplicate YAML keys are invalid. The
 resolved manifest must contain every required package field.
 
-All paths resolve from the package root. The package digest covers both
-manifest sources and all other package files.
+All paths in a directory package resolve from the package root. The package
+digest covers both manifest sources and all other package files.
 
 ## Inline collections and sections
 
@@ -169,6 +181,8 @@ execution branches.
 | Capabilities | `items` | `capabilities/` |
 
 External section files must use YAML and contain only the expected collection.
+Single-file packages may use inline sections but must not use external `path`
+sections.
 
 ## Configuration
 
@@ -402,7 +416,8 @@ selected implementation-profile module.
 
 ## Context modules
 
-Context modules provide addressable supporting Markdown:
+Context modules provide addressable supporting Markdown, either referenced by
+package path or embedded inline:
 
 ```yaml
 context_modules:
@@ -419,10 +434,18 @@ context_modules:
       stages: [verification]
       capabilities: [daily-summary]
       success_criteria: [configured-destination]
+
+  - id: release-runbook
+    type: reference
+    description: Operational checklist carried inside a single-file package.
+    inline: |
+      # Release runbook
+
+      Verify the release window before generating output.
 ```
 
-Every module requires `id`, `type`, `description`, and `path`. Supported types
-are:
+Every module requires `id`, `type`, `description`, and exactly one of `path` or
+`inline`. Supported types are:
 
 ```text
 intent
@@ -434,15 +457,21 @@ reference
 implementation-profile
 ```
 
-The path points directly to a Markdown entrypoint under `context-modules/`.
-Its parent directory is the module root. Skill modules use `SKILL.md`.
-Implementation profiles use `PROFILE.md`. Other types can use any Markdown
-filename.
+When `path` is used, it points directly to a Markdown entrypoint under
+`context-modules/` in a directory package. Its parent directory is the module
+root. Skill modules use `SKILL.md`. Implementation profiles use `PROFILE.md`.
+Other types can use any Markdown filename.
+
+When `inline` is used, it contains nonempty Markdown content directly in the
+manifest so the module travels inside a single-file `SPEC.md`. Inline content
+remains untrusted input and must not be executed during validation, inspection,
+or flattening.
 
 `format` is optional. When present, it requires an identifier and can include a
-version, local documentation under `formats/`, and an HTTPS documentation URL.
-Format IDs are dispatch hints, not URLs. Tools must never fetch a format URL
-automatically. Declaring a format does not install or authorize tools.
+version, local documentation under `formats/` (directory packages only), and an
+HTTPS documentation URL. Format IDs are dispatch hints, not URLs. Tools must
+never fetch a format URL automatically. Declaring a format does not install or
+authorize tools.
 
 `applies_to` is optional. Its supported dimensions are lifecycle `stages`,
 local `capabilities`, and local `success_criteria`. Values within one dimension
@@ -455,15 +484,16 @@ An implementation profile is a context module:
 
 ```yaml
 context_modules:
-  - id: cloudflare-worker
+  - id: worker-profile
     type: implementation-profile
-    description: Realize the specification on Cloudflare Workers.
-    path: context-modules/cloudflare-worker/PROFILE.md
+    description: Realize the specification on a serverless worker runtime.
+    path: context-modules/worker-profile/PROFILE.md
 ```
 
-`PROFILE.md` is unrestricted Markdown. It has no required frontmatter,
-headings, or sections. A harness can use headings as progressive-disclosure
-boundaries, but heading names have no protocol-defined meaning.
+`PROFILE.md` (or `inline` content when embedded) is unrestricted Markdown. It
+has no required frontmatter, headings, or sections. A harness can use headings
+as progressive-disclosure boundaries, but heading names have no
+protocol-defined meaning.
 
 Tooling presents profiles as selectable implementation directions. A selected
 profile is project state. It is not written back into the package. Profile
@@ -471,7 +501,8 @@ scripts remain untrusted and require separate execution authorization.
 
 ## Bundled packages
 
-Bundled packages are independently valid SeedSpec packages:
+Bundled packages are independently valid SeedSpec packages, referenced either
+by package path or embedded inline:
 
 ```yaml
 bundled_packages:
@@ -482,11 +513,16 @@ bundled_packages:
     optional: true
 ```
 
-Each declaration requires `id`, `version`, `digest`, and `path`. `optional`
-defaults to `false`.
+Each declaration requires `id`, `version`, `digest`, and exactly one of `path`
+or `inline`. `optional` defaults to `false`.
+
+When `path` is used in a directory package, it points to
+`bundled-packages/<package>/SPEC.md`. When `inline` is used, its UTF-8 bytes
+are a complete standalone single-file `SPEC.md` whose single-file digest matches
+`digest`.
 
 The declaration must match the child's package ID, version, and digest. The
-child validates independently and can contain its own base manifest and nested
+child validates independently and can contain its own declarations and nested
 children. Duplicate package IDs with different versions or digests are invalid
 within one resolved package tree.
 

@@ -1,5 +1,5 @@
 import { protocolVersion } from "@seedspec/protocol";
-import { validatePackage } from "./validate.js";
+import { validatePackage, validateSpecSource } from "./validate.js";
 
 function inspectChild(edge) {
   return {
@@ -7,15 +7,14 @@ function inspectChild(edge) {
     name: edge.record.manifest.name,
     version: edge.record.manifest.version,
     digest: edge.record.digest,
-    path: edge.declaration.path,
+    ...(edge.declaration.path ? { path: edge.declaration.path } : { inline: true }),
     optional: edge.declaration.optional ?? false,
     capabilities: edge.record.manifest.capabilities ?? {},
     children: edge.record.bundledPackages.map(inspectChild)
   };
 }
 
-export async function inspectPackage(inputPath) {
-  const record = await validatePackage(inputPath);
+function inspectionFromRecord(record) {
   const { manifest } = record;
   const anchoredCriteria = new Set(
     record.provenance.success_anchors.map(({ id }) => id)
@@ -53,6 +52,14 @@ export async function inspectPackage(inputPath) {
     bundled_packages: record.bundledPackages.map(inspectChild),
     extensions: manifest.extensions ?? {}
   };
+}
+
+export async function inspectSpecSource(source, { label = "<stdin>" } = {}) {
+  return inspectionFromRecord(await validateSpecSource(source, { label }));
+}
+
+export async function inspectPackage(input) {
+  return inspectionFromRecord(await validatePackage(input));
 }
 
 export function formatInspection(inspection) {
