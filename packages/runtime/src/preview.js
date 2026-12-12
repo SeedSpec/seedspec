@@ -16,6 +16,15 @@ function htmlPage(report, extra = {}) {
       <td class="${state}">${state}</td>
     </tr>`;
   }).join("");
+  const prerequisites = (report.coverage.prerequisites ?? []).map((item) => (
+    `<tr>
+      <td><code>${escapeHtml(item.id)}</code></td>
+      <td>${escapeHtml(item.domain ?? "—")}</td>
+      <td>${escapeHtml(item.access ?? "—")}</td>
+      <td>${item.required ? "required" : "optional"}</td>
+      <td>${escapeHtml(item.description)}${item.when_missing ? `<br><span class="muted">When missing: ${escapeHtml(item.when_missing)}</span>` : ""}</td>
+    </tr>`
+  )).join("");
   const issues = report.issues.map((issue) => (
     `<li class="${issue.severity}"><strong>${escapeHtml(issue.code)}</strong> ${escapeHtml(issue.message)}</li>`
   )).join("");
@@ -68,6 +77,13 @@ function htmlPage(report, extra = {}) {
         <tbody>${criteria || `<tr><td colspan="5" class="muted">No success criteria</td></tr>`}</tbody>
       </table>
     </section>
+    ${prerequisites ? `<section class="card">
+      <h2>Prerequisites</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Domain</th><th>Access</th><th>Requirement</th><th>Description</th></tr></thead>
+        <tbody>${prerequisites}</tbody>
+      </table>
+    </section>` : ""}
     <section class="card">
       <h2>Authoring survey</h2>
       ${survey ? `<ul>${survey}</ul>` : "<p class=\"muted\">No survey prompts. Claims are anchored and enforceable.</p>"}

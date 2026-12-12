@@ -36,6 +36,8 @@ child coordinate. It does not absorb the child's declarations.
 ## Structured roles
 
 - Configuration declares selectable inputs.
+- Prerequisites declare external system and access hints for adopter readiness
+  review.
 - Success criteria declare acceptance claims.
 - Success anchors connect claims to supporting specification prose.
 - Capabilities identify observable package functionality.
@@ -63,8 +65,8 @@ A conforming tool:
 9. Computes package digests from authored bytes.
 10. Reports resolved values and provenance.
 
-Tools must not fetch format URLs or execute package content during this
-process.
+Tools must not fetch format URLs, probe external prerequisites, or execute
+package content during this process.
 
 ## Claim boundaries
 
@@ -74,6 +76,7 @@ does not prove:
 - that the prose is complete;
 - that the author controls a namespace;
 - that recorded `derived_from` lineage or licensing is accurate;
+- that external prerequisites are reachable or authorized;
 - that a capability is useful;
 - that an implementation satisfies the package;
 - that evidence is trustworthy; or

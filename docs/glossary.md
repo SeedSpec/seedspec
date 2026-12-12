@@ -21,6 +21,8 @@
   in the `SPEC.md` prose.
 - **configuration**: selectable inputs with behavioral effect. An example
   is not a selection.
+- **prerequisite**: a declared external system, access level, and fallback hint
+  for adopter readiness review. Not credentials or proof of access.
 - **success criterion**: an acceptance claim. An anchor traces prose to a
   criterion. Neither is verification evidence.
 - **capability**: package-local observable behavior. Not a dependency

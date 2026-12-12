@@ -42,6 +42,7 @@ function assertReferences(items, known, field, label) {
 function assertSectionIds(manifest) {
   const sections = [
     ["configuration", manifest.configuration?.sections],
+    ["prerequisites", manifest.prerequisites?.sections],
     ["success", manifest.success?.sections],
     ["tasks", manifest.tasks?.sections],
     ["capabilities", manifest.capabilities?.sections]
@@ -98,12 +99,14 @@ function validateConfigurationVariables(variables) {
 
 function validateSemanticReferences(manifest, anchors) {
   const variables = manifest.configuration?.variables ?? [];
+  const prerequisites = manifest.prerequisites?.items ?? [];
   const criteria = manifest.success?.criteria ?? [];
   const tasks = manifest.tasks?.items ?? [];
   const capabilities = manifest.capabilities?.items ?? [];
   const modules = manifest.context_modules ?? [];
 
   assertUnique(variables, "Configuration variable");
+  assertUnique(prerequisites, "Prerequisite");
   const criterionIds = assertUnique(criteria, "Success criterion");
   assertUnique(tasks, "Task");
   const capabilityIds = assertUnique(capabilities, "Capability");
@@ -115,6 +118,7 @@ function validateSemanticReferences(manifest, anchors) {
   for (const capability of capabilities) {
     assertUnique(capability.outcomes, `Outcome in capability ${capability.id}`);
   }
+  assertReferences(prerequisites, capabilityIds, "capabilities", "Prerequisite");
   assertReferences(tasks, capabilityIds, "capabilities", "Task");
   assertReferences(tasks, criterionIds, "success_criteria", "Task");
   assertReferences(capabilities, criterionIds, "success_criteria", "Capability");
