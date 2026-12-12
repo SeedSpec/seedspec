@@ -306,8 +306,10 @@ export async function expandManifestSections(root, authoredManifest, sources, fa
   const sections = [];
   const subjects = [
     ["configuration", "variables", "configuration"],
+    ["prerequisites", "items", "prerequisites"],
     ["success", "criteria", "success"],
-    ["tasks", "items", "tasks"]
+    ["tasks", "items", "tasks"],
+    ["capabilities", "items", "capabilities"]
   ];
   for (const [key, collectionKey, directory] of subjects) {
     if (!manifest[key]) continue;
@@ -322,22 +324,6 @@ export async function expandManifestSections(root, authoredManifest, sources, fa
     );
     manifest[key] = expanded.value;
     sections.push(...expanded.sections.map((section) => ({ subject: key, ...section })));
-  }
-  if (manifest.capabilities) {
-    const expanded = await expandSubject(
-      root,
-      manifest.capabilities,
-      "items",
-      "capabilities",
-      "$.capabilities",
-      sources,
-      fallbackSource
-    );
-    manifest.capabilities = expanded.value;
-    sections.push(...expanded.sections.map((section) => ({
-      subject: "capabilities",
-      ...section
-    })));
   }
   return { manifest, sections };
 }

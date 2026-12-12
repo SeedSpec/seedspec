@@ -606,3 +606,76 @@ metadata:
 `);
   await assert.rejects(validatePackage(missingDigestRoot), { code: "INVALID_MANIFEST" });
 });
+
+test("prerequisites support inline items, external sections, and capability validation", async () => {
+  const root = await workspace();
+  await put(root, "SPEC.md", `---
+${minimumFrontmatter("prereq-pkg")}
+capabilities:
+  items:
+    - id: changelog
+      name: Changelog
+      description: Compiles release notes.
+prerequisites:
+  sections:
+    - id: external-systems
+      items:
+        - id: git-repo
+          domain: git
+          access: read
+          required: true
+          description: Read commit and PR history.
+          capabilities: [changelog]
+    - id: optional-systems
+      path: prerequisites/optional.yaml
+---
+# Changelog
+
+Generates release notes.
+`);
+  await put(root, "prerequisites/optional.yaml", `items:
+  - id: issue-tracker
+    domain: issue-tracker
+    access: read
+    required: false
+    description: Cross-reference completed tickets.
+    when_missing: Fall back to commit messages and PR titles.
+    capabilities: [changelog]
+`);
+
+  const record = await validatePackage(root);
+  assert.deepEqual(
+    record.manifest.prerequisites.items.map(({ id }) => id),
+    ["git-repo", "issue-tracker"]
+  );
+  const inspection = await inspectPackage(root);
+  assert.equal(inspection.prerequisites.items.length, 2);
+  assert.match(formatInspection(inspection), /Prerequisites: 2/u);
+
+  const badCap = await workspace();
+  await put(badCap, "SPEC.md", `---
+${minimumFrontmatter("bad-prereq")}
+prerequisites:
+  items:
+    - id: git-repo
+      description: Read commit history.
+      capabilities: [unknown-cap]
+---
+# Bad prereq
+`);
+  await assert.rejects(validatePackage(badCap), { code: "INVALID_CROSS_REFERENCE" });
+
+  const dupId = await workspace();
+  await put(dupId, "SPEC.md", `---
+${minimumFrontmatter("dup-prereq")}
+prerequisites:
+  items:
+    - id: git-repo
+      description: First git repo.
+    - id: git-repo
+      description: Duplicate git repo.
+---
+# Dup prereq
+`);
+  await assert.rejects(validatePackage(dupId), { code: "DUPLICATE_ID" });
+});

@@ -30,6 +30,13 @@ cases:
     expect:
       result: pass
 
+  - id: validate-prerequisites-sections
+    description: Prerequisites expand inline and external sections and resolve capability references.
+    operation: validate
+    package: fixtures/prerequisites-sections
+    expect:
+      result: pass
+
   - id: validate-derived-from-array
     description: Metadata derived_from accepts a nonempty array of unique parent coordinates.
     operation: validate
@@ -76,6 +83,14 @@ cases:
     expect:
       result: fail
       code: INVALID_SUCCESS_ANCHOR
+
+  - id: reject-unknown-prerequisite-capability
+    description: Prerequisite capability references must resolve locally.
+    operation: validate
+    package: fixtures/invalid-prerequisite-capability
+    expect:
+      result: fail
+      code: INVALID_CROSS_REFERENCE
 
   - id: minimum-digest-vector
     description: The minimum package matches the normative package digest algorithm.
@@ -160,6 +175,47 @@ cases:
                   name: Ready
                   description: Reports readiness.
             children: []
+
+  - id: inspect-prerequisites-sections
+    description: Inspection expands prerequisite sections and records external prerequisite sources.
+    operation: inspect
+    package: fixtures/prerequisites-sections
+    expect:
+      result: pass
+      inspection:
+        resolved_manifest:
+          id: prerequisites-sections
+          name: Prerequisites sections
+          version: "1.0.0"
+          target_protocol: "0.5"
+          capabilities:
+            items:
+              - id: release-notes
+                name: Release notes
+                description: Compiles release notes for a release window.
+          prerequisites:
+            items:
+              - id: git-repo
+                domain: git
+                access: read
+                required: true
+                description: Read commit and pull request history for the release window.
+                capabilities: [release-notes]
+              - id: issue-tracker
+                domain: issue-tracker
+                access: read
+                required: false
+                description: Cross-reference completed tickets for the release window.
+                when_missing: Fall back to git commit messages and pull request titles.
+                capabilities: [release-notes]
+        source_paths:
+          - SPEC.md
+          - prerequisites/external.yaml
+        override_paths: []
+        section_ids: [prerequisites:core, prerequisites:external]
+        success_anchor_ids: []
+        unanchored_success_criteria: []
+        bundled_packages: []
 
   - id: flatten-minimum
     description: Flattened output is a valid standalone package.

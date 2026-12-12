@@ -10,7 +10,8 @@ entrypoints, format documentation, and bundled children. Resolve and validate
 the package. Validate success anchors and local structured references. Write
 nothing. Return stable diagnostics on failure.
 
-Validation never executes scripts or fetches URLs.
+Validation never executes scripts, fetches URLs, or connects to external
+systems.
 
 ## `digest`
 
@@ -68,8 +69,8 @@ operations. Validation still does not prove implementation conformance.
 
 ### `check`
 
-Validate the package. Report success criteria, anchors, evaluation modules, and
-which claims are enforceable.
+Validate the package. Report success criteria, anchors, evaluation modules,
+declared prerequisites, and which claims are enforceable.
 
 Without evidence, `check` is an authoring preview. Unanchored or unenforceable
 criteria are review warnings unless `--strict` is set.

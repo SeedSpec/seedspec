@@ -20,6 +20,7 @@ SPEC.md
 seedspec.yaml
 README.md
 configuration/
+prerequisites/
 success/
 tasks/
 capabilities/
@@ -126,7 +127,8 @@ manifest sources and all other package files.
 
 ## Inline collections and sections
 
-Configuration, success, tasks, and capabilities use one expansion rule.
+Configuration, prerequisites, success, tasks, and capabilities use one
+expansion rule.
 
 A subject contains its inline collection or `sections`. It cannot contain both.
 Each section contains its inline collection or `path`. It cannot contain both.
@@ -161,6 +163,7 @@ execution branches.
 | Subject | Collection | Directory |
 | --- | --- | --- |
 | Configuration | `variables` | `configuration/` |
+| Prerequisites | `items` | `prerequisites/` |
 | Success | `criteria` | `success/` |
 | Tasks | `items` | `tasks/` |
 | Capabilities | `items` | `capabilities/` |
@@ -205,6 +208,49 @@ options exist.
 
 Selected project values are project state. They are not written into the
 package.
+
+## Prerequisites
+
+Prerequisites declare external systems, permissions, and fallback hints so an
+adopter's host or agent can run a pre-flight readiness review before
+realization:
+
+```yaml
+prerequisites:
+  sections:
+    - id: external-systems
+      items:
+        - id: git-repo
+          domain: git
+          access: read
+          required: true
+          description: Read commit and pull request history for the release window.
+        - id: issue-tracker
+          domain: issue-tracker
+          access: read
+          required: false
+          description: Cross-reference completed tickets for the release window.
+          when_missing: Fall back to git commit messages and pull request titles.
+          capabilities: [daily-summary]
+```
+
+Each prerequisite requires `id` and `description`. Optional fields are:
+
+- `name`: human-readable label;
+- `domain`: author-chosen identifier naming the external system domain;
+- `access`: one of `read`, `write`, `read-write`, `execute`, or `admin`;
+- `required`: boolean defaulting to `true`;
+- `when_missing`: guidance or fallback behavior when the prerequisite is
+  unavailable; and
+- `capabilities`: local capability IDs that depend on this prerequisite.
+
+Prerequisite IDs must be unique within the package. Capability references must
+resolve locally.
+
+Prerequisites are declarative hints. They must not contain credentials,
+secrets, or live adopter data. Validation checks structure and local references
+only; it does not connect to external systems, verify permissions, or authorize
+tool access.
 
 ## Success criteria
 
@@ -274,8 +320,8 @@ Their provenance is the declaring package ID, package version, and package
 digest.
 
 Protocol 0.5 does not define `provides` and `requires` capability sides or a
-universal capability ontology. Requirements on external systems remain in the
-specification prose.
+universal capability ontology. External system requirements belong in
+`prerequisites` or specification prose.
 
 ## Tasks
 
@@ -391,8 +437,8 @@ An optional child is available for selection but is not automatically part of
 the intended realization. Selection is project state. The parent package digest
 still protects optional child bytes.
 
-The parent does not repeat a child's configuration, success criteria, tasks,
-capabilities, context modules, or metadata.
+The parent does not repeat a child's configuration, prerequisites, success
+criteria, tasks, capabilities, context modules, or metadata.
 
 ## Extensions
 
@@ -419,7 +465,8 @@ Protocol 0.5 does not define root fields for:
 - implementation profiles.
 
 Authors express compatibility, decisions, conflicts, and integration needs in
-the specification prose. Implementation profiles use context modules.
+the specification prose (with external system hints in `prerequisites`).
+Implementation profiles use context modules.
 
 ## Validation boundary
 
@@ -427,8 +474,8 @@ Validation establishes structure, paths, deterministic resolution, IDs,
 references, versions, digests, anchors, and bundled-child validity.
 
 Validation does not prove prose completeness, implementation conformance,
-remix lineage accuracy, capability usefulness, publisher authority, remote
-document trustworthiness, or verification evidence.
+external prerequisite readiness, remix lineage accuracy, capability usefulness,
+publisher authority, remote document trustworthiness, or verification evidence.
 
 ## Resolved views
 

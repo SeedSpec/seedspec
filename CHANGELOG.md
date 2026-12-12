@@ -17,6 +17,14 @@ distinct identities but use one coordinated first-party release version; see
 
 Experimental. Advances the coordinated protocol baseline to family `0.5`.
 
+### External prerequisites
+
+- Add optional top-level `prerequisites` subject (`items` or `sections` under
+  `prerequisites/`) declaring `id`, `description`, and optional `name`,
+  `domain`, `access`, `required`, `when_missing`, and `capabilities`.
+- Surface declared prerequisites in `inspect`, `check`, and `preview` without
+  probing external systems or storing credentials.
+
 ### Remix provenance
 
 - Add optional `metadata.derived_from` accepting a single `{ id, version,

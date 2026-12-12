@@ -44,6 +44,7 @@ export async function inspectPackage(inputPath) {
       .filter(({ id }) => !anchoredCriteria.has(id))
       .map(({ id }) => id),
     configuration: manifest.configuration ?? null,
+    prerequisites: manifest.prerequisites ?? null,
     success: manifest.success ?? null,
     tasks: manifest.tasks ?? null,
     capabilities: manifest.capabilities ?? null,
@@ -55,6 +56,7 @@ export async function inspectPackage(inputPath) {
 
 export function formatInspection(inspection) {
   const capabilities = inspection.capabilities?.items ?? [];
+  const prerequisites = inspection.prerequisites?.items ?? [];
   const derivedFrom = inspection.metadata?.derived_from
     ? (Array.isArray(inspection.metadata.derived_from)
       ? inspection.metadata.derived_from
@@ -70,6 +72,7 @@ export function formatInspection(inspection) {
     `Overrides: ${inspection.overrides.length}`,
     `Expanded sections: ${inspection.sections.length}`,
     `Configuration variables: ${inspection.configuration?.variables?.length ?? 0}`,
+    `Prerequisites: ${prerequisites.length}`,
     `Success criteria: ${inspection.success?.criteria?.length ?? 0}`,
     `Success anchors: ${inspection.success_anchors.length}`,
     `Unanchored criteria: ${inspection.unanchored_success_criteria.length}`,

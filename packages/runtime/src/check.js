@@ -29,6 +29,7 @@ function evaluationModulesFor(modules, criterionId) {
 export function coverageFromInspection(inspection) {
   const criteria = inspection.success?.criteria ?? [];
   const capabilities = inspection.capabilities?.items ?? [];
+  const prerequisites = inspection.prerequisites?.items ?? [];
   const tasks = inspection.tasks?.items ?? [];
   const modules = inspection.context_modules ?? [];
   const anchored = new Set(inspection.success_anchors.map(({ id }) => id));
@@ -53,6 +54,16 @@ export function coverageFromInspection(inspection) {
 
   return {
     criteria: criterionRecords,
+    prerequisites: prerequisites.map((item) => ({
+      id: item.id,
+      name: item.name ?? null,
+      domain: item.domain ?? null,
+      access: item.access ?? null,
+      required: item.required ?? true,
+      description: item.description,
+      when_missing: item.when_missing ?? null,
+      capabilities: item.capabilities ?? []
+    })),
     capabilities: capabilities.map((capability) => ({
       id: capability.id,
       name: capability.name,
@@ -440,6 +451,12 @@ export function formatCheck(report) {
     `Unenforceable: ${report.coverage.unenforceable_criteria.length}`,
     `Evaluation modules: ${report.coverage.evaluation_modules.length}`
   ];
+  if (report.coverage.prerequisites.length > 0) {
+    const requiredCount = report.coverage.prerequisites.filter(({ required }) => required).length;
+    lines.push(
+      `Prerequisites: ${report.coverage.prerequisites.length} (${requiredCount} required, ${report.coverage.prerequisites.length - requiredCount} optional)`
+    );
+  }
   if (report.verification) {
     lines.push(
       `Evidence runner: ${report.verification.runner.kind}/${report.verification.runner.id}`,
@@ -457,6 +474,18 @@ export function formatCheck(report) {
         : criterion.enforceable ? "enforceable" : "unenforceable";
       const anchored = criterion.anchored ? "anchored" : "unanchored";
       lines.push(`  [${state}] ${criterion.id} (${anchored})`);
+    }
+  }
+  if (report.coverage.prerequisites.length > 0) {
+    lines.push("", "Prerequisites:");
+    for (const item of report.coverage.prerequisites) {
+      const qualifiers = [
+        item.required ? "required" : "optional",
+        item.domain,
+        item.access
+      ].filter(Boolean).join(", ");
+      lines.push(`  [${qualifiers}] ${item.id}: ${item.description}`);
+      if (item.when_missing) lines.push(`    when_missing: ${item.when_missing}`);
     }
   }
   const notable = report.issues.filter(({ severity }) => (
