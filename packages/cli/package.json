@@ -1,7 +1,7 @@
 {
   "name": "@seedspec/cli",
-  "version": "0.4.2",
-  "description": "Validate, inspect, and check SeedSpec Protocol 0.4 packages",
+  "version": "0.5.0",
+  "description": "Validate, inspect, and check SeedSpec Protocol 0.5 packages",
   "keywords": [
     "seedspec",
     "cli",
@@ -26,7 +26,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@seedspec/runtime": "0.4.2"
+    "@seedspec/runtime": "0.5.0"
   },
   "repository": {
     "type": "git",

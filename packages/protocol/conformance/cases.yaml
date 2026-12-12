@@ -1,5 +1,5 @@
-suite_version: "0.4.2"
-protocol_version: "0.4"
+suite_version: "0.5.0"
+protocol_version: "0.5"
 
 cases:
   - id: validate-minimum
@@ -30,8 +30,15 @@ cases:
     expect:
       result: pass
 
+  - id: validate-derived-from-array
+    description: Metadata derived_from accepts a nonempty array of unique parent coordinates.
+    operation: validate
+    package: fixtures/derived-from-array
+    expect:
+      result: pass
+
   - id: reject-legacy-package
-    description: A package without SPEC.md is not a Protocol 0.4 package.
+    description: A package without SPEC.md is not a Protocol 0.5 package.
     operation: validate
     package: fixtures/legacy-package
     expect:
@@ -90,7 +97,7 @@ cases:
           name: Resolved name
           kind: workflow
           version: "1.2.0"
-          target_protocol: "0.4"
+          target_protocol: "0.5"
           success:
             criteria:
               - id: complete

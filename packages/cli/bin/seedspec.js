@@ -240,7 +240,7 @@ async function run() {
       if (output) {
         const evidence = report.verification
           ? {
-              evidence_version: "0.4",
+              evidence_version: protocolVersion,
               package_id: report.package.id,
               package_digest: report.package.digest,
               runner: report.verification.runner,

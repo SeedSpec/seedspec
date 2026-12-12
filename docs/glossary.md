@@ -8,6 +8,9 @@
   `seedspec.yaml` is a base manifest. Frontmatter wins.
 - **digest**: lowercase `sha256:` of authored portable bytes. Identifies
   content. Does not prove publisher, safety, or quality.
+- **derived_from**: optional descriptive metadata coordinate naming parent
+  SeedSpec package ID, version, and digest. Does not prove lineage or
+  licensing.
 - **kind**: optional shape hint. Does not change validity or composition.
 - **target_protocol**: optional family label. The
   installed runtime supplies the exact schema.

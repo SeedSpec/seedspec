@@ -2,7 +2,7 @@
 
 > Informative. Normative shape is in `protocol.md`.
 
-A profile is one legitimate way to realize the destination. In 0.4 it is
+A profile is one legitimate way to realize the destination. In 0.5 it is
 a context module (`type: implementation-profile`, `PROFILE.md`).
 
 It is not product intent. Selecting it does not prove the result is

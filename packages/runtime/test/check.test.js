@@ -100,7 +100,7 @@ context_modules:
   const coverage = await checkPackage(root);
   const passed = await checkPackage(root, {
     evidence: {
-      evidence_version: "0.4",
+      evidence_version: "0.5",
       package_id: "report",
       package_digest: coverage.package.digest,
       runner: { id: "hidden-eval", kind: "tool" },
