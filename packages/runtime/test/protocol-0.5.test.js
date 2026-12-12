@@ -6,16 +6,20 @@ import test from "node:test";
 import {
   applyProjectUpdates,
   computePackageDigest,
+  computeSingleFileDigest,
   flattenManifest,
+  flattenPackage,
   formatInspection,
   initPackage,
   inspectPackage,
+  inspectSpecSource,
   loadOrCreateProject,
   loadProject,
   resolveProjectFile,
   saveProject,
   validatePackage,
-  validateProject
+  validateProject,
+  validateSpecSource
 } from "../src/index.js";
 
 async function workspace() {
@@ -879,4 +883,207 @@ preview:
 # Invalid preview val
 `);
   await assert.rejects(validatePackage(invalidPreviewVal), { code: "INVALID_CONFIGURATION_VALUE" });
+});
+
+test("single-file portable bundles support inline modules, inline children, and flatten --inline", async () => {
+  const childSpec = `---
+id: child-badge
+name: Child badge
+version: "1.0.0"
+---
+# Child badge
+
+Renders a badge.
+`;
+  const childDigest = computeSingleFileDigest(childSpec);
+  const portableSource = `---
+id: portable-template
+name: Portable template
+version: "1.0.0"
+context_modules:
+  - id: runbook
+    type: reference
+    description: Inline runbook.
+    inline: |
+      # Runbook
+
+      Follow these steps.
+  - id: worker-profile
+    type: implementation-profile
+    description: Inline profile.
+    inline: |
+      Deploy on a worker runtime.
+bundled_packages:
+  - id: child-badge
+    version: "1.0.0"
+    digest: ${childDigest}
+    optional: true
+    inline: |
+      ---
+      id: child-badge
+      name: Child badge
+      version: "1.0.0"
+      ---
+      # Child badge
+
+      Renders a badge.
+---
+# Portable template
+
+Self-contained single-file spec.
+`;
+
+  const fromSource = await validateSpecSource(portableSource, { label: "<stdin>" });
+  const sharedDir = await workspace();
+  await put(sharedDir, ".DS_Store", "macOS junk");
+  await put(sharedDir, "notes.txt", "unrelated sibling file");
+  const standaloneFile = await put(sharedDir, "template.spec.md", portableSource);
+  const fromFile = await validatePackage(standaloneFile);
+
+  const cleanDir = await workspace();
+  await put(cleanDir, "SPEC.md", portableSource);
+  const fromDir = await validatePackage(cleanDir);
+
+  assert.equal(fromSource.digest, fromFile.digest);
+  assert.equal(fromFile.digest, fromDir.digest);
+  assert.equal(fromFile.mode, "single-file");
+  assert.equal(fromDir.mode, "directory");
+
+  const inspected = await inspectSpecSource(portableSource);
+  assert.equal(inspected.bundled_packages[0].inline, true);
+  assert.equal(inspected.bundled_packages[0].id, "child-badge");
+
+  const projWorkspace = await workspace();
+  const projFile = path.join(projWorkspace, ".seedspec", "project.yaml");
+  const { project } = await loadOrCreateProject(standaloneFile, projFile);
+  const updated = applyProjectUpdates(project, {
+    profile: "worker-profile",
+    enable: ["child-badge"]
+  });
+  updated.package.digest = null;
+  const projReport = await validateProject(updated, standaloneFile);
+  assert.equal(projReport.status, "pass");
+  await assert.rejects(
+    resolveProjectFile(standaloneFile, standaloneFile),
+    { code: "PROJECT_INSIDE_PACKAGE" }
+  );
+
+  await assert.rejects(validateSpecSource(`---
+${minimumFrontmatter("bad-single-file")}
+context_modules:
+  - id: guide
+    type: reference
+    description: External path.
+    path: context-modules/guide/GUIDE.md
+---
+# Bad
+`), { code: "INVALID_SINGLE_FILE_REFERENCE" });
+
+  await assert.rejects(validateSpecSource(`---
+${minimumFrontmatter("empty-inline")}
+context_modules:
+  - id: empty
+    type: reference
+    description: Whitespace only.
+    inline: "   \\n  "
+---
+# Empty inline
+`), { code: "EMPTY_CONTEXT_MODULE" });
+
+  await assert.rejects(validateSpecSource(`---
+${minimumFrontmatter("bad-inline-digest")}
+bundled_packages:
+  - id: child-badge
+    version: "1.0.0"
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    inline: |
+      ---
+      id: child-badge
+      name: Child badge
+      version: "1.0.0"
+      ---
+      # Child badge
+---
+# Bad digest
+`), { code: "BUNDLED_PACKAGE_IDENTITY_MISMATCH" });
+
+  const dirPkg = await workspace();
+  const childDir = path.join(dirPkg, "bundled-packages", "child-badge");
+  await put(childDir, "SPEC.md", childSpec);
+  await put(dirPkg, "context-modules/runbook/RUNBOOK.md", "# Runbook\n\nCheck release window.\n");
+  await put(dirPkg, "SPEC.md", `---
+id: dir-pkg
+name: Dir pkg
+version: "1.0.0"
+context_modules:
+  - id: runbook
+    type: reference
+    description: External runbook.
+    path: context-modules/runbook/RUNBOOK.md
+bundled_packages:
+  - id: child-badge
+    version: "1.0.0"
+    digest: ${childDigest}
+    path: bundled-packages/child-badge/SPEC.md
+---
+# Dir pkg
+
+Original body.
+`);
+  const inlinedSpec = await flattenPackage(dirPkg, { inline: true });
+  const validatedInlined = await validateSpecSource(inlinedSpec);
+  assert.equal(validatedInlined.manifest.context_modules[0].path, undefined);
+  assert.match(validatedInlined.manifest.context_modules[0].inline, /Check release window/u);
+  assert.equal(validatedInlined.manifest.bundled_packages[0].path, undefined);
+  assert.equal(validatedInlined.manifest.bundled_packages[0].digest, childDigest);
+
+  await put(dirPkg, "context-modules/runbook/helper.sh", "echo hi\n");
+  await assert.rejects(
+    flattenPackage(dirPkg, { inline: true }),
+    { code: "CANNOT_INLINE_MODULE" }
+  );
+
+  const multiParent = await workspace();
+  const multiChild = path.join(multiParent, "bundled-packages", "rich-child");
+  await put(multiChild, "tasks/steps.yaml", `items:
+  - id: verify
+    instruction: Verify output.
+`);
+  await put(multiChild, "context-modules/notes/NOTES.md", "# Child notes\n");
+  await put(multiChild, "SPEC.md", `---
+id: rich-child
+name: Rich child
+version: "1.0.0"
+tasks:
+  sections:
+    - id: steps
+      path: tasks/steps.yaml
+context_modules:
+  - id: notes
+    type: reference
+    description: Child notes.
+    path: context-modules/notes/NOTES.md
+---
+# Rich child
+`);
+  const multiChildDigest = await computePackageDigest(multiChild);
+  await put(multiParent, "SPEC.md", `---
+id: multi-parent
+name: Multi parent
+version: "1.0.0"
+bundled_packages:
+  - id: rich-child
+    version: "1.0.0"
+    digest: ${multiChildDigest}
+    path: bundled-packages/rich-child/SPEC.md
+---
+# Multi parent
+`);
+  const flattenedMulti = await flattenPackage(multiParent, { inline: true });
+  const validatedMulti = await validateSpecSource(flattenedMulti);
+  assert.equal(validatedMulti.bundledPackages[0].record.manifest.tasks.items[0].id, "verify");
+  assert.match(
+    validatedMulti.bundledPackages[0].record.manifest.context_modules[0].inline,
+    /Child notes/u
+  );
 });

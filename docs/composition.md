@@ -4,9 +4,9 @@
 
 0.5 composition is exact bundled packages, not a capability solver.
 
-A parent records a child `id`, `version`, `digest`, and `path`. Optional
-children add `optional: true`. Enabling an optional child is project
-state. It does not change the parent digest.
+A parent records a child `id`, `version`, `digest`, and `path` (or `inline`
+single-file `SPEC.md`). Optional children add `optional: true`. Enabling an
+optional child is project state. It does not change the parent digest.
 
 How the child participates is prose. There is no `provides` / `requires`
 graph. Kind does not decide root versus addition.

@@ -8,7 +8,7 @@ import {
   checkPackage,
   conformanceSuiteVersion,
   createLock,
-  flattenManifest,
+  flattenPackage,
   formatCheck,
   formatConformanceResult,
   formatError,
@@ -44,11 +44,11 @@ const HELP = `SeedSpec CLI ${CLI_VERSION} (Protocol ${protocolVersion}, experime
 
 Usage:
   seedspec init [directory] [--id <id>] [--name <name>] [--force] [--json]
-  seedspec validate <package-path>
-  seedspec digest <package-path>
-  seedspec inspect <package-path> [--json]
-  seedspec flatten <package-path> [--output <SPEC.md>]
-  seedspec check <package-path> [--json] [--strict]
+  seedspec validate <package-path | SPEC.md | ->
+  seedspec digest <package-path | SPEC.md | ->
+  seedspec inspect <package-path | SPEC.md | -> [--json]
+  seedspec flatten <package-path | SPEC.md | -> [--inline] [--output <SPEC.md>]
+  seedspec check <package-path | SPEC.md | -> [--json] [--strict]
       [--evidence <file>] [--evaluate <script> --workspace <dir>]
       [--output <file.json>]
   seedspec lock <package-path> [--output <seedspec.lock.json>] [--json]
@@ -62,15 +62,17 @@ Usage:
   seedspec conformance [cases.yaml] [--json] [--output <report.json>]
   seedspec version [--json]
 
-validate, digest, and inspect never execute package content. flatten writes
-only the explicit output path. check may run a caller-supplied evaluator
-against a workspace; it does not execute files from the package. check
---output writes JSON: a shaped evidence record when verification ran, or the
-full check report otherwise. Project state lives outside the package so it
-cannot change the package digest.
+validate, digest, and inspect accept a package directory, a single Markdown
+spec file, or - for stdin, and never execute package content. flatten writes
+only the explicit output path; --inline embeds eligible context modules and
+bundled packages into one self-contained SPEC.md. check may run a
+caller-supplied evaluator against a workspace; it does not execute files from
+the package. check --output writes JSON: a shaped evidence record when
+verification ran, or the full check report otherwise. Project state lives
+outside the package so it cannot change the package digest.
 `;
 
-const BOOLEAN_OPTIONS = new Set(["help", "json", "strict", "force"]);
+const BOOLEAN_OPTIONS = new Set(["help", "json", "strict", "force", "inline"]);
 const VALUE_OPTIONS = new Set([
   "output",
   "evidence",
@@ -144,6 +146,29 @@ function writeJson(value) {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
+async function readStdinBytes() {
+  const chunks = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+async function resolveInput(target) {
+  if (target === "-") {
+    return { source: await readStdinBytes(), label: "<stdin>" };
+  }
+  return target;
+}
+
+function assertNotStdin(target, command) {
+  if (target === "-") {
+    throw new SeedSpecError(`seedspec ${command} requires a filesystem path, not stdin (-)`, {
+      code: "INVALID_ARGUMENTS"
+    });
+  }
+}
+
 async function run() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === "help" || command === "--help") {
@@ -177,8 +202,8 @@ async function run() {
     }
     case "validate": {
       assertOptions(options, []);
-      requirePositionals(positional, 1, 1, "seedspec validate <package-path>");
-      const record = await validatePackage(positional[0]);
+      requirePositionals(positional, 1, 1, "seedspec validate <package-path | SPEC.md | ->");
+      const record = await validatePackage(await resolveInput(positional[0]));
       process.stdout.write(
         `Valid SeedSpec package: ${record.manifest.id}@${record.manifest.version}\n`
         + `Name: ${record.manifest.name}\n`
@@ -190,28 +215,30 @@ async function run() {
     }
     case "digest": {
       assertOptions(options, []);
-      requirePositionals(positional, 1, 1, "seedspec digest <package-path>");
-      process.stdout.write(`${(await validatePackage(positional[0])).digest}\n`);
+      requirePositionals(positional, 1, 1, "seedspec digest <package-path | SPEC.md | ->");
+      process.stdout.write(`${(await validatePackage(await resolveInput(positional[0]))).digest}\n`);
       return;
     }
     case "inspect": {
       assertOptions(options, ["json"]);
-      requirePositionals(positional, 1, 1, "seedspec inspect <package-path> [--json]");
-      const inspection = await inspectPackage(positional[0]);
+      requirePositionals(positional, 1, 1, "seedspec inspect <package-path | SPEC.md | -> [--json]");
+      const inspection = await inspectPackage(await resolveInput(positional[0]));
       process.stdout.write(options.has("json")
         ? writeJson(inspection)
         : `${formatInspection(inspection)}\n`);
       return;
     }
     case "flatten": {
-      assertOptions(options, ["output"]);
+      assertOptions(options, ["output", "inline"]);
       requirePositionals(
         positional,
         1,
         1,
-        "seedspec flatten <package-path> [--output <SPEC.md>]"
+        "seedspec flatten <package-path | SPEC.md | -> [--inline] [--output <SPEC.md>]"
       );
-      const flattened = flattenManifest(await validatePackage(positional[0]));
+      const flattened = await flattenPackage(await resolveInput(positional[0]), {
+        inline: options.has("inline")
+      });
       const output = options.get("output");
       if (!output) {
         process.stdout.write(flattened);
@@ -228,9 +255,9 @@ async function run() {
         positional,
         1,
         1,
-        "seedspec check <package-path> [--json] [--strict] [--evidence <file>] [--evaluate <script> --workspace <dir>]"
+        "seedspec check <package-path | SPEC.md | -> [--json] [--strict] [--evidence <file>] [--evaluate <script> --workspace <dir>]"
       );
-      const report = await checkPackage(positional[0], {
+      const report = await checkPackage(await resolveInput(positional[0]), {
         strict: options.has("strict"),
         evidence: options.get("evidence"),
         evaluate: options.get("evaluate"),
@@ -264,6 +291,7 @@ async function run() {
     case "lock": {
       assertOptions(options, ["json", "output"]);
       requirePositionals(positional, 1, 1, "seedspec lock <package-path> [--output <file>]");
+      assertNotStdin(positional[0], "lock");
       const lock = await createLock([positional[0]]);
       const output = options.get("output");
       if (output) {
@@ -293,6 +321,7 @@ async function run() {
         1,
         "seedspec get <package-path> --digest sha256:... --output <dir>"
       );
+      assertNotStdin(positional[0], "get");
       const fetched = await getPackage(positional[0], {
         digest: options.get("digest"),
         output: options.get("output")
@@ -310,6 +339,7 @@ async function run() {
         1,
         "seedspec preview <package-path> [--port <number>] [--evaluate <script> --workspace <dir>]"
       );
+      assertNotStdin(positional[0], "preview");
       const port = Number(options.get("port") ?? 8787);
       if (!Number.isInteger(port) || port < 1 || port > 65535) {
         throw new SeedSpecError("Preview port must be an integer from 1 to 65535", {
@@ -333,6 +363,7 @@ async function run() {
         1,
         "seedspec project <package-path> [--file <project.yaml>] [--profile <id>] [--set <id=value>] [--enable <id>]"
       );
+      assertNotStdin(positional[0], "project");
       const { file, project } = await loadOrCreateProject(positional[0], options.get("file"));
       const updated = applyProjectUpdates(project, {
         profile: options.get("profile"),

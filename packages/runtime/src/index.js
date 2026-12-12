@@ -12,15 +12,15 @@ export {
   protocolVersion
 } from "@seedspec/protocol";
 export { SeedSpecError, formatError } from "./errors.js";
-export { computePackageDigest } from "./integrity.js";
-export { inspectPackage, formatInspection } from "./inspect.js";
+export { computePackageDigest, computeSingleFileDigest } from "./integrity.js";
+export { inspectPackage, inspectSpecSource, formatInspection } from "./inspect.js";
 export { flattenManifest, parseSpecSource } from "./manifest.js";
 export {
   formatConformanceResult,
   runBundledConformanceSuite,
   runConformanceSuite
 } from "./conformance.js";
-export { validatePackage } from "./validate.js";
+export { flattenPackage, validatePackage, validateSpecSource } from "./validate.js";
 export {
   TRUSTED_EVIDENCE_RUNNERS,
   checkPackage,

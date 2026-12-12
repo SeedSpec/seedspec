@@ -210,7 +210,10 @@ export function applyProjectUpdates(project, {
 export async function resolveProjectFile(packagePath, filePath = DEFAULT_PROJECT_FILE) {
   const destination = path.resolve(filePath);
   const record = await validatePackage(packagePath);
-  if (inside(record.root, destination)) {
+  const overlapsPackage = record.root !== null
+    ? inside(record.root, destination)
+    : destination === path.resolve(record.specPath);
+  if (overlapsPackage) {
     throw new SeedSpecError(
       "Project state must live outside the package so it cannot change the package digest",
       { code: "PROJECT_INSIDE_PACKAGE" }

@@ -446,7 +446,11 @@
     "contextModule": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "type", "description", "path"],
+      "required": ["id", "type", "description"],
+      "oneOf": [
+        { "required": ["path"], "not": { "required": ["inline"] } },
+        { "required": ["inline"], "not": { "required": ["path"] } }
+      ],
       "properties": {
         "id": { "$ref": "#/$defs/identifier" },
         "type": {
@@ -462,6 +466,7 @@
         },
         "description": { "$ref": "#/$defs/nonEmptyString" },
         "path": { "$ref": "#/$defs/packagePath" },
+        "inline": { "$ref": "#/$defs/nonEmptyString" },
         "format": {
           "type": "object",
           "additionalProperties": false,
@@ -515,12 +520,17 @@
     "bundledPackage": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "version", "digest", "path"],
+      "required": ["id", "version", "digest"],
+      "oneOf": [
+        { "required": ["path"], "not": { "required": ["inline"] } },
+        { "required": ["inline"], "not": { "required": ["path"] } }
+      ],
       "properties": {
         "id": { "$ref": "#/$defs/identifier" },
         "version": { "$ref": "#/$defs/semver" },
         "digest": { "$ref": "#/$defs/digest" },
         "path": { "$ref": "#/$defs/packagePath" },
+        "inline": { "$ref": "#/$defs/nonEmptyString" },
         "optional": { "type": "boolean", "default": false }
       }
     }

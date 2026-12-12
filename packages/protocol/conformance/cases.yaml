@@ -44,6 +44,13 @@ cases:
     expect:
       result: pass
 
+  - id: validate-portable-single-file
+    description: A standalone Markdown spec file with derived_from, inline context modules, and inline bundled packages validates without sibling files.
+    operation: validate
+    package: fixtures/portable-bundle/portable.spec.md
+    expect:
+      result: pass
+
   - id: validate-derived-from-array
     description: Metadata derived_from accepts a nonempty array of unique parent coordinates.
     operation: validate
@@ -115,6 +122,14 @@ cases:
       result: fail
       code: INVALID_CONFIGURATION_SCHEMA
 
+  - id: reject-single-file-external-ref
+    description: Single-file specs must not reference external package paths.
+    operation: validate
+    package: fixtures/single-file-external-ref/portable.spec.md
+    expect:
+      result: fail
+      code: INVALID_SINGLE_FILE_REFERENCE
+
   - id: minimum-digest-vector
     description: The minimum package matches the normative package digest algorithm.
     operation: digest
@@ -122,6 +137,14 @@ cases:
     expect:
       result: pass
       digest: sha256:515bdd046144291104117c3ddca1da9f6b94e30d0f7d57cfd711107ab323830c
+
+  - id: portable-single-file-digest-vector
+    description: A single-file spec computes its digest over SPEC.md bytes alone and ignores sibling files.
+    operation: digest
+    package: fixtures/portable-bundle/portable.spec.md
+    expect:
+      result: pass
+      digest: sha256:c8e83bd451833eb16cb0b4491cb19e893ebd69862aedccdedafc2e208925435c
 
   - id: inspect-merged-sections
     description: Inspection reports resolved declarations and authored provenance.
@@ -240,6 +263,70 @@ cases:
         unanchored_success_criteria: []
         bundled_packages: []
 
+  - id: inspect-portable-single-file
+    description: Inspection reports provenance for a standalone single-file bundle with inline children.
+    operation: inspect
+    package: fixtures/portable-bundle/portable.spec.md
+    expect:
+      result: pass
+      inspection:
+        resolved_manifest:
+          id: portable-bundle
+          name: Portable bundle
+          version: "1.0.0"
+          target_protocol: "0.5"
+          metadata:
+            license: MIT
+            derived_from:
+              id: example.changelog-notes
+              version: "3.0.0"
+              digest: sha256:7b485074e26baefca4a773eec285014384c221b1326f7927279f9c7f34d9c64b
+          context_modules:
+            - id: release-runbook
+              type: reference
+              description: Operational checklist embedded inline.
+              inline: |
+                # Release runbook
+
+                Confirm the release window before publishing notes.
+          bundled_packages:
+            - id: inline-child
+              version: "1.0.0"
+              digest: sha256:67f86ee95b13cb2151146515527dccd99a11d2a0ffd6bdece0c40c45dc1b1f31
+              optional: true
+              inline: |
+                ---
+                id: inline-child
+                name: Inline child
+                version: "1.0.0"
+                capabilities:
+                  items:
+                    - id: render-badge
+                      name: Render badge
+                      description: Renders a release status badge.
+                ---
+                # Inline child
+
+                Renders a status badge.
+        source_paths: [portable.spec.md]
+        override_paths: []
+        section_ids: []
+        success_anchor_ids: []
+        unanchored_success_criteria: []
+        bundled_packages:
+          - id: inline-child
+            name: Inline child
+            version: "1.0.0"
+            digest: sha256:67f86ee95b13cb2151146515527dccd99a11d2a0ffd6bdece0c40c45dc1b1f31
+            inline: true
+            optional: true
+            capabilities:
+              items:
+                - id: render-badge
+                  name: Render badge
+                  description: Renders a release status badge.
+            children: []
+
   - id: flatten-minimum
     description: Flattened output is a valid standalone package.
     operation: flatten
@@ -252,6 +339,14 @@ cases:
     description: Flattened merged sections remain a valid standalone package.
     operation: flatten
     package: fixtures/merged-sections
+    expect:
+      result: pass
+      preserves: [resolved-manifest, markdown-body, source-digest-comment]
+
+  - id: flatten-portable-single-file
+    description: Flattened portable single-file bundle preserves inline modules, inline children, and body bytes.
+    operation: flatten
+    package: fixtures/portable-bundle/portable.spec.md
     expect:
       result: pass
       preserves: [resolved-manifest, markdown-body, source-digest-comment]

@@ -10,17 +10,19 @@ npm install @seedspec/runtime
 ```js
 import {
   checkPackage,
-  flattenManifest,
+  flattenPackage,
   inspectPackage,
-  validatePackage
+  validatePackage,
+  validateSpecSource
 } from "@seedspec/runtime";
 
 const record = await validatePackage("./package");
 const inspection = await inspectPackage(record.root);
-const flattenedSpec = flattenManifest(record);
+const flattenedSpec = await flattenPackage(record.root, { inline: true });
+const inlineRecord = await validateSpecSource(flattenedSpec);
 const check = await checkPackage(record.root);
 
-console.log(inspection.id, inspection.version, inspection.digest, check.status);
+console.log(inspection.id, inspection.version, inlineRecord.digest, check.status);
 ```
 
 Validation resolves `SPEC.md` frontmatter over optional `seedspec.yaml`, expands

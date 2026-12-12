@@ -3,13 +3,19 @@
 The protocol defines four package operations. Each operation is offline and
 treats package content as untrusted input.
 
+Each protocol operation accepts a package directory, a standalone single-file
+Markdown specification, or a UTF-8 single-file specification stream (`-` in the
+CLI).
+
 ## `validate`
 
-Read `SPEC.md`, optional `seedspec.yaml`, referenced section files, context
-entrypoints, format documentation, and bundled children. Resolve and validate
-the package, its configuration schemas, its synthetic `preview` configuration
-bindings, its success anchors, and its local structured references. Write
-nothing. Return stable diagnostics on failure.
+For a directory package, read `SPEC.md`, optional `seedspec.yaml`, referenced
+section files, context entrypoints, format documentation, and bundled children.
+For a single-file package, read only that file or stream and reject external
+file references. Resolve and validate the package, its configuration schemas,
+its synthetic `preview` configuration bindings, its success anchors, its local
+structured references, and its bundled children. Write nothing. Return stable
+diagnostics on failure.
 
 Validation never executes scripts, fetches URLs, or connects to external
 systems.
@@ -20,7 +26,7 @@ Validate the package. Return its lowercase `sha256:` content digest. Identical
 portable paths and file bytes produce the same digest. Timestamps, permissions,
 and empty directories do not affect it.
 
-Compute the digest as follows:
+Compute the digest for a directory package as follows:
 
 1. Collect every regular file below the package root. Do not follow symbolic
    links.
@@ -33,6 +39,14 @@ Compute the digest as follows:
    `UTF8(path) || 0x00 || ASCII(file-hash) || 0x0A`.
 6. Hash the aggregate input with SHA-256. Return `sha256:` followed by the 64
    lowercase hexadecimal characters of that hash.
+
+Compute the digest for a single-file package (including a direct Markdown file
+path, a stdin stream, or an inline `bundled_packages` entry) using the same
+algorithm over the single record with relative path `SPEC.md` and the exact
+unnormalized UTF-8 bytes of the specification. Consequently, a standalone file,
+a stdin stream with identical bytes, an inline bundled package with identical
+bytes, and a directory containing only `SPEC.md` with identical bytes all
+produce the same digest.
 
 Reject symbolic links, non-regular files, non-portable paths, and paths that
 collide after ASCII case folding. The conformance suite supplies fixed package
@@ -57,9 +71,12 @@ comment.
 The flattened package must resolve to the same manifest as the source package.
 Its Markdown body must preserve the original body bytes.
 
-Flattening removes dependence on `seedspec.yaml` and external section files for
-manifest resolution. It does not inline context-module or bundled-package
-content.
+By default, flattening removes dependence on `seedspec.yaml` and external
+section files for manifest resolution. It does not inline file-based
+context-module or bundled-package content unless `--inline` is requested. With
+`--inline`, tooling embeds eligible file-based context modules and bundled
+packages into `inline` fields and fails rather than silently dropping companion
+files.
 
 Review flattened output before it replaces authored sources.
 

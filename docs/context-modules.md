@@ -10,7 +10,8 @@ readable context.
 
 ## 0.5 shape
 
-- Direct path from the package root
+- Direct `path` from the package root, or `inline` Markdown content for
+  single-file packages
 - Closed core `type` for grouping
 - Optional format metadata for deeper interpretation
 - Applicability may select by lifecycle stage, local capability, or local

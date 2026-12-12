@@ -79,7 +79,8 @@ export function coverageFromInspection(inspection) {
     evaluation_modules: evaluationModules.map((module) => ({
       id: module.id,
       description: module.description,
-      path: module.path,
+      path: module.path ?? null,
+      inline: typeof module.inline === "string",
       success_criteria: module.applies_to?.success_criteria ?? null,
       stages: module.applies_to?.stages ?? []
     })),
@@ -87,7 +88,8 @@ export function coverageFromInspection(inspection) {
       id: module.id,
       type: module.type,
       description: module.description,
-      path: module.path
+      path: module.path ?? null,
+      inline: typeof module.inline === "string"
     })),
     unanchored_criteria: criterionRecords.filter(({ anchored }) => !anchored).map(({ id }) => id),
     unenforceable_criteria: criterionRecords

@@ -228,3 +228,54 @@ version: "1.0.0"
     output: path.join(await workspace(), "wrong")
   }), { code: "DIGEST_MISMATCH" });
 });
+
+test("check recognizes inline evaluation modules and declared prerequisites", async () => {
+  const root = await workspace();
+  const filePath = await put(root, "portable.spec.md", `---
+id: portable-report
+name: Portable report
+version: "1.0.0"
+prerequisites:
+  items:
+    - id: git-repo
+      domain: git
+      access: read
+      required: true
+      description: Read commit history for the release window.
+    - id: issue-tracker
+      domain: issue-tracker
+      access: read
+      required: false
+      description: Enrich release notes with ticket titles.
+      when_missing: Fall back to commit messages.
+success:
+  criteria:
+    - id: delivered
+      description: The release summary is generated.
+context_modules:
+  - id: inline-eval
+    type: evaluation
+    description: Inline evaluation checklist.
+    inline: |
+      # Evaluation
+
+      Verify the release summary includes commits from the window.
+    applies_to:
+      stages: [verification]
+      success_criteria: [delivered]
+---
+# Release summary [success:delivered]
+
+Generate the release summary.
+`);
+  const report = await checkPackage(filePath);
+  assert.equal(report.status, "pass");
+  assert.equal(report.check_version, "0.5");
+  assert.equal(report.coverage.criteria[0].enforceable, true);
+  assert.equal(report.coverage.evaluation_modules[0].inline, true);
+  assert.equal(report.coverage.evaluation_modules[0].path, null);
+  assert.equal(report.coverage.prerequisites.length, 2);
+  assert.equal(report.coverage.prerequisites[0].required, true);
+  assert.equal(report.coverage.prerequisites[1].required, false);
+  assert.equal(report.coverage.prerequisites[1].when_missing, "Fall back to commit messages.");
+});

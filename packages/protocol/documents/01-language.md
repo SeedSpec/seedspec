@@ -10,9 +10,13 @@ supports deterministic validation, composition, and inspection.
 Markdown body is authoritative prose. Its YAML frontmatter has final manifest
 authority.
 
-Root `seedspec.yaml` is an optional base manifest. It does not compete with
-`SPEC.md`. Frontmatter values override it through the merge rules in the
-protocol specification.
+Root `seedspec.yaml` is an optional base manifest in directory packages. It
+does not compete with `SPEC.md`. Frontmatter values override it through the
+merge rules in the protocol specification.
+
+A single-file SeedSpec package is a standalone Markdown document carrying its
+own complete frontmatter and prose, with no sibling manifest or external file
+references.
 
 README files, format documentation, context modules, synthetic previews,
 generated views, and receipts do not become manifest authority.
@@ -30,8 +34,9 @@ The digest protects authored bytes. A normalized manifest does not replace the
 sources that produced it. Optional `metadata.derived_from` records declarative
 lineage to one or more parent packages by ID, version, and digest.
 
-Bundled packages keep independent identity and provenance. A parent records a
-child coordinate. It does not absorb the child's declarations.
+Bundled packages keep independent identity and provenance whether referenced by
+package path or embedded inline. A parent records a child coordinate. It does
+not absorb the child's declarations.
 
 ## Structured roles
 
@@ -45,7 +50,8 @@ child coordinate. It does not absorb the child's declarations.
 - Success anchors connect claims to supporting specification prose.
 - Capabilities identify observable package functionality.
 - Tasks provide ordered implementation guidance.
-- Context modules provide addressable supporting material.
+- Context modules provide addressable supporting material, either by package
+  path or inline.
 - Implementation profiles are selectable context modules.
 - Formats describe optional deeper interpretation of context.
 - Extensions isolate experimental data from protocol-owned fields.
@@ -57,15 +63,17 @@ meaning of ordinary specification prose.
 
 A conforming tool:
 
-1. Locates root `SPEC.md`.
-2. Reads optional root `seedspec.yaml`.
+1. Locates root `SPEC.md` in a directory package, or reads a standalone
+   single-file Markdown specification.
+2. Reads optional root `seedspec.yaml` when validating a directory package.
 3. Parses `SPEC.md` frontmatter.
 4. Merges frontmatter over the base manifest.
 5. Validates the authored manifest.
 6. Expands declared sections in order.
 7. Validates the normalized manifest, configuration schemas, synthetic preview
    bindings, and references.
-8. Validates bundled children independently.
+8. Validates bundled children independently, whether referenced by path or
+   embedded inline.
 9. Computes package digests from authored bytes.
 10. Reports resolved values and provenance.
 
