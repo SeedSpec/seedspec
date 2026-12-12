@@ -156,6 +156,49 @@ test("init, skill, and project are runtime tooling", async () => {
   assert.match(await readFile(projectFile, "utf8"), /project_version: "0\.5"/u);
 });
 
+test("project validates structured object configuration set via CLI", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "seedspec-cli-obj-pkg-"));
+  await writeSpec(root, `---
+id: structured-cli
+name: Structured CLI
+version: "1.0.0"
+target_protocol: "0.5"
+configuration:
+  variables:
+    - id: release-window
+      type: object
+      description: Release window metadata.
+      schema:
+        type: object
+        required: [label]
+        properties:
+          label:
+            type: string
+preview:
+  description: Synthetic release preview.
+  configuration:
+    release-window:
+      label: "v1.0.0"
+---
+# Structured CLI
+`);
+  const projDir = await mkdtemp(path.join(os.tmpdir(), "seedspec-cli-obj-proj-"));
+  const projFile = path.join(projDir, ".seedspec", "project.yaml");
+  const projOut = await execute(process.execPath, [
+    cli.pathname,
+    "project",
+    root,
+    "--file",
+    projFile,
+    "--set",
+    'release-window={"label":"v1.1.0"}',
+    "--json"
+  ]);
+  const projReport = JSON.parse(projOut.stdout);
+  assert.equal(projReport.status, "pass");
+  assert.deepEqual(projReport.project.configuration["release-window"], { label: "v1.1.0" });
+});
+
 test("commands outside the structural surface are unknown", async () => {
   await assert.rejects(
     execute(process.execPath, [cli.pathname, "resolve", "."]),

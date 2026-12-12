@@ -18,21 +18,21 @@
     },
     {
       "path": "schemas/v0.5/seedspec.schema.json",
-      "digest": "sha256:9f85199234c74aced0cbe951b2713edaf82a165a42d9fb2fac4f48f6ef881b9f"
+      "digest": "sha256:7069ee3fed77474070acc2e8adb626cfb02e2849493e59f86d74dd79d46d4bb2"
     }
   ],
   "documents": [
     {
       "path": "documents/01-language.md",
-      "digest": "sha256:2ef2deaec4a0482bd6df3caa8c248b7bd913f2c944095efccd5896faca8bece4"
+      "digest": "sha256:7e7defc10cafea58d8046e5f089a51836a616c80469a64750fcbbdaed4211a6b"
     },
     {
       "path": "documents/protocol.md",
-      "digest": "sha256:194c0d9a798f71c16796be9500ac6769dfdc348bdb301ef4cfbc8fea470367ad"
+      "digest": "sha256:b738b73000b69bff1e18942d7fcdebae26fcea24c29bbf6dc4f0e94be61e3901"
     },
     {
       "path": "documents/operations.md",
-      "digest": "sha256:96882a29578cc5531261ca3a73d801f641daefc8430be54cd13b6bcdcf529ef1"
+      "digest": "sha256:0eb2dce6a80f5747ea18572907921c0e0cb36f981d4b89addfafd330ca53c809"
     }
   ],
   "operations": [
@@ -45,8 +45,8 @@
     "suite_version": "0.5.0",
     "index": "conformance/cases.yaml",
     "bundle": "conformance-bundle.json",
-    "index_digest": "sha256:ca898e29bd797a054fe40546525844a3518055b2679c25e3d6f22f8408e22d76",
-    "bundle_digest": "sha256:f6ded9ac50c27ca84c896d48bccd77527c96c48fe51b457c469a900e64c7468f"
+    "index_digest": "sha256:58df0a76b0f1783881dce8b7f65b9b3b729b43e86074e9f83c7d836fa10b8bed",
+    "bundle_digest": "sha256:2caab12e6f83513bc326b81cb90d2a9b392126039703ce9b6bff6ef828e76c06"
   },
   "implementations": {
     "runtime": {

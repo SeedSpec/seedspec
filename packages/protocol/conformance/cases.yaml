@@ -37,6 +37,13 @@ cases:
     expect:
       result: pass
 
+  - id: validate-structured-config-preview
+    description: Structured object and array configuration schemas validate defaults, examples, and synthetic previews.
+    operation: validate
+    package: fixtures/structured-config-preview
+    expect:
+      result: pass
+
   - id: validate-derived-from-array
     description: Metadata derived_from accepts a nonempty array of unique parent coordinates.
     operation: validate
@@ -91,6 +98,22 @@ cases:
     expect:
       result: fail
       code: INVALID_CROSS_REFERENCE
+
+  - id: reject-invalid-preview-config
+    description: Synthetic preview configuration bindings must satisfy variable schemas.
+    operation: validate
+    package: fixtures/invalid-preview-config
+    expect:
+      result: fail
+      code: INVALID_CONFIGURATION_VALUE
+
+  - id: reject-invalid-config-schema
+    description: Unsafe or invalid configuration JSON Schemas are rejected offline.
+    operation: validate
+    package: fixtures/invalid-config-schema
+    expect:
+      result: fail
+      code: INVALID_CONFIGURATION_SCHEMA
 
   - id: minimum-digest-vector
     description: The minimum package matches the normative package digest algorithm.

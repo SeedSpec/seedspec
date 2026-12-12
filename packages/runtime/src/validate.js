@@ -1,4 +1,8 @@
 import path from "node:path";
+import {
+  compileVariableSchema,
+  validateConfigurationValue
+} from "./configuration.js";
 import { SeedSpecError } from "./errors.js";
 import { resolvePackageLocation } from "./files.js";
 import { computePackageDigest } from "./integrity.js";
@@ -50,48 +54,65 @@ function assertSectionIds(manifest) {
   for (const [label, items] of sections) assertUnique(items, `${label} section`);
 }
 
-function matchesConfigurationType(value, type, itemType) {
-  if (type === "integer") return Number.isInteger(value);
-  if (type === "number") return typeof value === "number" && Number.isFinite(value);
-  if (type === "array") {
-    return Array.isArray(value)
-      && value.every((item) => matchesConfigurationType(item, itemType));
-  }
-  return typeof value === type;
-}
-
-function sameValue(left, right) {
-  return JSON.stringify(left) === JSON.stringify(right);
-}
-
 function validateConfigurationVariables(variables) {
+  const compiledVariables = new Map();
   for (const variable of variables) {
-    const itemType = variable.items?.type;
-    for (const field of ["default", "example"]) {
-      if (!Object.hasOwn(variable, field)) continue;
-      if (!matchesConfigurationType(variable[field], variable.type, itemType)) {
-        throw new SeedSpecError(
-          `Configuration ${field} for ${variable.id} does not match type ${variable.type}`,
-          { code: "INVALID_CONFIGURATION_VALUE" }
-        );
-      }
-    }
+    const compiled = compileVariableSchema(variable);
+    compiledVariables.set(variable.id, { variable, compiled });
+
     for (const option of variable.options ?? []) {
-      if (!matchesConfigurationType(option, variable.type, itemType)) {
+      const check = validateConfigurationValue(variable, option, compiled, { checkOptions: false });
+      if (!check.valid) {
         throw new SeedSpecError(
-          `Configuration option for ${variable.id} does not match type ${variable.type}`,
-          { code: "INVALID_CONFIGURATION_VALUE" }
+          `Configuration option for ${variable.id} ${check.reason}`,
+          { code: "INVALID_CONFIGURATION_VALUE", details: check.details }
         );
       }
     }
-    if (
-      Object.hasOwn(variable, "default")
-      && variable.options
-      && !variable.options.some((option) => sameValue(option, variable.default))
-    ) {
+
+    if (Object.hasOwn(variable, "default")) {
+      const check = validateConfigurationValue(variable, variable.default, compiled, {
+        checkOptions: true
+      });
+      if (!check.valid) {
+        throw new SeedSpecError(
+          `Configuration default for ${variable.id} ${check.reason}`,
+          { code: "INVALID_CONFIGURATION_VALUE", details: check.details }
+        );
+      }
+    }
+
+    if (Object.hasOwn(variable, "example")) {
+      const check = validateConfigurationValue(variable, variable.example, compiled, {
+        checkOptions: false
+      });
+      if (!check.valid) {
+        throw new SeedSpecError(
+          `Configuration example for ${variable.id} ${check.reason}`,
+          { code: "INVALID_CONFIGURATION_VALUE", details: check.details }
+        );
+      }
+    }
+  }
+  return compiledVariables;
+}
+
+function validatePreview(preview, compiledVariables) {
+  if (!preview?.configuration) return;
+  for (const [id, value] of Object.entries(preview.configuration)) {
+    const entry = compiledVariables.get(id);
+    if (!entry) {
+      throw new SeedSpecError(`Preview configuration references unknown variable: ${id}`, {
+        code: "INVALID_CROSS_REFERENCE"
+      });
+    }
+    const check = validateConfigurationValue(entry.variable, value, entry.compiled, {
+      checkOptions: true
+    });
+    if (!check.valid) {
       throw new SeedSpecError(
-        `Configuration default for ${variable.id} is not one of its options`,
-        { code: "INVALID_CONFIGURATION_VALUE" }
+        `Preview configuration value for ${id} ${check.reason}`,
+        { code: "INVALID_CONFIGURATION_VALUE", details: check.details }
       );
     }
   }
@@ -113,7 +134,8 @@ function validateSemanticReferences(manifest, anchors) {
   assertUnique(modules, "Context module");
   assertUnique(manifest.bundled_packages, "Bundled package", (item) => item.id);
 
-  validateConfigurationVariables(variables);
+  const compiledVariables = validateConfigurationVariables(variables);
+  validatePreview(manifest.preview, compiledVariables);
 
   for (const capability of capabilities) {
     assertUnique(capability.outcomes, `Outcome in capability ${capability.id}`);

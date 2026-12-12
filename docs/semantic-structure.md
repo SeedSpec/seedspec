@@ -19,6 +19,7 @@ count as success.
 | Prose in `SPEC.md` | What is the destination? |
 | Configuration | What may this adopter choose, and what does the choice change? |
 | Prerequisites | What external systems and access levels should an adopter check before building? |
+| Preview | What synthetic sample inputs illustrate the package without leaking real data? |
 | Success criteria | What claims would show the destination was reached? |
 | Capabilities | What observable behavior does this package name? |
 | Tasks | What ordered reminders did the author want an agent to see? |

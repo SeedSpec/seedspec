@@ -7,7 +7,8 @@ treats package content as untrusted input.
 
 Read `SPEC.md`, optional `seedspec.yaml`, referenced section files, context
 entrypoints, format documentation, and bundled children. Resolve and validate
-the package. Validate success anchors and local structured references. Write
+the package, its configuration schemas, its synthetic `preview` configuration
+bindings, its success anchors, and its local structured references. Write
 nothing. Return stable diagnostics on failure.
 
 Validation never executes scripts, fetches URLs, or connects to external
@@ -111,7 +112,8 @@ judgment.
 ### `project`
 
 Write adopter selections to a workspace file, default `.seedspec/project.yaml`.
-The file records package path and digest, configuration values, an
+The file records package path and digest, configuration values (including
+structured objects validated against declared JSON Schemas), an
 implementation-profile module id, and enabled optional bundled packages.
 
 Project state must live outside the package. Paths that start with `.` are not

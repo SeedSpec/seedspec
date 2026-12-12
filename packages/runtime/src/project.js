@@ -2,6 +2,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { protocolVersion } from "@seedspec/protocol";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
+import {
+  compileVariableSchema,
+  validateConfigurationValue
+} from "./configuration.js";
 import { SeedSpecError } from "./errors.js";
 import { pathExists } from "./files.js";
 import { validatePackage } from "./validate.js";
@@ -97,17 +101,6 @@ export async function saveProject(filePath, project) {
   return destination;
 }
 
-function matchesType(value, type, itemType) {
-  if (type === "integer") return Number.isInteger(value);
-  if (type === "number") return typeof value === "number" && Number.isFinite(value);
-  if (type === "boolean") return typeof value === "boolean";
-  if (type === "string") return typeof value === "string";
-  if (type === "array") {
-    return Array.isArray(value) && value.every((item) => matchesType(item, itemType));
-  }
-  return false;
-}
-
 export async function validateProject(project, packagePath) {
   const record = await validatePackage(packagePath);
   const issues = [];
@@ -119,11 +112,14 @@ export async function validateProject(project, packagePath) {
     });
   }
   const variables = new Map(
-    (record.manifest.configuration?.variables ?? []).map((variable) => [variable.id, variable])
+    (record.manifest.configuration?.variables ?? []).map((variable) => [
+      variable.id,
+      { variable, compiled: compileVariableSchema(variable) }
+    ])
   );
   for (const [id, value] of Object.entries(project.configuration)) {
-    const variable = variables.get(id);
-    if (!variable) {
+    const entry = variables.get(id);
+    if (!entry) {
       issues.push({
         severity: "error",
         code: "UNKNOWN_CONFIGURATION",
@@ -131,18 +127,15 @@ export async function validateProject(project, packagePath) {
       });
       continue;
     }
-    if (!matchesType(value, variable.type, variable.items?.type)) {
+    const check = validateConfigurationValue(entry.variable, value, entry.compiled, {
+      checkOptions: true
+    });
+    if (!check.valid) {
       issues.push({
         severity: "error",
         code: "INVALID_CONFIGURATION_VALUE",
-        message: `Project value for ${id} does not match type ${variable.type}`
-      });
-    }
-    if (variable.options && !variable.options.some((option) => JSON.stringify(option) === JSON.stringify(value))) {
-      issues.push({
-        severity: "error",
-        code: "INVALID_CONFIGURATION_VALUE",
-        message: `Project value for ${id} is not one of its options`
+        message: `Project value for ${id} ${check.reason}`
+          + (check.details.length ? ` (${check.details.join("; ")})` : "")
       });
     }
   }

@@ -192,19 +192,44 @@ configuration:
       items:
         type: string
       default: [operations]
+
+    - id: release-window
+      description: Structured release metadata populated during adoption.
+      type: object
+      schema:
+        type: object
+        required: [label, start_date]
+        properties:
+          label:
+            type: string
+          start_date:
+            type: string
+            format: date
+        additionalProperties: false
+      example:
+        label: "2026-W33"
+        start_date: "2026-08-10"
 ```
 
 Each variable requires `id`, `type`, and `description`. `name`, `required`,
-`default`, `example`, `options`, and array `items` are conditional or optional.
+`default`, `example`, `options`, `schema`, and array `items` are conditional or
+optional.
 
-Supported types are `string`, `integer`, `number`, `boolean`, and `array`.
-Array item types are limited to the four scalar types. Nested structured object
-configuration is outside the 0.5 core.
+Supported types are `string`, `integer`, `number`, `boolean`, `array`, and
+`object`. Array variables require `items`, `schema`, or both. Supported `items`
+types are `string`, `integer`, `number`, `boolean`, `object`, and `array`, and
+`items` may include an optional JSON Schema `schema` object for each element.
+
+Optional `schema` fields on a variable or its `items` contain an inline JSON
+Schema Draft 2020-12 object. When present, the schema's top-level `type` (when
+declared) must be consistent with the declared variable or item `type`. Tools
+must compile and evaluate configuration schemas offline without fetching remote
+`$ref` targets and must reject unsafe or invalid schemas.
 
 `required` defaults to `false`. A default is intended behavior when the user
 does not supply a value. An example is illustrative. Defaults, examples, and
-options must match the declared type. A default must appear in `options` when
-options exist.
+options must match the declared `type`, array `items`, and any declared
+`schema`. A default must appear in `options` when options exist.
 
 Selected project values are project state. They are not written into the
 package.
@@ -251,6 +276,38 @@ Prerequisites are declarative hints. They must not contain credentials,
 secrets, or live adopter data. Validation checks structure and local references
 only; it does not connect to external systems, verify permissions, or authorize
 tool access.
+
+## Synthetic preview
+
+Optional top-level `preview` supplies synthetic sample inputs for host visual
+previews and configuration binding validation:
+
+```yaml
+preview:
+  description: Synthetic release summary using fictional sample inputs.
+  configuration:
+    frequency: weekly
+    release-window:
+      label: "2026-W33"
+      start_date: "2026-08-10"
+  data:
+    highlights:
+      - title: Sample entry
+        category: feature
+```
+
+`preview` requires at least one of `description`, `configuration`, or `data`.
+
+Every key in `preview.configuration` must match a declared `configuration`
+variable ID, and its value must satisfy that variable's declared `type`,
+`items`, `schema`, and `options`. `preview.data` accepts an arbitrary mapping
+of synthetic sample payload data.
+
+Preview entries are strictly synthetic illustrative data. Tools and implementing
+agents must not treat `preview` as adopter selections, project state, real
+author data, or verification evidence. Validation checks `preview.configuration`
+bindings and cannot prove that `preview` contains no real personal or
+organizational data.
 
 ## Success criteria
 
@@ -437,8 +494,8 @@ An optional child is available for selection but is not automatically part of
 the intended realization. Selection is project state. The parent package digest
 still protects optional child bytes.
 
-The parent does not repeat a child's configuration, prerequisites, success
-criteria, tasks, capabilities, context modules, or metadata.
+The parent does not repeat a child's configuration, prerequisites, preview,
+success criteria, tasks, capabilities, context modules, or metadata.
 
 ## Extensions
 
@@ -471,11 +528,13 @@ Implementation profiles use context modules.
 ## Validation boundary
 
 Validation establishes structure, paths, deterministic resolution, IDs,
-references, versions, digests, anchors, and bundled-child validity.
+configuration schemas, synthetic preview bindings, references, versions,
+digests, anchors, and bundled-child validity.
 
 Validation does not prove prose completeness, implementation conformance,
-external prerequisite readiness, remix lineage accuracy, capability usefulness,
-publisher authority, remote document trustworthiness, or verification evidence.
+external prerequisite readiness, synthetic preview sanitization, remix lineage
+accuracy, capability usefulness, publisher authority, remote document
+trustworthiness, or verification evidence.
 
 ## Resolved views
 

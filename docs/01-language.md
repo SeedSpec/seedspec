@@ -14,8 +14,8 @@ Root `seedspec.yaml` is an optional base manifest. It does not compete with
 `SPEC.md`. Frontmatter values override it through the merge rules in the
 protocol specification.
 
-README files, format documentation, context modules, generated views, and
-receipts do not become manifest authority.
+README files, format documentation, context modules, synthetic previews,
+generated views, and receipts do not become manifest authority.
 
 ## Provenance
 
@@ -35,9 +35,12 @@ child coordinate. It does not absorb the child's declarations.
 
 ## Structured roles
 
-- Configuration declares selectable inputs.
+- Configuration declares selectable inputs, including structured object and
+  JSON Schema shapes.
 - Prerequisites declare external system and access hints for adopter readiness
   review.
+- Preview supplies synthetic sample inputs for rendering previews and checking
+  configuration bindings.
 - Success criteria declare acceptance claims.
 - Success anchors connect claims to supporting specification prose.
 - Capabilities identify observable package functionality.
@@ -60,13 +63,14 @@ A conforming tool:
 4. Merges frontmatter over the base manifest.
 5. Validates the authored manifest.
 6. Expands declared sections in order.
-7. Validates the normalized manifest and its references.
+7. Validates the normalized manifest, configuration schemas, synthetic preview
+   bindings, and references.
 8. Validates bundled children independently.
 9. Computes package digests from authored bytes.
 10. Reports resolved values and provenance.
 
-Tools must not fetch format URLs, probe external prerequisites, or execute
-package content during this process.
+Tools must not fetch format URLs, resolve remote JSON Schema references, probe
+external prerequisites, or execute package content during this process.
 
 ## Claim boundaries
 
@@ -77,6 +81,7 @@ does not prove:
 - that the author controls a namespace;
 - that recorded `derived_from` lineage or licensing is accurate;
 - that external prerequisites are reachable or authorized;
+- that synthetic `preview` content contains no real data;
 - that a capability is useful;
 - that an implementation satisfies the package;
 - that evidence is trustworthy; or
