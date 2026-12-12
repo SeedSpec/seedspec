@@ -19,10 +19,14 @@
 
 - **destination / intent**: outcomes, invariants, authority, and latitude
   in the `SPEC.md` prose.
-- **configuration**: selectable inputs with behavioral effect. An example
-  is not a selection.
+- **configuration**: selectable inputs (primitive, array, or structured object
+  with optional JSON Schema) with behavioral effect. An example is not a
+  selection.
 - **prerequisite**: a declared external system, access level, and fallback hint
   for adopter readiness review. Not credentials or proof of access.
+- **preview**: optional synthetic sample inputs (`configuration` and/or `data`)
+  for visual previews and configuration binding checks. Never adopter selections
+  or real data.
 - **success criterion**: an acceptance claim. An anchor traces prose to a
   criterion. Neither is verification evidence.
 - **capability**: package-local observable behavior. Not a dependency

@@ -679,3 +679,204 @@ prerequisites:
 `);
   await assert.rejects(validatePackage(dupId), { code: "DUPLICATE_ID" });
 });
+
+test("structured configuration shapes, JSON Schemas, synthetic previews, and project bindings validate offline", async () => {
+  const root = await workspace();
+  await put(root, "SPEC.md", `---
+${minimumFrontmatter("structured-config")}
+configuration:
+  variables:
+    - id: release-window
+      type: object
+      description: Release window metadata.
+      required: true
+      schema:
+        type: object
+        required: [label, start_date]
+        properties:
+          label:
+            type: string
+            minLength: 1
+          start_date:
+            type: string
+            format: date
+        additionalProperties: false
+      default:
+        start_date: "2026-08-01"
+        label: "v2.4.0"
+      options:
+        - label: "v2.4.0"
+          start_date: "2026-08-01"
+        - label: "v2.5.0"
+          start_date: "2026-08-15"
+    - id: entries
+      type: array
+      description: Changelog entries.
+      items:
+        type: object
+        schema:
+          type: object
+          required: [title, category]
+          properties:
+            title:
+              type: string
+            category:
+              enum: [feature, fix]
+          additionalProperties: false
+      example:
+        - title: Added dark mode
+          category: feature
+    - id: tags
+      type: array
+      description: Release tags validated purely by top-level schema.
+      schema:
+        type: array
+        minItems: 1
+        items:
+          type: string
+          pattern: "^[a-z0-9-]+$"
+      example: [stable]
+preview:
+  description: Synthetic Q3 changelog preview.
+  configuration:
+    release-window:
+      label: "v2.5.0"
+      start_date: "2026-08-15"
+    entries:
+      - title: Fix crash on startup
+        category: fix
+    tags: [release-candidate]
+  data:
+    kpi_strip:
+      merged_prs: 12
+---
+# Structured config
+
+Uses object and array schemas with synthetic preview data.
+`);
+
+  const record = await validatePackage(root);
+  assert.equal(record.manifest.preview.data.kpi_strip.merged_prs, 12);
+  const inspection = await inspectPackage(root);
+  assert.equal(inspection.preview.description, "Synthetic Q3 changelog preview.");
+  assert.match(formatInspection(inspection), /Preview: yes/u);
+
+  const projectRoot = await workspace();
+  const projectFile = path.join(projectRoot, ".seedspec", "project.yaml");
+  const { project } = await loadOrCreateProject(root, projectFile);
+  const validProject = applyProjectUpdates(project, {
+    sets: [
+      'release-window={"label":"v2.5.0","start_date":"2026-08-15"}',
+      'entries=[{"title":"Ship v2.5","category":"feature"}]'
+    ]
+  });
+  validProject.package.digest = null;
+  const passReport = await validateProject(validProject, root);
+  assert.equal(passReport.status, "pass");
+
+  const invalidProject = applyProjectUpdates(project, {
+    sets: ['entries=[{"title":"Broken","category":"unknown"}]']
+  });
+  invalidProject.package.digest = null;
+  const failReport = await validateProject(invalidProject, root);
+  assert.equal(failReport.status, "fail");
+  assert.equal(failReport.issues[0].code, "INVALID_CONFIGURATION_VALUE");
+
+  const unsafeRegex = await workspace();
+  await put(unsafeRegex, "SPEC.md", `---
+${minimumFrontmatter("unsafe-regex")}
+configuration:
+  variables:
+    - id: code
+      type: string
+      description: Unsafe pattern.
+      schema:
+        type: string
+        pattern: "(a+)+"
+---
+# Unsafe
+`);
+  await assert.rejects(validatePackage(unsafeRegex), { code: "INVALID_CONFIGURATION_SCHEMA" });
+
+  const remoteRef = await workspace();
+  await put(remoteRef, "SPEC.md", `---
+${minimumFrontmatter("remote-ref")}
+configuration:
+  variables:
+    - id: payload
+      type: object
+      description: Remote ref must fail offline.
+      schema:
+        $ref: "https://example.com/remote.schema.json"
+---
+# Remote ref
+`);
+  await assert.rejects(validatePackage(remoteRef), { code: "INVALID_CONFIGURATION_SCHEMA" });
+
+  const badType = await workspace();
+  await put(badType, "SPEC.md", `---
+${minimumFrontmatter("bad-schema-type")}
+configuration:
+  variables:
+    - id: payload
+      type: object
+      description: Conflicting schema type.
+      schema:
+        type: string
+---
+# Bad type
+`);
+  await assert.rejects(validatePackage(badType), { code: "INVALID_CONFIGURATION_SCHEMA" });
+
+  const badDate = await workspace();
+  await put(badDate, "SPEC.md", `---
+${minimumFrontmatter("bad-date-format")}
+configuration:
+  variables:
+    - id: release-window
+      type: object
+      description: Release window metadata.
+      schema:
+        type: object
+        required: [start_date]
+        properties:
+          start_date:
+            type: string
+            format: date
+      example:
+        start_date: not-a-date
+---
+# Bad date
+`);
+  await assert.rejects(validatePackage(badDate), { code: "INVALID_CONFIGURATION_VALUE" });
+
+  const unknownPreviewVar = await workspace();
+  await put(unknownPreviewVar, "SPEC.md", `---
+${minimumFrontmatter("unknown-preview-var")}
+preview:
+  configuration:
+    nonexistent: true
+---
+# Unknown preview var
+`);
+  await assert.rejects(validatePackage(unknownPreviewVar), { code: "INVALID_CROSS_REFERENCE" });
+
+  const invalidPreviewVal = await workspace();
+  await put(invalidPreviewVal, "SPEC.md", `---
+${minimumFrontmatter("invalid-preview-val")}
+configuration:
+  variables:
+    - id: count
+      type: integer
+      description: Positive count.
+      schema:
+        type: integer
+        minimum: 1
+preview:
+  configuration:
+    count: 0
+---
+# Invalid preview val
+`);
+  await assert.rejects(validatePackage(invalidPreviewVal), { code: "INVALID_CONFIGURATION_VALUE" });
+});

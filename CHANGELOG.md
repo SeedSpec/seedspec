@@ -25,6 +25,17 @@ Experimental. Advances the coordinated protocol baseline to family `0.5`.
 - Surface declared prerequisites in `inspect`, `check`, and `preview` without
   probing external systems or storing credentials.
 
+### Structured configuration shapes and synthetic preview
+
+- Extend `configuration` variables to support `type: "object"`, array `items`
+  of `object`/`array`, and inline JSON Schema Draft 2020-12 `schema` blocks
+  compiled offline with untrusted-regex protection.
+- Add optional top-level `preview` (`description`, `configuration`, `data`)
+  scoped to synthetic sample inputs and validated against declared
+  configuration variables and schemas.
+- Validate structured configuration selections in `seedspec project` using the
+  same schema validator.
+
 ### Remix provenance
 
 - Add optional `metadata.derived_from` accepting a single `{ id, version,
