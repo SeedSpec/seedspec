@@ -181,7 +181,7 @@ const release = {
   source,
   compatibility: [
     {
-      from_release: "0.3.1",
+      from_release: "0.4.2",
       status: "unsupported",
       notes: "Protocol families are independent contracts. This family does not parse previous families."
     }

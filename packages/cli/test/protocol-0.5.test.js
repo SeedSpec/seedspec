@@ -15,12 +15,12 @@ async function writeSpec(root, body) {
 }
 
 async function minimumPackage() {
-  const root = await mkdtemp(path.join(os.tmpdir(), "seedspec-cli-0.4-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "seedspec-cli-0.5-"));
   return writeSpec(root, `---
 id: cli-example
 name: CLI example
 version: "1.0.0"
-target_protocol: "0.4"
+target_protocol: "0.5"
 ---
 # CLI
 `);
@@ -34,7 +34,7 @@ id: cli-example
 name: CLI example
 kind: application
 version: "1.0.0"
-target_protocol: "0.4"
+target_protocol: "0.5"
 success:
   criteria:
     - id: done
@@ -53,17 +53,17 @@ context_modules:
   return root;
 }
 
-test("validate and inspect use Protocol 0.4 identity", async () => {
+test("validate and inspect use Protocol 0.5 identity", async () => {
   const root = await minimumPackage();
   const validation = await execute(process.execPath, [cli.pathname, "validate", root]);
   assert.match(validation.stdout, /cli-example@1\.0\.0/u);
   assert.match(validation.stdout, /Name: CLI example/u);
   assert.doesNotMatch(validation.stdout, /Kind:/u);
-  assert.match(validation.stdout, /Protocol: 0\.4/u);
+  assert.match(validation.stdout, /Protocol: 0\.5/u);
 
   const inspection = await execute(process.execPath, [cli.pathname, "inspect", root, "--json"]);
   const parsed = JSON.parse(inspection.stdout);
-  assert.equal(parsed.protocol, "0.4");
+  assert.equal(parsed.protocol, "0.5");
   assert.equal(parsed.id, "cli-example");
   assert.equal(parsed.name, "CLI example");
 });
@@ -153,7 +153,7 @@ test("init, skill, and project are runtime tooling", async () => {
   const report = JSON.parse(project.stdout);
   assert.equal(report.status, "pass");
   assert.equal(report.file, projectFile);
-  assert.match(await readFile(projectFile, "utf8"), /project_version: "0\.4"/u);
+  assert.match(await readFile(projectFile, "utf8"), /project_version: "0\.5"/u);
 });
 
 test("commands outside the structural surface are unknown", async () => {

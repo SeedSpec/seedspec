@@ -7,6 +7,7 @@ import {
   applyProjectUpdates,
   computePackageDigest,
   flattenManifest,
+  formatInspection,
   initPackage,
   inspectPackage,
   loadOrCreateProject,
@@ -18,7 +19,7 @@ import {
 } from "../src/index.js";
 
 async function workspace() {
-  return mkdtemp(path.join(os.tmpdir(), "seedspec-0.4-"));
+  return mkdtemp(path.join(os.tmpdir(), "seedspec-0.5-"));
 }
 
 async function put(root, relativePath, content) {
@@ -82,7 +83,7 @@ test("SPEC.md overrides the base manifest and arrays replace", async () => {
 name: Base name
 kind: workflow
 version: "1.0.0"
-target_protocol: "0.4"
+target_protocol: "0.5"
 configuration:
   variables:
     - id: base-value
@@ -535,4 +536,73 @@ bundled_packages:
   const failed = await validateProject(invalid, root);
   assert.equal(failed.status, "fail");
   assert.equal(failed.issues[0].code, "INVALID_CONFIGURATION_VALUE");
+});
+
+test("metadata.derived_from validates single and array remix provenance", async () => {
+  const singleRoot = await workspace();
+  await put(singleRoot, "SPEC.md", `---
+id: remix-one
+name: Remix one
+version: "1.0.0"
+metadata:
+  license: MIT
+  derived_from:
+    id: example.changelog-notes
+    version: 3.0.0
+    digest: sha256:7b485074e26baefca4a773eec285014384c221b1326f7927279f9c7f34d9c64b
+---
+# Remix one
+`);
+  const single = await validatePackage(singleRoot);
+  assert.equal(single.manifest.metadata.derived_from.id, "example.changelog-notes");
+
+  const multiRoot = await workspace();
+  await put(multiRoot, "SPEC.md", `---
+id: remix-multi
+name: Remix multi
+version: "1.0.0"
+metadata:
+  derived_from:
+    - id: example.changelog-notes
+      version: "3.0.0"
+      digest: sha256:7b485074e26baefca4a773eec285014384c221b1326f7927279f9c7f34d9c64b
+      url: https://example.com/changelog-notes
+    - id: acme.kpi-strip
+      version: "1.1.0"
+      digest: sha256:4dc5c67e8b09579b7e93ebf90ba86d59a9ce7708488a5625d86b74bda3dfa44a
+---
+# Remix multi
+`);
+  const inspected = await inspectPackage(multiRoot);
+  assert.equal(inspected.metadata.derived_from.length, 2);
+  assert.match(
+    formatInspection(inspected),
+    /Derived from: example\.changelog-notes@3\.0\.0, acme\.kpi-strip@1\.1\.0/u
+  );
+
+  const emptyRoot = await workspace();
+  await put(emptyRoot, "SPEC.md", `---
+id: bad-remix
+name: Bad remix
+version: "1.0.0"
+metadata:
+  derived_from: []
+---
+# Bad remix
+`);
+  await assert.rejects(validatePackage(emptyRoot), { code: "INVALID_MANIFEST" });
+
+  const missingDigestRoot = await workspace();
+  await put(missingDigestRoot, "SPEC.md", `---
+id: bad-remix-digest
+name: Bad remix digest
+version: "1.0.0"
+metadata:
+  derived_from:
+    id: upstream
+    version: "1.0.0"
+---
+# Bad remix digest
+`);
+  await assert.rejects(validatePackage(missingDigestRoot), { code: "INVALID_MANIFEST" });
 });

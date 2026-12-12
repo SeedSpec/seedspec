@@ -1,4 +1,4 @@
-# SeedSpec language 0.4
+# SeedSpec language 0.5
 
 SeedSpec packages combine authored specification prose with optional structured
 declarations. The prose preserves intent for any capable reader. The structure
@@ -27,7 +27,8 @@ Package meaning is interpreted with:
 - source location.
 
 The digest protects authored bytes. A normalized manifest does not replace the
-sources that produced it.
+sources that produced it. Optional `metadata.derived_from` records declarative
+lineage to one or more parent packages by ID, version, and digest.
 
 Bundled packages keep independent identity and provenance. A parent records a
 child coordinate. It does not absorb the child's declarations.
@@ -72,6 +73,7 @@ does not prove:
 
 - that the prose is complete;
 - that the author controls a namespace;
+- that recorded `derived_from` lineage or licensing is accurate;
 - that a capability is useful;
 - that an implementation satisfies the package;
 - that evidence is trustworthy; or

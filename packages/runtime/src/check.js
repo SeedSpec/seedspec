@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { protocolVersion } from "@seedspec/protocol";
 import { parse as parseYaml } from "yaml";
 import { SeedSpecError } from "./errors.js";
 import { inspectPackage } from "./inspect.js";
@@ -168,7 +169,7 @@ export function parseEvidenceDocument(raw, label = "Evidence") {
   }
   const runner = objectValue(document.runner) ? document.runner : {};
   return {
-    evidence_version: document.evidence_version ?? "0.4",
+    evidence_version: document.evidence_version ?? protocolVersion,
     package_id: document.package_id ?? null,
     package_digest: document.package_digest ?? null,
     runner: {
@@ -203,7 +204,7 @@ export function evidenceFromEvaluation(inspection, evaluation, runner = {}) {
     });
   }
   return parseEvidenceDocument({
-    evidence_version: "0.4",
+    evidence_version: protocolVersion,
     package_id: inspection.id,
     package_digest: inspection.digest,
     runner: {
@@ -396,7 +397,7 @@ export async function checkPackage(inputPath, options = {}) {
     : null;
   const allIssues = [...issues, ...(verification?.issues ?? [])];
   return {
-    check_version: "0.4",
+    check_version: protocolVersion,
     status: decideStatus({
       coverageIssues: issues,
       verification,

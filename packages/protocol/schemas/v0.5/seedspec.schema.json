@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.4.2/schemas/seedspec.schema.json",
-  "title": "SeedSpec Protocol 0.4 package manifest",
+  "$id": "https://seedspec.dev/releases/0.5.0/schemas/seedspec.schema.json",
+  "title": "SeedSpec Protocol 0.5 package manifest",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "name", "version"],
@@ -10,7 +10,7 @@
     "name": { "$ref": "#/$defs/nonEmptyString" },
     "kind": { "$ref": "#/$defs/identifier" },
     "version": { "$ref": "#/$defs/semver" },
-    "target_protocol": { "const": "0.4" },
+    "target_protocol": { "const": "0.5" },
     "description": { "$ref": "#/$defs/nonEmptyString" },
     "metadata": { "$ref": "#/$defs/metadata" },
     "configuration": { "$ref": "#/$defs/configurationSubject" },
@@ -52,11 +52,26 @@
       "type": "string",
       "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
     },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
     "packagePath": {
       "type": "string",
       "minLength": 1,
       "maxLength": 500,
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*$"
+    },
+    "derivedFromReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "digest"],
+      "properties": {
+        "id": { "$ref": "#/$defs/identifier" },
+        "version": { "$ref": "#/$defs/semver" },
+        "digest": { "$ref": "#/$defs/digest" },
+        "url": { "type": "string", "format": "uri" }
+      }
     },
     "metadata": {
       "type": "object",
@@ -65,7 +80,18 @@
         "license": { "$ref": "#/$defs/nonEmptyString" },
         "homepage": { "type": "string", "format": "uri" },
         "repository": { "type": "string", "format": "uri" },
-        "documentation": { "type": "string", "format": "uri" }
+        "documentation": { "type": "string", "format": "uri" },
+        "derived_from": {
+          "oneOf": [
+            { "$ref": "#/$defs/derivedFromReference" },
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/derivedFromReference" }
+            }
+          ]
+        }
       }
     },
     "sectionBase": {
@@ -405,10 +431,7 @@
       "properties": {
         "id": { "$ref": "#/$defs/identifier" },
         "version": { "$ref": "#/$defs/semver" },
-        "digest": {
-          "type": "string",
-          "pattern": "^sha256:[a-f0-9]{64}$"
-        },
+        "digest": { "$ref": "#/$defs/digest" },
         "path": { "$ref": "#/$defs/packagePath" },
         "optional": { "type": "boolean", "default": false }
       }

@@ -1,11 +1,12 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { protocolVersion } from "@seedspec/protocol";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { SeedSpecError } from "./errors.js";
 import { pathExists } from "./files.js";
 import { validatePackage } from "./validate.js";
 
-export const PROJECT_FILE_VERSION = "0.4";
+export const PROJECT_FILE_VERSION = protocolVersion;
 export const DEFAULT_PROJECT_FILE = ".seedspec/project.yaml";
 
 function objectValue(value) {

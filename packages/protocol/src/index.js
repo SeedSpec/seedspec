@@ -29,7 +29,7 @@ export const protocolSchemaNames = Object.freeze([
 ]);
 
 export const schemaDirectory = fileURLToPath(
-  new URL("../schemas/v0.4/", import.meta.url)
+  new URL(`../schemas/v${protocolVersion}/`, import.meta.url)
 );
 export const protocolDocumentDirectory = fileURLToPath(
   new URL("../documents/", import.meta.url)

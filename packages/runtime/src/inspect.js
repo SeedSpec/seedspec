@@ -1,3 +1,4 @@
+import { protocolVersion } from "@seedspec/protocol";
 import { validatePackage } from "./validate.js";
 
 function inspectChild(edge) {
@@ -20,7 +21,7 @@ export async function inspectPackage(inputPath) {
     record.provenance.success_anchors.map(({ id }) => id)
   );
   return {
-    inspection_version: "0.4",
+    inspection_version: protocolVersion,
     id: manifest.id,
     name: manifest.name,
     kind: manifest.kind ?? null,
@@ -28,7 +29,7 @@ export async function inspectPackage(inputPath) {
     metadata: manifest.metadata ?? null,
     version: manifest.version,
     target_protocol: manifest.target_protocol ?? null,
-    protocol: manifest.target_protocol ?? "0.4",
+    protocol: manifest.target_protocol ?? protocolVersion,
     digest: record.digest,
     sources: {
       spec: record.specPath,
@@ -54,7 +55,12 @@ export async function inspectPackage(inputPath) {
 
 export function formatInspection(inspection) {
   const capabilities = inspection.capabilities?.items ?? [];
-  return [
+  const derivedFrom = inspection.metadata?.derived_from
+    ? (Array.isArray(inspection.metadata.derived_from)
+      ? inspection.metadata.derived_from
+      : [inspection.metadata.derived_from])
+    : [];
+  const lines = [
     `${inspection.name} (${inspection.id}@${inspection.version})`,
     `Kind: ${inspection.kind ?? "none"}`,
     `Protocol: ${inspection.protocol}`,
@@ -71,5 +77,11 @@ export function formatInspection(inspection) {
     `Capabilities: ${capabilities.length ? capabilities.map(({ id }) => id).join(", ") : "none"}`,
     `Context modules: ${inspection.context_modules.length}`,
     `Bundled packages: ${inspection.bundled_packages.length}`
-  ].join("\n");
+  ];
+  if (derivedFrom.length > 0) {
+    lines.push(
+      `Derived from: ${derivedFrom.map(({ id, version }) => `${id}@${version}`).join(", ")}`
+    );
+  }
+  return lines.join("\n");
 }

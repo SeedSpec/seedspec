@@ -1,5 +1,6 @@
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { protocolVersion } from "@seedspec/protocol";
 import { SeedSpecError } from "./errors.js";
 import { pathExists } from "./files.js";
 import { validatePackage } from "./validate.js";
@@ -17,7 +18,7 @@ export async function createLock(inputPaths) {
     });
   }
   return {
-    lock_version: "0.4",
+    lock_version: protocolVersion,
     generated_at: new Date().toISOString(),
     packages
   };

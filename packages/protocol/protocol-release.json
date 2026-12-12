@@ -1,38 +1,38 @@
 {
   "manifest_version": "1",
-  "protocol_family": "0.4",
-  "release_id": "0.4.2",
+  "protocol_family": "0.5",
+  "release_id": "0.5.0",
   "status": "experimental",
   "schema_package": {
     "name": "@seedspec/protocol",
-    "version": "0.4.2"
+    "version": "0.5.0"
   },
   "schemas": [
     {
-      "path": "schemas/v0.4/conformance-report.schema.json",
-      "digest": "sha256:b34578102156364213f74a81264c4337e1437a216c82f8b06b33ee5ccde42ff9"
+      "path": "schemas/v0.5/conformance-report.schema.json",
+      "digest": "sha256:c20eb352ae2d5c2068ae55d77982e732d4c0acd106c6b69754c066c372af0640"
     },
     {
-      "path": "schemas/v0.4/conformance.schema.json",
-      "digest": "sha256:dc92814f56681ce3ec5ad677ad78f0a4578e4bf0dbf0bc8a19270f089a958914"
+      "path": "schemas/v0.5/conformance.schema.json",
+      "digest": "sha256:6547dce86de7448afee29216ceb5f787d2fcea8564f838866ee6ea3033af23b2"
     },
     {
-      "path": "schemas/v0.4/seedspec.schema.json",
-      "digest": "sha256:9bcdebf14385510e5355b210712afa665dd921a9e8855c631376164c5f2e4491"
+      "path": "schemas/v0.5/seedspec.schema.json",
+      "digest": "sha256:fb86a45f49e78908e3a7b549446303c21f0e029518f68ed132304ec20acfdb55"
     }
   ],
   "documents": [
     {
       "path": "documents/01-language.md",
-      "digest": "sha256:b917070dc0886da4b172f0402281b7e5f0dc9f08819bc8fcbded3fa251a3c137"
+      "digest": "sha256:11fcc9349355ce6b03800f1d40b0b1c3b1fe179559df4f70a9a1cf59f9b5a8db"
     },
     {
       "path": "documents/protocol.md",
-      "digest": "sha256:30183817b10522f9d0f1347ac493204ab66c05290d6f8d5295c5dbed04bb9e80"
+      "digest": "sha256:b134f9f32c14765a4b8b3f3b120be995c1015a746745817d7b829cda6a496cc0"
     },
     {
       "path": "documents/operations.md",
-      "digest": "sha256:26b49984a3f75bc3a05be54eaeab9ff858a7ea59451ec6f82dad4d4779ab1446"
+      "digest": "sha256:f376024ba1daa55b2aa45ab656913239aa8a2255e592d38397652a54afa8a936"
     }
   ],
   "operations": [
@@ -42,20 +42,20 @@
     "flatten"
   ],
   "conformance": {
-    "suite_version": "0.4.2",
+    "suite_version": "0.5.0",
     "index": "conformance/cases.yaml",
     "bundle": "conformance-bundle.json",
-    "index_digest": "sha256:4625df87167b7db83f0cfe4b54cc421ea4040a53ecae0d99e097fd83c555dc8a",
-    "bundle_digest": "sha256:af3631b79f1161e37be68a30a9e9b5ec5fc7fe5aabad92b2d2c6ff3e7bd7a36d"
+    "index_digest": "sha256:92d518acadeb1b23dd10c8cd9c78dfeac68c7e69d520c848375ebeab4545c4f9",
+    "bundle_digest": "sha256:d4109b84ae077fbc00d9e96130ba093d2dbd8d608417fff0a2594759a1841f79"
   },
   "implementations": {
     "runtime": {
       "name": "@seedspec/runtime",
-      "version": "0.4.2"
+      "version": "0.5.0"
     },
     "cli": {
       "name": "@seedspec/cli",
-      "version": "0.4.2"
+      "version": "0.5.0"
     }
   },
   "source": {
@@ -63,7 +63,7 @@
   },
   "compatibility": [
     {
-      "from_release": "0.3.1",
+      "from_release": "0.4.2",
       "status": "unsupported",
       "notes": "Protocol families are independent contracts. This family does not parse previous families."
     }

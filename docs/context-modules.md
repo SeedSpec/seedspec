@@ -8,7 +8,7 @@ readable context.
 
 `SPEC.md` is the destination. Modules are not a second spec.
 
-## 0.4 shape
+## 0.5 shape
 
 - Direct path from the package root
 - Closed core `type` for grouping

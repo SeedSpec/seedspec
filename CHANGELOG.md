@@ -5,6 +5,23 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
+## 0.5.0 — Unreleased
+
+| Surface | Version |
+| --- | --- |
+| Protocol family | `0.5` |
+| Exact protocol release / `@seedspec/protocol` | `0.5.0` |
+| Conformance suite | `0.5.0` |
+| `@seedspec/runtime` | `0.5.0` |
+| `@seedspec/cli` | `0.5.0` |
+
+Experimental. Advances the coordinated protocol baseline to family `0.5`.
+
+### Remix provenance
+
+- Add optional `metadata.derived_from` accepting a single `{ id, version,
+  digest, url? }` coordinate or a nonempty unique list of parent coordinates.
+
 ## 0.4.2 — 2026-08-15
 
 | Surface | Version |

@@ -1,6 +1,6 @@
 # Daily pipeline check fixture
 
-A Protocol 0.4 package plus an independent evaluator and two workspaces.
+A Protocol 0.5 package plus an independent evaluator and two workspaces.
 This is a `seedspec check` fixture, not a product example and not protocol
 conformance.
 

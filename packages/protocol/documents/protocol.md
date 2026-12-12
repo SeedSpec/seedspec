@@ -1,8 +1,8 @@
-# SeedSpec Protocol 0.4
+# SeedSpec Protocol 0.5
 
 Status: experimental
 
-Protocol 0.4 packages authored specification prose with a small set of
+Protocol 0.5 packages authored specification prose with a small set of
 tool-readable declarations. `SPEC.md` is the required package entrypoint.
 
 ## Package structure
@@ -55,13 +55,17 @@ Optional package fields are:
 
 ```yaml
 kind: application
-target_protocol: "0.4"
+target_protocol: "0.5"
 description: Produces and delivers a daily report.
 metadata:
   license: MIT
   homepage: https://example.com/daily-report
   repository: https://github.com/example/daily-report
   documentation: https://docs.example.com/daily-report
+  derived_from:
+    id: example.report-template
+    version: "3.0.0"
+    digest: sha256:7b485074e26baefca4a773eec285014384c221b1326f7927279f9c7f34d9c64b
 ```
 
 When `target_protocol` is present, the runtime validates it against the
@@ -86,8 +90,20 @@ Custom kinds use the same identifier syntax. A kind is a grouping and
 presentation hint only. It does not impose kind-specific validity rules or
 determine composition position. Omitting it is valid.
 
+### Metadata and remix provenance
+
+`metadata` accepts optional `license`, `homepage`, `repository`,
+`documentation`, and `derived_from`.
+
+`derived_from` records one parent SeedSpec coordinate or a nonempty list of
+unique parent coordinates for multi-seed derivations. Each coordinate requires
+`id`, `version`, and lowercase `sha256:` `digest`, and accepts an optional
+`url` URI.
+
 Metadata is descriptive. It does not prove license validity, publisher
-identity, repository ownership, or document trust.
+identity, repository ownership, document trust, or parent-package existence.
+Tools must not fetch `derived_from` URLs or attempt to resolve parent packages
+during validation.
 
 ## Manifest sources
 
@@ -180,7 +196,7 @@ Each variable requires `id`, `type`, and `description`. `name`, `required`,
 
 Supported types are `string`, `integer`, `number`, `boolean`, and `array`.
 Array item types are limited to the four scalar types. Nested structured object
-configuration is outside the 0.4 core.
+configuration is outside the 0.5 core.
 
 `required` defaults to `false`. A default is intended behavior when the user
 does not supply a value. An example is illustrative. Defaults, examples, and
@@ -257,7 +273,7 @@ Capability IDs are package-local. Capabilities have no independent versions.
 Their provenance is the declaring package ID, package version, and package
 digest.
 
-Protocol 0.4 does not define `provides` and `requires` capability sides or a
+Protocol 0.5 does not define `provides` and `requires` capability sides or a
 universal capability ontology. Requirements on external systems remain in the
 specification prose.
 
@@ -394,7 +410,7 @@ does not interpret the value.
 
 ## Deliberately absent fields
 
-Protocol 0.4 does not define root fields for:
+Protocol 0.5 does not define root fields for:
 
 - compatibility;
 - decisions;
@@ -411,8 +427,8 @@ Validation establishes structure, paths, deterministic resolution, IDs,
 references, versions, digests, anchors, and bundled-child validity.
 
 Validation does not prove prose completeness, implementation conformance,
-capability usefulness, publisher authority, remote document trustworthiness,
-or verification evidence.
+remix lineage accuracy, capability usefulness, publisher authority, remote
+document trustworthiness, or verification evidence.
 
 ## Resolved views
 
