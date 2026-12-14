@@ -5,7 +5,7 @@ function htmlPage(report, extra = {}) {
   const criteria = report.coverage.criteria.map((criterion) => {
     const result = report.verification?.criterion_results
       .find(({ id }) => id === criterion.id);
-    const state = result
+    const state = result && (result.enforceable || result.checks.length > 0)
       ? result.passed ? "pass" : "fail"
       : criterion.enforceable ? "open" : "gap";
     return `<tr>

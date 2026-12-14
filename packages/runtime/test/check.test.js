@@ -6,6 +6,7 @@ import test from "node:test";
 import {
   checkPackage,
   createLock,
+  formatCheck,
   getPackage,
   startPreviewServer,
   verifyLock
@@ -109,6 +110,59 @@ context_modules:
   });
   assert.equal(passed.status, "pass");
   assert.equal(passed.verification.passed, 1);
+});
+
+test("supplied checks count for declared criteria without evaluation modules", async () => {
+  const root = await workspace();
+  await put(root, "SPEC.md", `---
+id: report
+name: Report
+version: "1.0.0"
+success:
+  criteria:
+    - id: delivered
+      description: The report is delivered.
+---
+# Delivery [success:delivered]
+`);
+  const evidence = {
+    runner: { kind: "tool", id: "fixture" },
+    checks: [{ id: "delivered", passed: true }]
+  };
+  const passed = await checkPackage(root, { evidence });
+  assert.equal(passed.status, "pass");
+  assert.equal(passed.coverage.criteria[0].enforceable, false);
+  assert.match(formatCheck(passed), /Verified criteria: 1\/1/u);
+  assert.equal((await checkPackage(root, { evidence, strict: true })).status, "fail");
+
+  evidence.checks.push({ id: "retry", criterion: "delivered", passed: false });
+  const failed = await checkPackage(root, { evidence });
+  assert.equal(failed.status, "fail");
+  assert.ok(failed.issues.some(({ code }) => code === "FAILED_EVIDENCE"));
+  assert.match(formatCheck(failed), /Verified criteria: 0\/1/u);
+
+  evidence.checks = [{ id: "unrelated", passed: true }];
+  const unrelated = await checkPackage(root, { evidence });
+  assert.equal(unrelated.status, "review");
+  assert.ok(unrelated.issues.some(({ code }) => code === "UNKNOWN_EVIDENCE_CRITERION"));
+});
+
+test("missing evidence is an error only for covered criteria", async () => {
+  const root = await workspace();
+  await anchoredPackage(root);
+  const evidence = {
+    runner: { kind: "tool", id: "fixture" },
+    checks: [{ id: "delivered", passed: true }]
+  };
+  const partial = await checkPackage(root, { evidence });
+  assert.equal(partial.status, "pass");
+  assert.match(formatCheck(partial), /Verified criteria: 1\/1/u);
+  assert.doesNotMatch(formatCheck(partial), /\[fail\] unenforceable/u);
+  evidence.checks = [{ id: "unenforceable", passed: true }];
+  const missing = await checkPackage(root, { evidence });
+  assert.equal(missing.status, "fail");
+  assert.ok(missing.issues.some(({ code }) => code === "MISSING_EVIDENCE"));
+  assert.match(formatCheck(missing), /Verified criteria: 1\/2/u);
 });
 
 test("implementing-agent evidence cannot certify verification", async () => {
