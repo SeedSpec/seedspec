@@ -48,20 +48,38 @@ requirements beyond the protocol.
 
 ## Commands
 
+Use the npm package name `@seedspec/cli` with `npx`. If the installed
+`seedspec` binary is on your `PATH`, use it in place of `npx @seedspec/cli`.
+
+Start by reading `SPEC.md`. For a directory package, inspect the directory,
+not its `SPEC.md`. A standalone Markdown file cannot reference sibling files.
+
 ```bash
-npx seedspec init ./package
-npx seedspec validate ./package
-npx seedspec validate ./SPEC.md
-npx seedspec digest ./package
-npx seedspec inspect ./package --json
-npx seedspec flatten ./package --output ./flattened/SPEC.md
-npx seedspec flatten ./package --inline --output ./portable.md
-npx seedspec check ./package
-npx seedspec preview ./package
-npx seedspec project ./package
-npx seedspec lock ./package
-npx seedspec skill
-npx seedspec conformance
+npx @seedspec/cli inspect ./package  # directory
+npx @seedspec/cli inspect ./portable.md  # standalone file
+```
+
+Human output lists optional references when present. Consider only those
+relevant to the current request. Read selected paths relative to the
+package root, or use `--json` to find inline Markdown and full module
+metadata under `context_modules`.
+
+Other examples:
+
+```bash
+npx @seedspec/cli init ./package
+npx @seedspec/cli validate ./package
+npx @seedspec/cli digest ./package
+mkdir -p ./flattened
+npx @seedspec/cli flatten ./package --output ./flattened/SPEC.md
+npx @seedspec/cli flatten ./package --inline --output ./portable.md
+npx @seedspec/cli validate ./portable.md
+npx @seedspec/cli check ./package
+npx @seedspec/cli preview ./package
+npx @seedspec/cli project ./package
+npx @seedspec/cli lock ./package
+npx @seedspec/cli skill
+npx @seedspec/cli conformance
 ```
 
 `validate`, `digest`, `inspect`, and `flatten` are protocol operations. The
