@@ -287,7 +287,7 @@ export function verifyEvidence(inspection, coverage, evidence) {
         message: `No evidence for enforceable criterion ${criterion.id}`,
         criterion: criterion.id
       });
-    } else if (criterion.enforceable && !passed) {
+    } else if (checks.length > 0 && !passed) {
       issues.push({
         severity: "error",
         code: "FAILED_EVIDENCE",
@@ -304,7 +304,9 @@ export function verifyEvidence(inspection, coverage, evidence) {
   });
 
   const passed = criterion_results.filter(({ passed: value }) => value).length;
-  const required = coverage.criteria.filter(({ enforceable }) => enforceable).length;
+  const required = criterion_results.filter(({ enforceable, checks }) => (
+    enforceable || checks.length > 0
+  )).length;
   return {
     runner: evidence.runner,
     package_digest: evidence.package_digest,
@@ -322,7 +324,7 @@ function decideStatus({ coverageIssues: issues, verification, strict }) {
     ...(verification?.issues ?? [])
   ].filter(({ severity }) => severity === "error");
   if (errors.length > 0) return "fail";
-  if (verification) return "pass";
+  if (verification) return verification.required > 0 ? "pass" : "review";
   if (strict) return "pass";
   if (issues.length > 0) return "review";
   return "pass";
@@ -471,7 +473,7 @@ export function formatCheck(report) {
     for (const criterion of report.coverage.criteria) {
       const result = report.verification?.criterion_results
         .find(({ id }) => id === criterion.id);
-      const state = result
+      const state = result && (result.enforceable || result.checks.length > 0)
         ? result.passed ? "pass" : "fail"
         : criterion.enforceable ? "enforceable" : "unenforceable";
       const anchored = criterion.anchored ? "anchored" : "unanchored";
