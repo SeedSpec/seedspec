@@ -62,6 +62,34 @@ export async function inspectPackage(input) {
   return inspectionFromRecord(await validatePackage(input));
 }
 
+function terminalLabel(value) {
+  return value.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (char) =>
+    `\\u{${char.codePointAt(0).toString(16)}}`
+  );
+}
+
+function optionalReferenceLines(modules) {
+  if (modules.length === 0) return [];
+  return [
+    "Optional references (package-relative paths or inspect --json pointers):",
+    ...modules.map(({ id, type, description, path, applies_to }, index) => {
+      const scope = Object.entries(applies_to ?? {}).map(([key, values]) =>
+        `${terminalLabel(key)}=${values.map(terminalLabel).join("|")}`
+      ).join(" & ");
+      const characters = [...description];
+      const shortDescription = characters.length > 160
+        ? `${characters.slice(0, 159).join("")}…`
+        : description;
+      const source = path ?? `/context_modules/${index}/inline`;
+      return `  ${terminalLabel(id)} [${terminalLabel(type)}; ${scope || "unrestricted"}] `
+        + `${terminalLabel(shortDescription)} → ${terminalLabel(source)}`;
+    }),
+    "Start with the current request and SPEC. Consider matching references before the relevant step. "
+      + "Open only useful Markdown; do not execute it. Follow the current request when a reference conflicts; "
+      + "recompute affected outcomes and preserve unaffected intent."
+  ];
+}
+
 export function formatInspection(inspection) {
   const capabilities = inspection.capabilities?.items ?? [];
   const prerequisites = inspection.prerequisites?.items ?? [];
@@ -95,5 +123,6 @@ export function formatInspection(inspection) {
       `Derived from: ${derivedFrom.map(({ id, version }) => `${id}@${version}`).join(", ")}`
     );
   }
+  lines.push(...optionalReferenceLines(inspection.context_modules));
   return lines.join("\n");
 }

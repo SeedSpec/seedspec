@@ -129,6 +129,47 @@ test("check reports enforceable coverage", async () => {
   assert.equal(report.coverage.criteria[0].enforceable, true);
 });
 
+test("strict coverage can pass without verifying an implementation", async () => {
+  const root = await checkablePackage();
+  const args = [cli.pathname, "check", root, "--strict"];
+  const human = await execute(process.execPath, args);
+  assert.match(human.stdout, /^Package coverage: PASS /u);
+  assert.match(human.stdout, /^Implementation not verified: no evidence supplied\.$/mu);
+  const report = JSON.parse((await execute(process.execPath, [...args, "--json"])).stdout);
+  assert.equal(report.status, "pass");
+  assert.equal(report.verification, null);
+});
+
+test("check labels evidence separately from coverage-only results", async () => {
+  const root = await checkablePackage();
+  const dir = await mkdtemp(path.join(os.tmpdir(), "seedspec-evidence-"));
+  const file = path.join(dir, "evidence.json");
+  const args = [cli.pathname, "check", root];
+  const report = JSON.parse((await execute(process.execPath, [...args, "--json"])).stdout);
+  await writeFile(file, JSON.stringify({
+    package_digest: report.package.digest,
+    runner: { kind: "tool", id: "fixture" },
+    checks: [{ id: "done", passed: true }]
+  }));
+  const human = await execute(process.execPath, [...args, "--evidence", file]);
+  assert.match(human.stdout, /^Package coverage and evidence: PASS /u);
+  assert.match(human.stdout, /Verified criteria: 1\/1/u);
+  assert.doesNotMatch(human.stdout, /no evidence supplied/u);
+});
+
+test("coverage warnings and strict failures are not implementation verdicts", async () => {
+  const root = await minimumPackage();
+  const args = [cli.pathname, "check", root];
+  const review = await execute(process.execPath, args);
+  assert.match(review.stdout, /^Package coverage: REVIEW /u);
+  await assert.rejects(execute(process.execPath, [...args, "--strict"]), (error) => {
+    assert.equal(error.code, 1);
+    assert.match(error.stdout, /^Package coverage: FAIL /u);
+    assert.match(error.stdout, /Implementation not verified/u);
+    return true;
+  });
+});
+
 test("lock and get pin a package digest", async () => {
   const root = await minimumPackage();
   const lockDir = await mkdtemp(path.join(os.tmpdir(), "seedspec-cli-lock-"));

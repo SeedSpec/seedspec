@@ -445,8 +445,10 @@ export function formatCheck(report) {
     fail: "FAIL",
     review: "REVIEW"
   }[report.status] ?? report.status.toUpperCase();
+  const scope = report.verification ? "Package coverage and evidence" : "Package coverage";
   const lines = [
-    `${mark} ${report.package.name} (${report.package.id}@${report.package.version})`,
+    `${scope}: ${mark} ${report.package.name} (${report.package.id}@${report.package.version})`,
+    ...(!report.verification ? ["Implementation not verified: no evidence supplied."] : []),
     `Digest: ${report.package.digest}`,
     `Criteria: ${report.coverage.criteria.length}`,
     `Anchored: ${report.coverage.criteria.length - report.coverage.unanchored_criteria.length}`,
