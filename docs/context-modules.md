@@ -22,8 +22,10 @@ as package content.
 
 ## Types and handling
 
-A consumer keys on the type. A consumer that does not handle a type reads
-the module as Markdown.
+A consumer keys on the type: it picks the handler and the Markdown fallback.
+Compiling or enforcing a module needs a known, valid format. A consumer that
+does not handle a type, or cannot validate its format, reads the module as
+Markdown.
 
 | Type | Role | Typical handling |
 | --- | --- | --- |

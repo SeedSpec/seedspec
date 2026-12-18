@@ -23,7 +23,10 @@
       "$ref": "#/$defs/semver"
     },
     "target_protocol": {
-      "const": "0.6"
+      "enum": [
+        "0.5",
+        "0.6"
+      ]
     },
     "description": {
       "$ref": "#/$defs/nonEmptyString"

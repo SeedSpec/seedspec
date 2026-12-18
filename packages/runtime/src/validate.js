@@ -271,6 +271,19 @@ function assertIdentity(record, packages) {
   }
 }
 
+// A 0.6 runtime validates packages that target the previous family under that
+// family's rules.
+function assertTargetProtocolRules(manifest, label) {
+  if (manifest.target_protocol !== "0.5") return;
+  const design = (manifest.context_modules ?? []).filter(({ type }) => type === "design");
+  if (design.length > 0) {
+    throw new SeedSpecError(`Protocol 0.5 has no design context-module type: ${label}`, {
+      code: "NOT_IN_TARGET_PROTOCOL",
+      details: design.map(({ id }) => `context module ${id} has type design; target_protocol "0.6" adds it`)
+    });
+  }
+}
+
 async function validateAuthoredTree({ mode, root, specPath, manifestPath, authored }, state) {
   const label = root ?? specPath;
   const validateManifest = await compileProtocolSchema("seedspec.schema.json");
@@ -286,6 +299,7 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
     });
   }
   assertSectionIds(authored.manifest);
+  assertTargetProtocolRules(authored.manifest, label);
   const expanded = await expandManifestSections(
     root,
     authored.manifest,

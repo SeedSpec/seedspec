@@ -10,8 +10,9 @@
 - **digest**: lowercase `sha256:` of authored portable bytes. Identifies
   content. Does not prove publisher, safety, or quality.
 - **kind**: optional shape hint. Does not change validity or composition.
-- **target_protocol**: optional family label. The
-  installed runtime supplies the exact schema.
+- **target_protocol**: optional family label, `"0.6"` or `"0.5"`. The
+  package is validated under that family's rules. The installed runtime
+  supplies the exact schema.
 
 ## Meaning
 
