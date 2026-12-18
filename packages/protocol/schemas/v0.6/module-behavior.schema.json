@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-behavior.schema.json",
-  "title": "SeedSpec judged behavior frontmatter (format dev.seedspec.behavior, versions 0.2 and 0.3)",
-  "description": "One judged behavior per BEHAVIOR.md. 0.3 = 0.2 plus optional strength, applicability, guard, and source. Body rules (sections Outcome, Recovery required; Known failures, Revisions, Judge optional; at most one ```judge block, validated by behavior-judge.schema.json; applicability and guard name facts in that block) are checked by the validator, not by this schema.",
+  "title": "SeedSpec behavior frontmatter (format dev.seedspec.behavior, version 0.3)",
+  "description": "One behavior per BEHAVIOR.md: what must be true of the delivered work, and how to recover when it is not. The body has ## Outcome and ## Recovery, and may have ## Known failures and ## Judge. Protocol 0.6 treats ## Judge as opaque; the validator checks the body sections, not this schema.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -23,10 +23,7 @@
       "maxLength": 1024
     },
     "format": {
-      "enum": [
-        "dev.seedspec.behavior/0.3",
-        "dev.seedspec.behavior/0.2"
-      ]
+      "const": "dev.seedspec.behavior/0.3"
     },
     "strength": {
       "enum": [
@@ -35,119 +32,13 @@
         "may"
       ],
       "default": "must",
-      "description": "What failure does in a judging harness. must: gated; Recovery is sent, at most 2 feedback loops; only a fix or an accepted owner override closes it. should: one message, apply it or say why not; a valid reason line makes it justified, not failed. may: offered only, never judged."
+      "description": "How strongly the author intends the item to bind. What a consumer does with it is the consumer's choice; see the informative harness guidance."
     },
     "applies-when": {
       "type": "string",
       "minLength": 1,
       "maxLength": 500,
-      "description": "The condition, in words, under which the behavior applies. Absent = always applies (within the manifest's applies_to). Applicability is decided per clause: a clause with its own condition belongs in its own behavior or states that condition in its text."
-    },
-    "not-when": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 500,
-      "description": "The condition, in words, under which the behavior does not apply."
-    },
-    "applicability": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "pattern": "^[A-Za-z0-9_.-]+$"
-      },
-      "description": "Judge fact ids that must all be true for the behavior to apply; [] = always. If they cannot be decided, a must is reported as undetermined, and a should or may counts as not applicable."
-    },
-    "guard": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "pattern": "^[A-Za-z0-9_.-]+$"
-      },
-      "description": "Judge fact ids checked only when the behavior does not apply, to catch the behavior applied where its condition is false. A failing guard gets one 'remove it' message; reasons are not accepted."
-    },
-    "source": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 200,
-      "description": "The guidance item this behavior carries, e.g. dashboard-guidance#BW-28. Delivery notes cite it as '<item>: owner: \"<quote>\"'."
-    },
-    "gate": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "pattern": "^[A-Za-z0-9_.-]+$"
-      },
-      "description": "Aspects or fact ids that decide the verdict; other facts are logged only."
-    },
-    "skill-description": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 1024
-    },
-    "license": {
-      "type": "string",
-      "minLength": 1
-    },
-    "metadata": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      }
+      "description": "The condition, in words, under which the behavior applies. Absent = always applies (within the manifest's applies_to). Give a clause with its own condition its own behavior, or state the condition in the clause."
     }
-  },
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "format": {
-            "const": "dev.seedspec.behavior/0.2"
-          }
-        },
-        "required": [
-          "format"
-        ]
-      },
-      "then": {
-        "not": {
-          "anyOf": [
-            {
-              "required": [
-                "strength"
-              ]
-            },
-            {
-              "required": [
-                "applies-when"
-              ]
-            },
-            {
-              "required": [
-                "not-when"
-              ]
-            },
-            {
-              "required": [
-                "applicability"
-              ]
-            },
-            {
-              "required": [
-                "guard"
-              ]
-            },
-            {
-              "required": [
-                "source"
-              ]
-            }
-          ]
-        }
-      }
-    }
-  ]
+  }
 }

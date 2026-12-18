@@ -73,23 +73,22 @@ Name the card whose text does not fit. Change only that card, then render the
 page again and look at it.
 ```
 
-- `strength` says what failure does in a judging harness. `must` is gated,
-  with Recovery sent for at most two loops. `should` gets one "apply it or
-  say why not". `may` is never judged.
-- `applies-when` states the condition in words. `applicability` and `guard`
-  name judge facts that decide it, and a guard catches the behavior applied
-  where it does not fit. Its only fix is removal.
-- Give each clause with its own condition its own behavior, or state the
-  condition in the clause ("shows a dash only when the denominator is zero").
-  Otherwise a clause rides along when its sibling applies.
-- The owner wins over vendor behaviors, including `must`s and conflicts the
-  owner never named. Implementers cite the owner in delivery notes as
-  `BW-29: owner: "each rep's percentage of quota"`.
-- A behavior can carry one `judge` block under `## Judge`: the evidence to
-  collect and one-fact questions for a decision model. Feedback names what is
-  wrong, never the expected value.
-- A design module (`dev.seedspec.design`, a profile of DTCG 2025.10) keeps one token file
-  per mode under `tokens/`. Each token can say where it shows in
+- `strength` is the author's intended strength: `must`, `should`, or `may`
+  (default `must`). What a consumer does with it is its own choice.
+- `applies-when` states the condition in words. Give each clause with its own
+  condition its own behavior, or state the condition in the clause ("shows a
+  dash only when the denominator is zero"). Otherwise a clause rides along
+  when its sibling applies.
+- The body has `## Outcome` and `## Recovery`, and may have
+  `## Known failures` and `## Judge`. `## Judge` is opaque to validation in
+  0.6; its content belongs to whichever judge reads it.
+- The owner's facts win over vendor behaviors, including `must`s and
+  conflicts the owner never named. Overriding a vendor `must` needs an owner
+  decision recorded in the root package, in `SPEC.md` or an intent module.
+  An implementer's quote of the owner can raise a conflict; it never
+  overrides by itself.
+- A design module (`dev.seedspec.design`) keeps one token file per mode under
+  `tokens/`, each a strict profile of DTCG 2025.10. Each token can say where it shows in
   `$extensions["dev.seedspec.binding"]`, by the part names the spec uses. Run
   `seedspec design-table <DESIGN.md> --write` after editing tokens; validation
   fails when the table in `DESIGN.md` is stale.
@@ -98,44 +97,38 @@ page again and look at it.
   both.
 
 Skills and design token files are strict profiles of Agent Skills 1 and DTCG
-2025.10, so they stay valid for tools that read those standards. Declaring the
-upstream ID (`io.agentskills.skill`, `org.w3c.design-tokens`) works, with a
-warning. See "Where our formats come from" in `protocol.md`.
+2025.10, so they stay valid for tools that read those standards. A skill can
+declare the upstream ID `io.agentskills.skill`, with a warning. See "Where our
+formats come from" in `protocol.md`. IDs starting with `dev.seedspec.` are
+reserved: one that is not built in is an error, not an unknown format.
 
 To bring your own format, bundle its JSON Schema under `formats/` and point
 `format.path` at it. Add `url` for readers and, if the format's owner
 publishes one, pin `format.digest`. `seedspec validate` checks the module
 against the bundled schema offline and lists it as self-declared
 (unverified): the schema shows the module is consistent, not who wrote the
-format. A bundled schema cannot replace a built-in format. A format with no
-schema is listed as unknown and read as Markdown.
+format, and validation checks only what the schema covers. A bundled schema
+cannot replace a built-in format. A format with no schema is listed as unknown
+and read as Markdown.
 `packages/protocol/conformance/fixtures/module-formats` has one valid module
 of each type.
 
 ## Judging behaviors
 
-A behavior is judged after delivery by a harness, not by the builder:
-
-- Judge with a model independent of the builder, through a pluggable adapter.
-  A builder can misreport its own work, and the same model judging itself can
-  repeat its own mistake.
-- Use only evidence the harness collects itself, such as rendered pages, never
-  the builder's account of them.
-- Let code decide exact facts, and ask the model one-fact questions.
-- The judge enforces the module as written. Check a behavior against known
-  good and bad deliveries, or have someone other than its author review it,
-  before it gates work.
+Protocol 0.6 does not define how behaviors are judged. The informative
+[harness guidance](harness-guidance.md) collects what we have tried. It is
+experimental and untested.
 
 ## Without native support
 
-An installer can turn behaviors, references, and design modules into Agent
-Skills for an agent that has no SeedSpec harness. The agent then sees the
-outcome, the recovery steps, and the design values, but:
+An installer can turn skills, behaviors, references, and design modules
+into Agent Skills for an agent that has no SeedSpec harness. The agent then
+sees the outcome, the recovery steps, and the design values, but:
 
 - nothing judges the delivery independently, so the agent checks its own work;
 - `strength` and `applies-when` become plain advice;
-- judge blocks are left out, and policy patterns are not enforced.
-
+- `## Judge` is never copied, and intent, evaluation, policy, and
+  implementation-profile modules are not installed.
 
 The implementing agent reads module content and judges it for itself.
 Visibility is not mutation, installation, or execution. Non-primary

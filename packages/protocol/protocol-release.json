@@ -9,16 +9,12 @@
   },
   "schemas": [
     {
-      "path": "schemas/v0.6/behavior-judge.schema.json",
-      "digest": "sha256:088c8b6bc507c34f296fb94c12fd18038f3f62d6865131806ce176a197db8db3"
-    },
-    {
       "path": "schemas/v0.6/conformance-report.schema.json",
       "digest": "sha256:11ea30899aec6aac125e387d2948966aaaffe9764912793fe29d41bbc939eefd"
     },
     {
       "path": "schemas/v0.6/conformance.schema.json",
-      "digest": "sha256:bfd457eff07a2a30b2b90c84052b33bcba42b4c680fb3cd472ff2068708c08a9"
+      "digest": "sha256:05b397c275c6a785e034d0067ea6a5e1fc162924bb76b67087b355d451b66625"
     },
     {
       "path": "schemas/v0.6/design-tokens-dtcg-2025.10.schema.json",
@@ -26,39 +22,39 @@
     },
     {
       "path": "schemas/v0.6/module-behavior.schema.json",
-      "digest": "sha256:43c981fda1111db7cb521dc093a39d7ffd10f33d2f217ae6136b08c2c7c37a7b"
+      "digest": "sha256:c65b3ae2b62e9fc20f3f22e264c8d52b9d2274e38376acf87ccc6c9267b15165"
     },
     {
       "path": "schemas/v0.6/module-design.schema.json",
-      "digest": "sha256:b7ca808479c9fd67381783fef65ef002a2dca32a9023d577294bd9c10df1ae45"
+      "digest": "sha256:4eba41fa8993955f5ffe34a26a9f8af110f7d5085fea3bed886f41aea36ef65b"
     },
     {
       "path": "schemas/v0.6/module-evaluation.schema.json",
-      "digest": "sha256:4812686d9d099005cf0d308342a0182d2389af8e352bbcb79ad7ea36bc43d3f3"
+      "digest": "sha256:c6bb5af5c4e76d55136b4b8bbd2385c65f4777d9fdd287012d9211a2308eecbb"
     },
     {
       "path": "schemas/v0.6/module-formats.json",
-      "digest": "sha256:1abfe8c8d05683e2701837b0c1a022ab4bad55d545cea49a1e0cc302ee1f8a73"
+      "digest": "sha256:1133b21f32bcd1411027bae4962ecf31390c5080dc72e1b4a0e6f54225981937"
     },
     {
       "path": "schemas/v0.6/module-formats.schema.json",
-      "digest": "sha256:34cd5f2bc82fbb59eb9cbe863ac6b07ed4b4f443f6aa3cf073ab0c94e3683d45"
+      "digest": "sha256:ba9377ea8b224b8a93fc0def9c93fd904afc987b5066673325cf8d838bdcf127"
     },
     {
       "path": "schemas/v0.6/module-implementation-profile.schema.json",
-      "digest": "sha256:1d9475e6df0e2d4eaf7034e31604c0ae12fb771b01beff24da578cfb3eb09156"
+      "digest": "sha256:952121d625ab7db4d397e8e77b229de12e14f8f799c25b7b1f252b6c14247c17"
     },
     {
       "path": "schemas/v0.6/module-intent.schema.json",
-      "digest": "sha256:3dadf577e3b1c53513fd78341cd20e175a2603cb4f7e8ab6b7e0931ec1df4067"
+      "digest": "sha256:a2c5447873cbf73c9d9ef107984260a004808b14dbc1f948dbe0d9d78825b703"
     },
     {
       "path": "schemas/v0.6/module-policy.schema.json",
-      "digest": "sha256:f686ab2e41f092797f0d41c0fd759e548ca85c2f1529d6610d9af4da2eb68b9a"
+      "digest": "sha256:0eaaa3a8c65e5b3da4eff4257ced06feea647ae9748b61ab219362855cd38d25"
     },
     {
       "path": "schemas/v0.6/module-reference.schema.json",
-      "digest": "sha256:090faa44ddc4e76e70d9fd5c795048e02913f102be890f729aac6fc2b759e561"
+      "digest": "sha256:c0b3dfec0ce9038ea6fd60aac797484eb23ce5bb3d047c1eb42d1886753c4439"
     },
     {
       "path": "schemas/v0.6/module-skill.schema.json",
@@ -66,7 +62,7 @@
     },
     {
       "path": "schemas/v0.6/seedspec.schema.json",
-      "digest": "sha256:c96d1ab9f99d1fcdfc11c907e584e1eaca9c5fe3a9f135944cbda4b7a49e8656"
+      "digest": "sha256:d490039b26880d4c9279efa4f6d1b509ce49196e22cb64e691c163fc2e8179aa"
     }
   ],
   "documents": [
@@ -76,11 +72,11 @@
     },
     {
       "path": "documents/protocol.md",
-      "digest": "sha256:da46bae15b1720d475ee52dfad3ef66825e11cec7d6331e08c78aa2333eda235"
+      "digest": "sha256:97feddb56997ffa1f873f1c646da571b4fec0ddd7f982223c6d25c1214ffdb93"
     },
     {
       "path": "documents/operations.md",
-      "digest": "sha256:17c272b38a85c68e9ef1ed44cd5e12b5f276ea9377fcaeff0f75eebd68bcaf83"
+      "digest": "sha256:eb3f8d5324291d17ff7c4d12448c809de4735c5747fc832154439067b57bf443"
     }
   ],
   "operations": [
@@ -93,8 +89,8 @@
     "suite_version": "0.6.0",
     "index": "conformance/cases.yaml",
     "bundle": "conformance-bundle.json",
-    "index_digest": "sha256:faca5c591e1349a98d19a4774141cd3365fbca0610e6a8df8f37943d27820be2",
-    "bundle_digest": "sha256:1ed9f4facde2f60b6a176a02562e0886e3702cb0913a8cc5118d3fe67b9e0eac"
+    "index_digest": "sha256:753cdf6687100caf58a088e02ce5b1d587bee66ac97a6717da5b83e3903ebef1",
+    "bundle_digest": "sha256:9ad64c39b1c168a5519b74a61cd18cc41c758401b321aa3e3dc91932bdfd2e63"
   },
   "implementations": {
     "runtime": {

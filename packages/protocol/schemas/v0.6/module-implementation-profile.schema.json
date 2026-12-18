@@ -2,16 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-implementation-profile.schema.json",
   "title": "SeedSpec implementation profile frontmatter (format dev.seedspec.implementation-profile, version 0.2)",
-  "description": "Optional frontmatter for PROFILE.md. The protocol keeps PROFILE.md unrestricted; this format only adds fields a harness can use to list and select profiles. Competing instruction formats declare their own format.id and format.path schema.",
+  "description": "Minimal optional frontmatter for PROFILE.md: a name and description a consumer can list when offering profiles. The body stays unrestricted Markdown.",
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "name",
+    "description",
     "format"
   ],
   "properties": {
-    "format": {
-      "const": "dev.seedspec.implementation-profile/0.2"
-    },
     "name": {
       "type": "string",
       "minLength": 1,
@@ -23,28 +22,8 @@
       "minLength": 1,
       "maxLength": 1024
     },
-    "stack": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "minLength": 1
-      }
-    },
-    "disclosure": {
-      "enum": [
-        "whole",
-        "sections"
-      ],
-      "default": "whole",
-      "description": "sections: the harness may serve the profile one ## section at a time."
-    },
-    "metadata": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      }
+    "format": {
+      "const": "dev.seedspec.implementation-profile/0.2"
     }
   }
 }

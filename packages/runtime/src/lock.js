@@ -1,16 +1,16 @@
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { protocolVersion } from "@seedspec/protocol";
+import { protocolRelease, protocolVersion } from "@seedspec/protocol";
 import { SeedSpecError } from "./errors.js";
 import { pathExists } from "./files.js";
 import { validatePackage } from "./validate.js";
 
-// Every format schema a package's modules were validated against, built-in or
-// bundled, so verify-lock notices when a tool's built-in schema changes.
+// Schemas a package bundles for its own formats. Built-in schemas belong to the
+// tool, are pinned by format id and version, and stay out of the lock.
 export function formatSchemas(record, prefix = "") {
   return [
     ...(record.moduleFormats ?? []).flatMap(({ id, format, schemas }) => (
-      schemas.map(({ role, source, name, digest }) => ({
+      schemas.filter(({ source }) => source === "package").map(({ role, source, name, digest }) => ({
         module: `${prefix}${id}`,
         format,
         role,
@@ -44,6 +44,7 @@ export async function createLock(inputPaths) {
   }
   return {
     lock_version: protocolVersion,
+    protocol_release: protocolRelease.release_id,
     generated_at: new Date().toISOString(),
     packages
   };

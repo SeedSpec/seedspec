@@ -11,7 +11,6 @@ context_modules:
     format:
       id: dev.seedspec.behavior
       version: "0.3"
-      digest: "sha256:43c981fda1111db7cb521dc093a39d7ffd10f33d2f217ae6136b08c2c7c37a7b"
   - id: label-checklist
     type: reference
     description: What to check before printing labels.

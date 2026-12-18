@@ -398,24 +398,12 @@ cases:
       code: MODULE_FORMAT_TYPE_MISMATCH
 
   - id: validate-format-schema-digests
-    description: Validation records the digest of every format schema it used, built-in or bundled, as a lock records them.
+    description: Validation records the digest of each schema a package bundles for its own formats, as a lock records them. Built-in schemas are pinned by format id and version, not listed.
     operation: validate
     package: fixtures/format-schemas
     expect:
       result: pass
       format_schemas:
-        - module: labels-fit
-          format: dev.seedspec.behavior/0.3
-          role: schema
-          source: built-in
-          name: module-behavior.schema.json
-          digest: "sha256:43c981fda1111db7cb521dc093a39d7ffd10f33d2f217ae6136b08c2c7c37a7b"
-        - module: labels-fit
-          format: dev.seedspec.behavior/0.3
-          role: body_schema
-          source: built-in
-          name: behavior-judge.schema.json
-          digest: "sha256:088c8b6bc507c34f296fb94c12fd18038f3f62d6865131806ce176a197db8db3"
         - module: label-checklist
           format: com.example.checklist/1
           role: schema
@@ -439,7 +427,7 @@ cases:
       code: FORMAT_SCHEMA_MISMATCH
 
   - id: reject-format-digest-mismatch
-    description: A declared format.digest must match the schema the module is validated against.
+    description: A declared format.digest must match the schema bundled at format.path.
     operation: validate
     package: fixtures/invalid-format-digest
     expect:
@@ -460,3 +448,18 @@ cases:
     expect:
       result: fail
       code: NOT_IN_TARGET_PROTOCOL
+
+  - id: reject-reserved-format
+    description: Format ids starting with dev.seedspec. are reserved; an unknown one is an error, not an unknown format.
+    operation: validate
+    package: fixtures/invalid-reserved-format
+    expect:
+      result: fail
+      code: UNKNOWN_SEEDSPEC_FORMAT
+
+  - id: validate-owner-vendor
+    description: An owner package with its own modules and a bundled vendor package whose behavior is a must validates; the owner's override is a decision recorded in an owner intent module.
+    operation: validate
+    package: fixtures/owner-vendor
+    expect:
+      result: pass

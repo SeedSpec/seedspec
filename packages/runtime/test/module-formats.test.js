@@ -68,7 +68,7 @@ test("every module in the fixture validates against its declared format", async 
       ["design", "valid"]
     ]
   );
-  assert.equal(moduleStatus(record, "short-edge-study-card-backs").format, "dev.seedspec.behavior/0.2");
+  assert.equal(moduleStatus(record, "short-edge-study-card-backs").format, "dev.seedspec.behavior/0.3");
   assert.match(formatModuleFormats(record.moduleFormats).join("\n"), /Module brand: dev\.seedspec\.design\/0\.1 — built-in, valid/u);
 });
 
@@ -87,7 +87,7 @@ test("unknown formats and modules without a format stay readable", async () => {
   );
 });
 
-test("behavior strength, applicability, and guard are validated", async () => {
+test("behavior frontmatter has only author-facing fields", async () => {
   const root = await copyFixture();
   await edit(root, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
     source.replace("strength: should", "strength: always")
@@ -97,21 +97,13 @@ test("behavior strength, applicability, and guard are validated", async () => {
     && error.details.some((detail) => detail.includes("strength"))
   ));
 
-  const unknownFact = await copyFixture();
-  await edit(unknownFact, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
-    source.replace("applicability: [long-text]", "applicability: [long-text]\nguard: [no-shrunk-text]")
-  ));
-  await assert.rejects(validatePackage(unknownFact), (error) => (
-    error.details.includes("guard names no-shrunk-text, which is not a judge fact")
-  ));
-
-  const noJudge = await copyFixture();
-  await edit(noJudge, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
-    source.slice(0, source.indexOf("## Judge"))
-  ));
-  await assert.rejects(validatePackage(noJudge), (error) => (
-    error.details.includes("applicability and guard name judge facts, so they need a judge block")
-  ));
+  for (const field of ["applicability: [long-text]", "guard: [no-shrunk-text]", "gate: [content]", "not-when: The list is empty."]) {
+    const extra = await copyFixture();
+    await edit(extra, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+      source.replace("strength: should", `strength: should\n${field}`)
+    ));
+    await assert.rejects(validatePackage(extra), { code: "MODULE_FORMAT_INVALID" }, field);
+  }
 
   const older = await copyFixture();
   await edit(older, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
@@ -121,48 +113,48 @@ test("behavior strength, applicability, and guard are validated", async () => {
     "card-text-fits/BEHAVIOR.md, format: { id: dev.seedspec.behavior, version: \"0.3\" }",
     "card-text-fits/BEHAVIOR.md, format: { id: dev.seedspec.behavior, version: \"0.2\" }"
   ));
-  await assert.rejects(validatePackage(older), { code: "MODULE_FORMAT_INVALID" });
+  await assert.rejects(validatePackage(older), { code: "UNKNOWN_SEEDSPEC_FORMAT" });
 
-  const may = await copyFixture();
-  await edit(may, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
-    source.replace("strength: should", "strength: may")
+  const unset = await copyFixture();
+  await edit(unset, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.replace("strength: should\n", "")
   ));
-  assert.match(
-    moduleStatus(await validatePackage(may), "card-text-fits").warnings.join("\n"),
-    /never judged/u
-  );
+  assert.equal(moduleStatus(await validatePackage(unset), "card-text-fits").status, "valid");
 });
 
-test("a behavior judge block must name its behavior and keep targets out of feedback", async () => {
-  const root = await copyFixture();
-  await edit(root, "context-modules/card-text-fits/BEHAVIOR.md", (source) => source.replace(
-    "what is wrong is that some text crosses its card edge.",
-    "text should stay inside the card."
+test("behavior sections: Outcome and Recovery are required and Judge is opaque", async () => {
+  const noRecovery = await copyFixture();
+  await edit(noRecovery, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.replace("## Recovery", "## Fixing it")
   ));
-  await assert.rejects(validatePackage(root), (error) => (
-    error.details.some((detail) => detail.includes("states a target"))
+  await assert.rejects(validatePackage(noRecovery), (error) => (
+    error.details.includes("missing ## Recovery")
+    && error.details.includes("unknown section ## Fixing it")
   ));
 
-  const renamed = await copyFixture();
-  await edit(renamed, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
-    source.replace("behavior: card-text-fits", "behavior: other-behavior")
+  const revisions = await copyFixture();
+  await edit(revisions, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.replace("## Judge", "## Revisions\n\n- 0.2: first draft.\n\n## Judge")
   ));
-  await assert.rejects(validatePackage(renamed), (error) => (
-    error.details.some((detail) => detail.includes("judge behavior must equal"))
+  await assert.rejects(validatePackage(revisions), (error) => (
+    error.details.includes("unknown section ## Revisions")
   ));
-});
 
-test("a behavior without a judge block is valid with a warning", async () => {
-  const root = await copyFixture();
-  await edit(root, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
-    source.slice(0, source.indexOf("## Judge"))
-      .replace("strength: should", "strength: must")
-      .replace("applicability: [long-text]\n", "")
+  const opaque = await copyFixture();
+  await edit(opaque, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.replace("format: dev.seedspec.judge/0.3", "format: some.other.judge/9\n## Outcome\nanything: [goes")
   ));
-  const record = await validatePackage(root);
-  const status = moduleStatus(record, "card-text-fits");
+  const record = await validatePackage(opaque);
+  assert.equal(moduleStatus(record, "card-text-fits").status, "valid");
+  assert.deepEqual(moduleStatus(record, "card-text-fits").warnings, []);
+
+  const noJudge = await copyFixture();
+  await edit(noJudge, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.slice(0, source.indexOf("## Judge")).replace("strength: should", "strength: must")
+  ));
+  const status = moduleStatus(await validatePackage(noJudge), "card-text-fits");
   assert.equal(status.status, "valid");
-  assert.match(status.warnings.join("\n"), /without a judge block/u);
+  assert.deepEqual(status.warnings, []);
 });
 
 test("Agent Skills cosmetic errors are lenient and a missing description is not", async () => {
@@ -192,11 +184,49 @@ test("design tokens follow DTCG 2025.10 and drive the values table", async () =>
     .replace("\"hex\": \"#b8422e\"", "\"hex\": \"#a8422e\"")
     .replace("0.722", "0.659"));
   await assert.rejects(validatePackage(root), (error) => (
-    error.details.includes("values table: color.accent value differs")
-    && error.details.includes("values table: color.rule value differs")
+    error.details.includes("values table: light color.accent differs")
+    && error.details.includes("values table: light color.rule differs")
   ));
   assert.equal((await updateDesignTable(designPath, { write: true })).changed, true);
   assert.equal(moduleStatus(await validatePackage(root), "brand").status, "valid");
+});
+
+test("the values table is compared row by row, per mode, ignoring cell padding", async () => {
+  const padded = await copyFixture();
+  await edit(padded, "context-modules/brand/DESIGN.md", (source) => source
+    .replace("| `color.ink` | color | #1a1c1e |  |", "|  `color.ink`  |  color  |  #1a1c1e  |  |")
+    .replace("|---|---|---|---|---|", "| :--- | --- | --- | --- | --- |"));
+  assert.equal(moduleStatus(await validatePackage(padded), "brand").status, "valid");
+
+  const reordered = await copyFixture();
+  await edit(reordered, "context-modules/brand/DESIGN.md", (source) => {
+    const ink = source.match(/^\| `color\.ink`.*\n/mu)[0];
+    return source.replace(ink, "").replace("<!-- generated:end -->", `${ink}<!-- generated:end -->`);
+  });
+  await assert.rejects(validatePackage(reordered), (error) => (
+    error.details.includes("values table: rows are out of order")
+  ));
+
+  const twoModes = await copyFixture();
+  const brand = path.join(twoModes, "context-modules/brand");
+  await writeFile(
+    path.join(brand, "tokens/dark.tokens.json"),
+    (await readFile(path.join(brand, "tokens/light.tokens.json"), "utf8")).replace("\"hex\": \"#ffffff\"", "\"hex\": \"#000000\"").replace(/\[\s*1,\s*1,\s*1\s*\]/u, "[0, 0, 0]")
+  );
+  await edit(twoModes, "context-modules/brand/DESIGN.md", (source) => source.replace("modes: [light]", "modes: [light, dark]"));
+  const designPath = path.join(brand, "DESIGN.md");
+  const { table } = await updateDesignTable(designPath, { write: true });
+  assert.match(table, /\*\*light\*\*[\s\S]*\| `color\.paper` \| color \| #ffffff[\s\S]*\*\*dark\*\*[\s\S]*\| `color\.paper` \| color \| #000000/u);
+  assert.equal(moduleStatus(await validatePackage(twoModes), "brand").status, "valid");
+
+  await edit(twoModes, "context-modules/brand/DESIGN.md", (source) => {
+    const dark = source.indexOf("**dark**");
+    return source.slice(0, dark) + source.slice(dark).replace("#000000", "#ffffff");
+  });
+  await assert.rejects(validatePackage(twoModes), (error) => (
+    error.details.includes("values table: dark color.paper differs")
+    && !error.details.some((detail) => detail.startsWith("values table: light"))
+  ));
 });
 
 test("design tokens reject broken aliases, bad bindings, and mismatched colours", async () => {
@@ -287,7 +317,17 @@ test("built-in formats cannot be overridden and pinned digests must match", asyn
   await edit(unknown, "SPEC.md", (source) => source.replace("      path: formats/checklist.schema.json\n", ""));
   await assert.rejects(validatePackage(unknown), (error) => (
     error.code === "FORMAT_DIGEST_MISMATCH"
-    && error.details[0].includes("needs a built-in format or a schema at format.path")
+    && error.details[0].includes("needs a schema at format.path")
+  ));
+
+  const builtInDigest = await copyFormatFixture();
+  await edit(builtInDigest, "SPEC.md", (source) => source.replace(
+    "      version: \"0.3\"\n",
+    `      version: "0.3"\n      digest: "sha256:${"3".repeat(64)}"\n`
+  ));
+  await assert.rejects(validatePackage(builtInDigest), (error) => (
+    error.code === "FORMAT_DIGEST_MISMATCH"
+    && error.details[0].includes("pinned by id and version")
   ));
 
   const override = await copyFormatFixture();
@@ -296,30 +336,30 @@ test("built-in formats cannot be overridden and pinned digests must match", asyn
     JSON.stringify({ type: "object" })
   );
   await edit(override, "SPEC.md", (source) => source.replace(
-    / {6}digest: "sha256:[a-f0-9]+"\n/u,
-    "      path: formats/behavior.schema.json\n"
+    "      version: \"0.3\"\n",
+    "      version: \"0.3\"\n      path: formats/behavior.schema.json\n"
   ));
   await assert.rejects(validatePackage(override), { code: "FORMAT_SCHEMA_MISMATCH" });
 });
 
-test("the lock records format schema digests and verify-lock catches a changed schema", async () => {
+test("the lock records bundled format schemas only and verify-lock catches a changed one", async () => {
   const root = await copyFormatFixture();
   const lock = await createLock([root]);
+  assert.match(lock.protocol_release, /\S/u);
   assert.deepEqual(
     lock.packages[0].format_schemas.map(({ module, role, source }) => [module, role, source]),
-    [
-      ["labels-fit", "schema", "built-in"],
-      ["labels-fit", "body_schema", "built-in"],
-      ["label-checklist", "schema", "package"]
-    ]
+    [["label-checklist", "schema", "package"]]
   );
   assert.equal((await verifyLock(lock)).status, "pass");
 
-  const olderTool = structuredClone(lock);
-  olderTool.packages[0].format_schemas[0].digest = `sha256:${"2".repeat(64)}`;
-  const report = await verifyLock(olderTool);
+  await writeFile(
+    path.join(root, "formats/checklist.schema.json"),
+    `${await readFile(path.join(root, "formats/checklist.schema.json"), "utf8")}\n`
+  );
+  await edit(root, "SPEC.md", (source) => source.replace(/ {6}digest: "sha256:[a-f0-9]+"\n/u, ""));
+  const report = await verifyLock(lock);
   assert.equal(report.status, "fail");
-  assert.match(report.results[0].mismatches.join("\n"), /format schema labels-fit dev\.seedspec\.behavior\/0\.3 schema: locked/u);
+  assert.match(report.results[0].mismatches.join("\n"), /format schema label-checklist com\.example\.checklist\/1 schema: locked/u);
 });
 
 async function readUpstreamSchema(name) {
@@ -356,20 +396,20 @@ test("dev.seedspec.design token fixtures are also valid DTCG 2025.10", async () 
   }
 });
 
-test("upstream ids are aliases validated against the SeedSpec profile, with a warning", async () => {
+test("the Agent Skills id is an alias validated against the SeedSpec profile, with a warning", async () => {
   const root = await copyFixture();
   await edit(root, "SPEC.md", (source) => source
-    .replace("{ id: dev.seedspec.skill, version: \"1\" }", "{ id: io.agentskills.skill, version: \"1\" }")
-    .replace("{ id: dev.seedspec.design, version: \"0.1\" }", "{ id: org.w3c.design-tokens, version: \"2025.10\" }"));
-  await edit(root, "context-modules/brand/DESIGN.md", (source) => (
-    source.replace("format: dev.seedspec.design/0.1", "format: org.w3c.design-tokens/2025.10")
-  ));
+    .replace("{ id: dev.seedspec.skill, version: \"1\" }", "{ id: io.agentskills.skill, version: \"1\" }"));
   const record = await validatePackage(root);
   const skill = moduleStatus(record, "print-cards");
   assert.equal(skill.status, "valid");
   assert.equal(skill.format, "io.agentskills.skill/1");
   assert.match(skill.warnings.join("\n"), /declare dev\.seedspec\.skill\/1/u);
-  assert.match(moduleStatus(record, "brand").warnings.join("\n"), /declare dev\.seedspec\.design\/0\.1/u);
+
+  const tokens = await copyFixture();
+  await edit(tokens, "SPEC.md", (source) => source
+    .replace("{ id: dev.seedspec.design, version: \"0.1\" }", "{ id: org.w3c.design-tokens, version: \"2025.10\" }"));
+  assert.equal(moduleStatus(await validatePackage(tokens), "brand").status, "unknown");
 
   const loose = await copyFixture();
   await edit(loose, "SPEC.md", (source) => source.replace(

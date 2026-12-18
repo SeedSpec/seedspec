@@ -275,6 +275,13 @@ function assertIdentity(record, packages) {
 // family's rules.
 function assertTargetProtocolRules(manifest, label) {
   if (manifest.target_protocol !== "0.5") return;
+  const digests = (manifest.context_modules ?? []).filter(({ format }) => format?.digest);
+  if (digests.length > 0) {
+    throw new SeedSpecError(`Protocol 0.5 has no format.digest: ${label}`, {
+      code: "NOT_IN_TARGET_PROTOCOL",
+      details: digests.map(({ id }) => `context module ${id} declares format.digest; target_protocol "0.6" adds it`)
+    });
+  }
   const design = (manifest.context_modules ?? []).filter(({ type }) => type === "design");
   if (design.length > 0) {
     throw new SeedSpecError(`Protocol 0.5 has no design context-module type: ${label}`, {
@@ -315,7 +322,9 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
   const successAnchors = collectSuccessAnchors(authored.body);
   validateSemanticReferences(expanded.manifest, successAnchors);
   await validateLocalReferences(root, expanded.manifest);
-  const moduleFormats = await validateModuleFormats(root, expanded.manifest, label);
+  const moduleFormats = expanded.manifest.target_protocol === "0.5"
+    ? []
+    : await validateModuleFormats(root, expanded.manifest, label);
 
   const bundledPackages = [];
   for (const declaration of expanded.manifest.bundled_packages ?? []) {

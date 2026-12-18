@@ -21,8 +21,9 @@ const MODULE_FORMAT_LABELS = {
   "self-declared": "self-declared (unverified)",
   unknown: "unknown; read as Markdown"
 };
-const BEHAVIOR_SECTIONS = ["Outcome", "Recovery", "Known failures", "Revisions", "Judge"];
-const JUDGE_BLOCK = /^```judge[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/gmu;
+const BEHAVIOR_SECTIONS = ["Outcome", "Recovery", "Known failures", "Judge"];
+const RESERVED_PREFIX = "dev.seedspec.";
+const FENCE = /^\s{0,3}(`{3,}|~{3,})/u;
 
 let compilationPromise = null;
 
@@ -30,7 +31,7 @@ function sha256(bytes) {
   return `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 }
 
-const SCHEMA_ROLES = ["schema", "body_schema", "data_schema"];
+const SCHEMA_ROLES = ["schema", "data_schema"];
 
 // Built-in format schemas ship with the protocol package. They compile once,
 // and each must still match the digest the built-in formats file records.
@@ -85,24 +86,27 @@ function schemaErrors(ajv, id, value) {
   return validate(value) ? [] : formatSchemaErrors(validate.errors);
 }
 
+// Splits a behavior body on level-2 headings outside fenced code blocks.
 function behaviorSections(body) {
   const sections = [];
-  let current = null;
+  let fence = null;
   for (const line of body.split(/\r?\n/u)) {
-    const heading = /^##\s+(.+?)\s*$/u.exec(line);
-    if (heading) {
-      current = { name: heading[1], lines: [] };
-      sections.push(current);
-    } else if (current) {
-      current.lines.push(line);
+    const marker = FENCE.exec(line);
+    if (marker) {
+      if (fence === null) fence = marker[1][0];
+      else if (marker[1][0] === fence) fence = null;
+      continue;
     }
+    if (fence !== null) continue;
+    const heading = /^##\s+(.+?)\s*#*\s*$/u.exec(line);
+    if (heading) sections.push(heading[1]);
   }
-  return sections.map(({ name, lines }) => ({ name, text: lines.join("\n").trim() }));
+  return sections;
 }
 
-function checkBehavior(ajv, judgeSchema, frontmatter, body, errors, warnings) {
-  const sections = behaviorSections(body);
-  const names = sections.map(({ name }) => name);
+// Protocol 0.6 checks the sections a behavior must have. ## Judge is opaque.
+function checkBehavior(body, errors) {
+  const names = behaviorSections(body);
   for (const name of names) {
     if (!BEHAVIOR_SECTIONS.includes(name)) errors.push(`unknown section ## ${name}`);
   }
@@ -110,44 +114,6 @@ function checkBehavior(ajv, judgeSchema, frontmatter, body, errors, warnings) {
     if (!names.includes(name)) errors.push(`missing ## ${name}`);
   }
   if (new Set(names).size !== names.length) errors.push("duplicate section");
-  const blocks = [...body.matchAll(JUDGE_BLOCK)];
-  if (blocks.length > 1) errors.push("more than one judge block");
-  if (blocks.length === 1) {
-    const document = parseDocument(blocks[0][1], { uniqueKeys: true });
-    if (document.errors.length > 0) {
-      errors.push(`judge block YAML: ${document.errors[0].message}`);
-    } else {
-      const judge = document.toJS();
-      for (const error of schemaErrors(ajv, judgeSchema, judge)) {
-        errors.push(`judge ${error}`);
-      }
-      if (judge?.behavior !== frontmatter.name) {
-        errors.push("judge behavior must equal the frontmatter name");
-      }
-      const factIds = new Set((judge?.facts ?? []).map((fact) => fact?.id));
-      for (const key of ["applicability", "guard"]) {
-        for (const id of frontmatter[key] ?? []) {
-          if (!factIds.has(id)) errors.push(`${key} names ${id}, which is not a judge fact`);
-        }
-      }
-      if (frontmatter.strength === "may") {
-        warnings.push("strength may is never judged, so the judge block is unused");
-      }
-      for (const fact of judge?.facts ?? []) {
-        if (/\b(should|expected)\b/iu.test(fact?.feedback ?? "")) {
-          errors.push(`judge feedback for ${fact.id} states a target`);
-        }
-      }
-    }
-  } else if (frontmatter.applicability?.length || frontmatter.guard?.length) {
-    errors.push("applicability and guard name judge facts, so they need a judge block");
-  } else if ((frontmatter.strength ?? "must") === "must") {
-    warnings.push("strength must without a judge block: a judge can only derive questions from Outcome");
-  }
-  const recovery = sections.find(({ name }) => name === "Recovery")?.text ?? "";
-  if (recovery && !/\b(only|nothing else)\b/iu.test(recovery)) {
-    warnings.push("Recovery does not say to change only what failed");
-  }
 }
 
 const ALIAS = /^\{([^{}]+)\}$/u;
@@ -427,13 +393,30 @@ export async function loadDesignTokens(moduleRoot, frontmatter) {
   return { modes, errors };
 }
 
-function tableRows(region) {
-  return new Map(region.split(/\r?\n/u)
-    .filter((line) => line.startsWith("| `"))
-    .map((line) => {
-      const cells = line.split("|");
-      return [cells[1].trim().replace(/^`|`$/gu, ""), cells[3].trim()];
-    }));
+function tableCells(line) {
+  return line.trim().replace(/^\|/u, "").replace(/\|$/u, "")
+    .split(/(?<!\\)\|/u)
+    .map((cell) => cell.trim());
+}
+
+// Parses generated tables into rows keyed by mode and token, so padding added
+// by Markdown formatters does not matter and modes do not overwrite each other.
+function tableRows(region, modes) {
+  const rows = new Map();
+  let mode = modes.length === 1 ? modes[0] : null;
+  for (const line of region.split(/\r?\n/u)) {
+    const heading = /^\*\*(.+)\*\*$/u.exec(line.trim());
+    if (heading) {
+      mode = heading[1];
+      continue;
+    }
+    if (!line.trim().startsWith("|")) continue;
+    const cells = tableCells(line);
+    const token = cells[0]?.replace(/^`|`$/gu, "");
+    if (!token || token === "Token" || /^:?-+:?$/u.test(cells[0])) continue;
+    rows.set(`${mode} ${token}`, cells);
+  }
+  return rows;
 }
 
 async function checkDesign(moduleRoot, frontmatter, body, errors) {
@@ -450,24 +433,24 @@ async function checkDesign(moduleRoot, frontmatter, body, errors) {
     return;
   }
   if (design.errors.length > 0) return;
-  const have = body.slice(begin + DESIGN_TABLE_BEGIN.length, end).trim();
-  const expected = renderDesignTable(design.modes);
-  const want = expected.slice(DESIGN_TABLE_BEGIN.length, -DESIGN_TABLE_END.length).trim();
-  if (have === want) return;
-  errors.push("the values table does not match the token files (run seedspec design-table --write)");
-  const rows = tableRows(have);
-  for (const { tokens } of design.modes) {
-    for (const token of tokens.values()) {
-      const row = rows.get(token.name);
-      if (row === undefined) errors.push(`values table: ${token.name} has no row`);
-      else if (row !== designTokenDisplay(token.type, token.value).replace(/\|/gu, "\\|")) {
-        errors.push(`values table: ${token.name} value differs`);
-      }
-    }
+  const modes = design.modes.map(({ mode }) => mode);
+  const have = tableRows(body.slice(begin + DESIGN_TABLE_BEGIN.length, end), modes);
+  const want = tableRows(renderDesignTable(design.modes), modes);
+  const differences = [];
+  for (const [key, cells] of want) {
+    const row = have.get(key);
+    if (row === undefined) differences.push(`values table: ${key} has no row`);
+    else if (row.join("|") !== cells.join("|")) differences.push(`values table: ${key} differs`);
   }
-  const known = new Set(design.modes.flatMap(({ tokens }) => [...tokens.keys()]));
-  for (const name of rows.keys()) {
-    if (!known.has(name)) errors.push(`values table: ${name} is not a token`);
+  for (const key of have.keys()) {
+    if (!want.has(key)) differences.push(`values table: ${key} is not a token`);
+  }
+  if (differences.length === 0 && [...have.keys()].join("\n") !== [...want.keys()].join("\n")) {
+    differences.push("values table: rows are out of order");
+  }
+  if (differences.length > 0) {
+    errors.push("the values table does not match the token files (run seedspec design-table --write)");
+    errors.push(...differences);
   }
 }
 
@@ -477,12 +460,19 @@ function findBuiltInFormat(builtIn, format) {
   for (const entry of builtIn.formats) {
     if (entry.id === format.id) {
       const version = format.version ?? entry.versions[0];
-      return entry.versions.includes(version) ? { entry, version, alias: false } : null;
+      if (entry.versions.includes(version)) return { entry, version, alias: false };
+      break;
     }
     const alias = (entry.aliases ?? []).find(({ id, version }) => (
       id === format.id && (format.version ?? version) === version
     ));
     if (alias) return { entry, version: entry.versions[0], alias: true };
+  }
+  if (format.id.startsWith(RESERVED_PREFIX)) {
+    throw new SeedSpecError(`Unknown SeedSpec format ${format.id}/${format.version ?? ""}`, {
+      code: "UNKNOWN_SEEDSPEC_FORMAT",
+      details: [`format ids starting with ${RESERVED_PREFIX} are reserved for the built-in formats`]
+    });
   }
   return null;
 }
@@ -586,7 +576,7 @@ export async function validateModuleFormats(root, manifest, label) {
         continue;
       }
       if (module.format.digest) {
-        throw digestError(module, "format.digest needs a built-in format or a schema at format.path");
+        throw digestError(module, "format.digest needs a schema at format.path");
       }
       results.push({
         id: module.id,
@@ -613,8 +603,8 @@ export async function validateModuleFormats(root, manifest, label) {
         }
       );
     }
-    if (module.format.digest && module.format.digest !== entry.schema_digest) {
-      throw digestError(module, `format.digest ${module.format.digest}; built-in ${entry.schema_digest ?? "none"}`);
+    if (module.format.digest) {
+      throw digestError(module, `format.digest pins a bring-your-own schema; built-in ${entry.id} is pinned by id and version`);
     }
     const errors = [];
     const warnings = match.alias
@@ -633,7 +623,7 @@ export async function validateModuleFormats(root, manifest, label) {
       errors.push("frontmatter name must equal the module directory name");
     }
     if (errors.length === 0 && entry.id === BEHAVIOR_FORMAT) {
-      checkBehavior(ajv, entry.body_schema, frontmatter, body, errors, warnings);
+      checkBehavior(body, errors);
     }
     if (errors.length === 0 && entry.id === DESIGN_FORMAT) {
       await checkDesign(moduleRoot, frontmatter, body, errors);

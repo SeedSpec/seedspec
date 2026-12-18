@@ -111,7 +111,7 @@ for (const entry of manifest.schemas) {
 
 const builtInFormats = await readJson(`${repositorySchemaPrefix}module-formats.json`);
 for (const entry of builtInFormats.formats) {
-  for (const role of ["schema", "body_schema", "data_schema"]) {
+  for (const role of ["schema", "data_schema"]) {
     if (!entry[role]) continue;
     assert(await digest(`${repositorySchemaPrefix}${path.basename(entry[role])}`) === entry[`${role}_digest`],
       `Built-in format ${entry.id} records a stale ${role} digest`);

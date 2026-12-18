@@ -77,15 +77,6 @@
             "pattern": "^sha256:[a-f0-9]{64}$",
             "description": "sha256 of the built-in schema file bytes."
           },
-          "body_schema": {
-            "type": "string",
-            "format": "uri"
-          },
-          "body_schema_digest": {
-            "type": "string",
-            "pattern": "^sha256:[a-f0-9]{64}$",
-            "description": "sha256 of the built-in body schema file bytes."
-          },
           "data_schema": {
             "type": "string",
             "format": "uri"
@@ -142,9 +133,6 @@
           "schema": [
             "schema_digest"
           ],
-          "body_schema": [
-            "body_schema_digest"
-          ],
           "data_schema": [
             "data_schema_digest"
           ]
@@ -152,5 +140,5 @@
       }
     }
   },
-  "description": "The module formats a SeedSpec tool ships and validates offline. A package cannot override a built-in format: a bundled schema for a built-in format ID and version must be byte-identical to the built-in schema, whose digest is recorded here."
+  "description": "The module formats a SeedSpec tool ships and validates offline, one per module type. Every format id that starts with dev.seedspec. is reserved for them. A package cannot override a built-in format: a bundled schema for a built-in format ID and version must be byte-identical to the built-in schema, whose digest is recorded here."
 }
