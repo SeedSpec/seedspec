@@ -78,9 +78,11 @@ metadata:
     digest: sha256:7b485074e26baefca4a773eec285014384c221b1326f7927279f9c7f34d9c64b
 ```
 
-When `target_protocol` is present, the runtime validates it against the
-installed protocol family. When absent, the installed runtime still supplies
-the exact schema. The exact release is an installed-runtime identity, not a
+When `target_protocol` is present, it names the family whose rules the package
+follows: `"0.6"` or the previous family, `"0.5"`. A 0.6 runtime validates a
+`"0.5"` package under 0.5 rules: it rejects the `design` type and does not
+check module content against formats. When absent, the installed runtime still
+supplies the exact schema and its own family's rules. The exact release is an installed-runtime identity, not a
 package field.
 
 `kind` is an optional package-shape hint. Built-in values are:
@@ -458,9 +460,13 @@ implementation-profile
 design
 ```
 
-The type tells a consumer how to handle a module. Every module remains readable
-Markdown: a consumer that does not handle a type, or does not know a declared
-format, presents the module as ordinary Markdown and enforces nothing from it.
+The type picks the handler a consumer uses and the Markdown fallback. Showing,
+loading, and listing a module need only its type. Compiling or enforcing it,
+such as policy controls, evaluation commands, design themes, or behavior
+judging, needs a known format whose content is valid. Every module remains
+readable Markdown: a consumer that does not handle a type, or does not know or
+cannot validate a declared format, presents the module as ordinary Markdown
+and enforces nothing from it.
 
 When `path` is used, it points directly to a Markdown entrypoint under
 `context-modules/` in a directory package. Its parent directory is the module
@@ -477,9 +483,11 @@ or flattening.
 `format` is optional. When present, it requires an `id` and can include a
 `version`, a `path` under `formats/` (directory packages only) to local
 documentation or, when it ends in `.json`, a bundled JSON Schema, an HTTPS
-`url` for people to read, and a `digest` (`sha256:` of the schema file bytes).
-The type decides how a consumer handles a module; the format only decides how
-its content is parsed and validated. Format IDs are names, not URLs. Declaring
+`url` for people to read, and, for a bring-your-own schema only, a `digest`
+(`sha256:` of the bundled schema file bytes). The type picks the handler and
+the Markdown fallback; a known format whose content is valid unlocks
+compilation or enforcement. Format IDs are names, not URLs. Every format ID
+that starts with `dev.seedspec.` is reserved for the built-in formats. Declaring
 a format does not install or authorize tools.
 
 Validation never uses the network. Tools must never fetch a format URL or a
@@ -494,36 +502,38 @@ unrestricted.
 
 The protocol release ships one standard format for each module type, with a
 JSON Schema for each, listed in `module-formats.json`. Authors are expected to
-use them. Built-in formats are named `dev.seedspec.<type>`.
+use them. Built-in formats are named `dev.seedspec.<type>`. A `dev.seedspec.`
+ID or version that is not listed is an error (`UNKNOWN_SEEDSPEC_FORMAT`), not
+an unknown format.
 
-| Format `id` | Versions | Type | Entrypoint |
-| --- | --- | --- | --- |
-| `dev.seedspec.intent` | `0.2` | `intent` | any Markdown |
-| `dev.seedspec.skill` | `1` | `skill` | `SKILL.md` |
-| `dev.seedspec.behavior` | `0.3`, `0.2` | `behavior` | `BEHAVIOR.md` |
-| `dev.seedspec.evaluation` | `0.2` | `evaluation` | any Markdown |
-| `dev.seedspec.policy` | `0.3` | `policy` | any Markdown |
-| `dev.seedspec.reference` | `0.2` | `reference` | any Markdown |
-| `dev.seedspec.implementation-profile` | `0.2` | `implementation-profile` | `PROFILE.md` |
-| `dev.seedspec.design` | `0.1` | `design` | `DESIGN.md` |
+| Format `id` | Versions | Type | Entrypoint | Frontmatter |
+| --- | --- | --- | --- | --- |
+| `dev.seedspec.intent` | `0.2` | `intent` | any Markdown | `name`, `description`, `format` |
+| `dev.seedspec.skill` | `1` | `skill` | `SKILL.md` | Agent Skills 1 fields |
+| `dev.seedspec.behavior` | `0.3` | `behavior` | `BEHAVIOR.md` | `name`, `description`, `format`, optional `strength`, `applies-when` |
+| `dev.seedspec.evaluation` | `0.2` | `evaluation` | any Markdown | `name`, `description`, `format`, `checks` |
+| `dev.seedspec.policy` | `0.3` | `policy` | any Markdown | `name`, `description`, `format`, and policy controls |
+| `dev.seedspec.reference` | `0.2` | `reference` | any Markdown | `name`, `description`, `format` |
+| `dev.seedspec.implementation-profile` | `0.2` | `implementation-profile` | `PROFILE.md` | `name`, `description`, `format` |
+| `dev.seedspec.design` | `0.1` | `design` | `DESIGN.md` | `name`, `description`, `format`, `modes`, `source` |
 
 #### Where our formats come from
 
-Where an outside standard exists, the built-in format is a strict profile of
-it: every file valid under ours is valid under the upstream, so skills still
-load in Agent Skills clients and token files still import into DTCG tools.
+Where an outside standard exists, the built-in format, or the files it points
+to, is a strict profile of it: every file valid under ours is valid under the
+upstream, so skills still load in Agent Skills clients and token files still
+import into DTCG tools.
 
 | Format | Upstream | Version | URL | What we changed |
 | --- | --- | --- | --- | --- |
 | `dev.seedspec.skill` | Agent Skills (`io.agentskills.skill`) | 1, pinned at commit `83021e2b`, `docs/specification.mdx` sha256 `b9079c0c…` | https://agentskills.io/specification | `name` is ASCII lowercase letters, digits, and hyphens (upstream also allows Unicode lowercase) and equals the module directory name. Otherwise the upstream fields and limits. |
-| `dev.seedspec.design` | Design Tokens Community Group Format Module (`org.w3c.design-tokens`) | 2025.10 | https://www.designtokens.org/tr/2025.10/format/ | Token files: colors are objects with `colorSpace` and `components`, dimensions use `px` or `rem`, sRGB `hex` agrees with `components`, every token has a type, and `$extensions["dev.seedspec.binding"]` says where a value shows. `DESIGN.md`, one file per mode, and the generated values table are SeedSpec additions. |
+| `dev.seedspec.design` | Design Tokens Community Group Format Module, for the token files only | 2025.10 | https://www.designtokens.org/tr/2025.10/format/ | Each token file is a strict DTCG 2025.10 profile: colors are objects with `colorSpace` and `components`, dimensions use `px` or `rem`, sRGB `hex` agrees with `components`, every token has a type, and `$extensions["dev.seedspec.binding"]` says where a value shows. The module itself, `DESIGN.md`, one file per mode, and the generated values table are SeedSpec's. |
 | `dev.seedspec.behavior` | none (agentbehavior.dev was an influence; it is not an adopted standard) | | | SeedSpec's own format. |
 | `dev.seedspec.intent`, `.evaluation`, `.policy`, `.reference`, `.implementation-profile` | none | | | SeedSpec's own formats. |
 
-A module may declare the upstream `id` and `version` of a profiled format,
-`io.agentskills.skill` `1` or `org.w3c.design-tokens` `2025.10`. It is
-validated against the SeedSpec profile, with a warning to declare the
-`dev.seedspec` id.
+A skill module may declare the upstream `io.agentskills.skill` `1`. It is
+validated against the SeedSpec profile, with a warning to declare
+`dev.seedspec.skill`.
 
 #### Validating a built-in format
 
@@ -534,8 +544,9 @@ schema and applies these rules:
   `format.path` for a built-in format ID and version must be byte-identical to
   the built-in schema (`FORMAT_SCHEMA_MISMATCH`). `module-formats.json` records
   the `sha256:` digest of every built-in schema.
-- A declared `format.digest` must equal the digest of the schema the module is
-  validated against (`FORMAT_DIGEST_MISMATCH`).
+- A built-in format is pinned by its ID and version. `format.digest` is for
+  bring-your-own schemas; declaring it for a built-in format is an error
+  (`FORMAT_DIGEST_MISMATCH`).
 - The module type must be one the format lists (`MODULE_FORMAT_TYPE_MISMATCH`).
 - An omitted `format.version` means the first listed version.
 - Entrypoint frontmatter must match the format's schema. Built-in formats other
@@ -543,9 +554,9 @@ schema and applies these rules:
   the declared ID. Skills carry no `format` key, and their `name` must equal
   the module directory name.
 - `dev.seedspec.behavior` content has `## Outcome` and `## Recovery` sections
-  and may have `## Known failures`, `## Revisions`, and `## Judge`. It has at
-  most one fenced `judge` block, which must match `behavior-judge.schema.json`,
-  name the behavior, and keep expected values out of feedback.
+  and may have `## Known failures` and `## Judge`. Headings inside fenced code
+  blocks are not sections. `## Judge` is opaque in this release: validation
+  does not read it, and its format belongs to whichever judge reads it.
 - `dev.seedspec.design` frontmatter has `name`, `description`, `format`,
   `modes`, and `source` (a directory under `tokens/`). Each mode is one token
   file, `<source><mode>.tokens.json`, because DTCG 2025.10 has no mode
@@ -558,31 +569,10 @@ schema and applies these rules:
   `DESIGN.md` carries a values table generated from the token files between
   `<!-- generated:start (do not edit: regenerate from tokens/*.tokens.json) -->`
   and `<!-- generated:end -->`, with the columns Token, Type, Value, Alias of,
-  and Applies to. A table that is not byte-equal to the regenerated table is
+  and Applies to, and one table per mode under a bold mode heading when there
+  is more than one mode. Rows are compared by mode and token, cell by cell,
+  ignoring cell padding. A missing, extra, changed, or reordered row is
   invalid.
-
-#### Bringing your own format
-
-A package can use a format that is not built in by bundling its JSON Schema at
-`format.path`, with `url` as a reference for people and an optional
-`format.digest`. Validation checks the entrypoint frontmatter against the
-bundled schema offline and reports the module as self-declared (unverified).
-Google's `DESIGN.md` format is an example: a package can declare
-`com.google.design-md` with a bundled schema for its frontmatter.
-
-A bundled schema proves that the module is consistent with the schema. It does
-not prove that the format's owner wrote the schema. Authenticity comes from
-the format owner publishing the schema's digest, which an author can pin in
-`format.digest`. Signing is out of scope for this release.
-
-A format that is neither built in nor bundled is unknown: validation does not
-check its content, and the module stays readable Markdown handled by its type.
-
-#### Locks
-
-`seedspec lock` records, for every module, the digest of each format schema it
-was validated against, built-in or bundled. `seedspec verify-lock` fails when a
-schema digest differs, such as after a tool upgrade changes a built-in schema.
 
 Content that fails these rules is invalid, except that an Agent Skill with a
 nonempty `description` is accepted with warnings, as the Agent Skills client
@@ -591,42 +581,49 @@ Markdown and enforces nothing from it. A consumer that checks design values
 reports a binding role it does not know as not checkable; it never maps it to a
 similar role.
 
-`dev.seedspec.behavior/0.3` adds optional frontmatter. Without it, a behavior is
-judged as in 0.2.
+#### Bringing your own format
 
-- `strength`: `must`, `should`, or `may` (default `must`).
-- `applies-when` and `not-when`: the condition, in words.
-- `applicability`: judge fact IDs that must all be true for the behavior to
-  apply. `[]` means always.
-- `guard`: judge fact IDs checked only when the behavior does not apply, to
-  catch it applied where its condition is false.
-- `source`: the guidance item the behavior carries, such as
-  `dashboard-guidance#BW-28`.
+A package can use a format that is not built in by bundling its JSON Schema at
+`format.path`, with `url` as a reference for people and an optional
+`format.digest` of the bundled schema bytes. Validation checks the entrypoint
+frontmatter against the bundled schema offline and reports the module as
+self-declared (unverified). It checks only what that schema covers: body
+structure, referenced files, and any rule the schema cannot express are not
+checked. Google's `DESIGN.md` format is an example: a package can declare
+`com.google.design-md` with a bundled schema for its frontmatter.
 
-Whether a consumer judges or enforces a behavior is its own choice. A harness
-that judges behaviors applies them in this order and with these meanings:
+A bundled schema proves that the module is consistent with the schema. It does
+not prove that the format's owner wrote the schema. Authenticity comes from
+the format owner publishing the schema's digest, which an author can pin in
+`format.digest`. Signing is out of scope for this release. A `format.digest`
+without a schema at `format.path` is an error (`FORMAT_DIGEST_MISMATCH`).
 
-1. Applicability. If the applicability facts cannot be decided, a `must` is
-   reported as undetermined, and a `should` or `may` counts as not applicable.
-   Applicability is decided per clause (see Precedence).
-2. Owner override. A behavior that conflicts with the owner's spec is
-   overridden, including a `must`, when the owner's words are quoted verbatim.
-   It is recorded as overridden and neither judged nor sent back.
-3. Judgment by strength:
-   - `must`: gated. Feedback sends the failed facts and Recovery, for at most
-     two loops. Only a fix or an accepted owner override closes it.
-   - `should`: one message, "apply it or say why not". The verdict is pass,
-     justified (a valid reason line), or fail.
-   - `may`: offered to the implementer, never judged.
-   - A failing guard gets one message to remove the behavior. Reasons are not
-     accepted, only removal or an owner quote that asks for it.
+A format that is neither built in nor bundled, and is not under
+`dev.seedspec.`, is unknown: validation does not check its content, and the
+module stays readable Markdown handled by its type.
 
-An implementer gives reasons in its delivery notes, one line per item:
-`<item>: owner: "<quote from the owner's spec>"`, or `<item>: conflict: <reason>`
-or `<item>: cost: <reason>` for a `should`. `<item>` is the behavior's `source`
-item or name. A harness checks a line's form, never its merit: an `owner` quote
-must appear verbatim in the owner's spec, `conflict` names an item or quotes
-the owner, and `cost` names a concrete effect on the reader.
+#### Locks
+
+`seedspec lock` records the package digest, the `protocol_release` the tool
+validated against, and the digest of each schema a package bundles for its own
+formats. It does not record built-in schema digests: built-in formats are
+pinned by ID and version within a protocol release. `seedspec verify-lock`
+fails when the package or a bundled schema differs.
+
+#### Behavior frontmatter
+
+`dev.seedspec.behavior/0.3` frontmatter has only author-facing fields:
+
+- `name` and `description`.
+- `strength`: `must`, `should`, or `may` (default `must`), the author's
+  intended strength. What a consumer does with it is the consumer's choice.
+- `applies-when`: the condition, in words. Absent means always, within the
+  declaration's `applies_to`. A clause with its own condition gets its own
+  behavior, or states the condition in the clause.
+
+How a harness might judge behaviors by strength is described in the
+informative [harness guidance](harness-guidance.md). It is experimental,
+untested, and not part of the protocol.
 
 ### Reading module content
 
@@ -735,6 +732,11 @@ the owner already gives what the rule asks, there is no conflict.
 Applicability is decided per clause. A rule that bundles several clauses
 applies each clause under its own condition: a clause whose condition is false
 does not ride along with a sibling clause that applies.
+
+Overriding a rule the vendor marks as required (`must`) needs an owner
+decision recorded in the root package, in `SPEC.md` or an intent module, that
+names the overridden module. An implementing agent's note that quotes the owner
+can raise a conflict, but never overrides a rule by itself.
 
 Conflicts nobody resolved go to the owner. A consumer does not settle them by
 pressing the implementing agent.

@@ -45,6 +45,7 @@ requirements beyond the protocol.
 - [Capabilities](docs/capabilities.md)
 - [Implementation profiles](docs/implementation-profiles.md)
 - [Context modules](docs/context-modules.md)
+- [Harness guidance (experimental)](docs/harness-guidance.md)
 
 ## Commands
 

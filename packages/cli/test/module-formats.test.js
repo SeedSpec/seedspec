@@ -47,3 +47,26 @@ test("design-table prints the values table and --write refreshes a stale one", a
   assert.match(await readFile(design, "utf8"), /#a8422e/u);
   await execute(process.execPath, [cli, "validate", root]);
 });
+
+const ownerVendor = fileURLToPath(
+  new URL("../../protocol/conformance/fixtures/owner-vendor/", import.meta.url)
+);
+
+test("owner and bundled vendor package: validate, lock, and verify-lock", async () => {
+  const work = await mkdtemp(path.join(os.tmpdir(), "seedspec-cli-owner-vendor-"));
+  const root = path.join(work, "package");
+  await cp(ownerVendor, root, { recursive: true });
+  const lockFile = path.join(work, "seedspec.lock.json");
+
+  await execute(process.execPath, [cli, "validate", root]);
+  await execute(process.execPath, [cli, "lock", root, "--output", lockFile]);
+  const lock = JSON.parse(await readFile(lockFile, "utf8"));
+  assert.equal(lock.protocol_release, "0.6.0");
+  assert.deepEqual(lock.packages[0].format_schemas, []);
+  assert.match((await execute(process.execPath, [cli, "verify-lock", lockFile])).stdout, /PASS study-cards/u);
+
+  const vendorRule = path.join(root, "bundled-packages/print-kit/context-modules/bleed-margins/BEHAVIOR.md");
+  await writeFile(vendorRule, (await readFile(vendorRule, "utf8")).replace("strength: must", "strength: may"));
+  await assert.rejects(execute(process.execPath, [cli, "validate", root]), /digest/iu);
+  await assert.rejects(execute(process.execPath, [cli, "verify-lock", lockFile]));
+});

@@ -4,8 +4,6 @@ description: When a card's text is longer than one line, it wraps inside its car
 format: dev.seedspec.behavior/0.3
 strength: should
 applies-when: A prompt or answer in the person's list has more than 40 characters.
-applicability: [long-text]
-gate: [content]
 ---
 # Card text fits
 

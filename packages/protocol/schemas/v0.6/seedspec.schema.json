@@ -23,7 +23,10 @@
       "$ref": "#/$defs/semver"
     },
     "target_protocol": {
-      "const": "0.6"
+      "enum": [
+        "0.5",
+        "0.6"
+      ]
     },
     "description": {
       "$ref": "#/$defs/nonEmptyString"
@@ -944,7 +947,7 @@
             "digest": {
               "type": "string",
               "pattern": "^sha256:[a-f0-9]{64}$",
-              "description": "sha256 of the format's schema file bytes: the schema at format.path, or the built-in schema for a built-in format."
+              "description": "sha256 of the bundled schema file at format.path. Only for formats that are not built in."
             }
           }
         },

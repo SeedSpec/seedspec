@@ -116,7 +116,7 @@ const schemaDirectory = path.join(
 const builtInFormatsPath = path.join(schemaDirectory, "module-formats.json");
 const builtInFormats = JSON.parse(await readFile(builtInFormatsPath, "utf8"));
 for (const entry of builtInFormats.formats) {
-  for (const role of ["schema", "body_schema", "data_schema"]) {
+  for (const role of ["schema", "data_schema"]) {
     if (!entry[role]) continue;
     const bytes = await readFile(path.join(schemaDirectory, path.basename(entry[role])));
     entry[`${role}_digest`] = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
