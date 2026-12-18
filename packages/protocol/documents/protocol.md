@@ -78,9 +78,11 @@ metadata:
     digest: sha256:7b485074e26baefca4a773eec285014384c221b1326f7927279f9c7f34d9c64b
 ```
 
-When `target_protocol` is present, the runtime validates it against the
-installed protocol family. When absent, the installed runtime still supplies
-the exact schema. The exact release is an installed-runtime identity, not a
+When `target_protocol` is present, it names the family whose rules the package
+follows: `"0.6"` or the previous family, `"0.5"`. A 0.6 runtime validates a
+`"0.5"` package under 0.5 rules: it rejects the `design` type and does not
+check module content against formats. When absent, the installed runtime still
+supplies the exact schema and its own family's rules. The exact release is an installed-runtime identity, not a
 package field.
 
 `kind` is an optional package-shape hint. Built-in values are:
@@ -458,9 +460,13 @@ implementation-profile
 design
 ```
 
-The type tells a consumer how to handle a module. Every module remains readable
-Markdown: a consumer that does not handle a type, or does not know a declared
-format, presents the module as ordinary Markdown and enforces nothing from it.
+The type picks the handler a consumer uses and the Markdown fallback. Showing,
+loading, and listing a module need only its type. Compiling or enforcing it,
+such as policy controls, evaluation commands, design themes, or behavior
+judging, needs a known format whose content is valid. Every module remains
+readable Markdown: a consumer that does not handle a type, or does not know or
+cannot validate a declared format, presents the module as ordinary Markdown
+and enforces nothing from it.
 
 When `path` is used, it points directly to a Markdown entrypoint under
 `context-modules/` in a directory package. Its parent directory is the module
@@ -592,6 +598,11 @@ the owner already gives what the rule asks, there is no conflict.
 Applicability is decided per clause. A rule that bundles several clauses
 applies each clause under its own condition: a clause whose condition is false
 does not ride along with a sibling clause that applies.
+
+Overriding a rule the vendor marks as required (`must`) needs an owner
+decision recorded in the root package, in `SPEC.md` or an intent module, that
+names the overridden module. An implementing agent's note that quotes the owner
+can raise a conflict, but never overrides a rule by itself.
 
 Conflicts nobody resolved go to the owner. A consumer does not settle them by
 pressing the implementing agent.

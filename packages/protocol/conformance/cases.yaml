@@ -365,3 +365,18 @@ cases:
     expect:
       result: fail
       code: INVALID_CONTEXT_MODULE_PATH
+
+  - id: validate-target-protocol-0-5
+    description: A package that targets the previous family validates under its rules.
+    operation: validate
+    package: fixtures/protocol-0.5-package
+    expect:
+      result: pass
+
+  - id: reject-design-in-0-5
+    description: The design type is not part of Protocol 0.5.
+    operation: validate
+    package: fixtures/invalid-0.5-design
+    expect:
+      result: fail
+      code: NOT_IN_TARGET_PROTOCOL

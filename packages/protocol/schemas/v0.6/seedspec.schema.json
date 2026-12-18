@@ -10,7 +10,7 @@
     "name": { "$ref": "#/$defs/nonEmptyString" },
     "kind": { "$ref": "#/$defs/identifier" },
     "version": { "$ref": "#/$defs/semver" },
-    "target_protocol": { "const": "0.6" },
+    "target_protocol": { "enum": ["0.5", "0.6"] },
     "description": { "$ref": "#/$defs/nonEmptyString" },
     "metadata": { "$ref": "#/$defs/metadata" },
     "configuration": { "$ref": "#/$defs/configurationSubject" },

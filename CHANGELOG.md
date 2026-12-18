@@ -29,12 +29,18 @@ consumers handle module types, precedence, and package integrity.
   declaring a module, format, script, check, or URL never installs, executes,
   or fetches anything.
 
+### Compatibility
+
+- Accept `target_protocol: "0.5"` and validate such packages under 0.5 rules
+  (no `design` type). Add a compatibility policy to the versioning notes.
+
 ### Precedence and integrity
 
 - Define precedence: the owner's request, then the root `SPEC.md`, then root
   modules, then bundled packages within their scope. Owner facts outrank
   vendor rules, including required ones and conflicts the owner never named.
-  Applicability is decided per clause.
+  Applicability is decided per clause. Overriding a vendor `must` needs an
+  owner decision recorded in the root package.
 - Collect version, digest, lock, and fixed-input rules in one Integrity
   section.
 
