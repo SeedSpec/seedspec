@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-behavior.schema.json",
+  "title": "SeedSpec behavior frontmatter (format dev.seedspec.behavior, version 0.3)",
+  "description": "A package's own copy of the behavior schema with a loosened strength. Built-in formats cannot be overridden, so this must be rejected.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "description",
+    "format"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "format": {
+      "const": "dev.seedspec.behavior/0.3"
+    },
+    "strength": {
+      "type": "string"
+    },
+    "applies-when": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "The condition, in words, under which the behavior applies. Absent = always applies (within the manifest's applies_to). Give a clause with its own condition its own behavior, or state the condition in the clause."
+    }
+  }
+}

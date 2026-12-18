@@ -15,6 +15,7 @@ import {
   formatInspection,
   formatLock,
   formatLockVerification,
+  formatModuleFormats,
   formatProject,
   getPackage,
   initPackage,
@@ -30,6 +31,7 @@ import {
   saveProject,
   SeedSpecError,
   startPreviewServer,
+  updateDesignTable,
   validatePackage,
   validateProject,
   verifyLock,
@@ -46,6 +48,7 @@ Usage:
   seedspec init [directory] [--id <id>] [--name <name>] [--force] [--json]
   seedspec validate <package-path | SPEC.md | ->
   seedspec digest <package-path | SPEC.md | ->
+  seedspec design-table <DESIGN.md> [--write]
   seedspec inspect <package-path | SPEC.md | -> [--json]
   seedspec flatten <package-path | SPEC.md | -> [--inline] [--output <SPEC.md>]
   seedspec check <package-path | SPEC.md | -> [--json] [--strict]
@@ -72,7 +75,7 @@ verification ran, or the full check report otherwise. Project state lives
 outside the package so it cannot change the package digest.
 `;
 
-const BOOLEAN_OPTIONS = new Set(["help", "json", "strict", "force", "inline"]);
+const BOOLEAN_OPTIONS = new Set(["help", "json", "strict", "force", "inline", "write"]);
 const VALUE_OPTIONS = new Set([
   "output",
   "evidence",
@@ -210,7 +213,17 @@ async function run() {
         + (record.manifest.kind ? `Kind: ${record.manifest.kind}\n` : "")
         + `Protocol: ${record.manifest.target_protocol ?? protocolVersion}\n`
         + `Digest: ${record.digest}\n`
+        + formatModuleFormats(record.moduleFormats).map((line) => `${line}\n`).join("")
       );
+      return;
+    }
+    case "design-table": {
+      assertOptions(options, ["write"]);
+      requirePositionals(positional, 1, 1, "seedspec design-table <DESIGN.md> [--write]");
+      const result = await updateDesignTable(positional[0], { write: options.has("write") });
+      process.stdout.write(options.has("write")
+        ? `${result.changed ? "Updated" : "Unchanged"}: ${positional[0]}\n`
+        : `${result.table}\n`);
       return;
     }
     case "digest": {

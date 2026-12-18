@@ -29,6 +29,43 @@ consumers handle module types, precedence, and package integrity.
   declaring a module, format, script, check, or URL never installs, executes,
   or fetches anything.
 
+### Module formats
+
+- Ship one built-in format per module type (`module-formats.json`, with the
+  digest of each schema): `dev.seedspec.intent/0.2`, `dev.seedspec.skill/1`
+  (strict profile of Agent Skills 1), `dev.seedspec.behavior/0.3`,
+  `dev.seedspec.evaluation/0.2`, `dev.seedspec.policy/0.3`,
+  `dev.seedspec.reference/0.2`, `dev.seedspec.implementation-profile/0.2`, and
+  `dev.seedspec.design/0.1` (token files a strict profile of DTCG 2025.10, one
+  per mode, with optional `dev.seedspec.binding` extensions). Intent,
+  reference, and implementation-profile frontmatter is `name`, `description`,
+  and `format`; intent adds optional `overrides`
+  (`{module: <bundled-package-id>/<module-id>, reason}`), and validation
+  fails when a target does not exist (`INVALID_CROSS_REFERENCE`). The Agent Skills ID `io.agentskills.skill` is accepted as an
+  alias with a warning.
+- Reserve format IDs starting with `dev.seedspec.`: an ID or version that is
+  not built in is an error (`UNKNOWN_SEEDSPEC_FORMAT`).
+- A bundled schema cannot override a built-in format
+  (`FORMAT_SCHEMA_MISMATCH`). Formats that are not built in validate offline
+  against a schema bundled at `format.path`, checking only what that schema
+  covers, and are reported as self-declared (unverified). Add optional
+  `format.digest` for bring-your-own schemas (`FORMAT_DIGEST_MISMATCH`).
+  Validation never uses the network.
+- `lock` records `protocol_release` and the digest of each schema a package
+  bundles for its own formats, and `verify-lock` fails when one changes.
+  Built-in schemas are pinned by format ID and version, not locked.
+- Behaviors have author-facing frontmatter only: `name`, `description`,
+  `strength` (`must`, `should`, `may`), and `applies-when`. The body has
+  `## Outcome` and `## Recovery`, and may have `## Known failures` and an
+  opaque `## Judge`. How a harness might use strength is in the informative,
+  experimental harness guidance.
+- `validate` checks module content against its declared format, rejects a
+  format declared for the wrong type (`MODULE_FORMAT_TYPE_MISMATCH`) or content
+  that does not match (`MODULE_FORMAT_INVALID`), and lists each formatted
+  module as built-in, self-declared (unverified), or unknown.
+- Add `seedspec design-table <DESIGN.md> [--write]` to generate the design
+  values table from token files.
+
 ### Compatibility
 
 - Accept `target_protocol: "0.5"` and validate such packages under 0.5 rules

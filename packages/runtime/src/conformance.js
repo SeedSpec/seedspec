@@ -25,6 +25,7 @@ import { lexicalCompare } from "./integrity.js";
 import { inspectPackage } from "./inspect.js";
 import { compileProtocolSchema, formatSchemaErrors } from "./schema.js";
 import { flattenManifest } from "./manifest.js";
+import { formatSchemas } from "./lock.js";
 import { validatePackage } from "./validate.js";
 
 const require = createRequire(import.meta.url);
@@ -120,7 +121,10 @@ async function executeCase(testCase, indexDirectory) {
   const packagePath = resolveFixture(indexDirectory, testCase.package);
   if (testCase.operation === "validate") {
     const record = await validatePackage(packagePath);
-    return testCase.expect.digest ? { digest: record.digest } : {};
+    return {
+      ...(testCase.expect.digest ? { digest: record.digest } : {}),
+      ...(testCase.expect.format_schemas ? { format_schemas: formatSchemas(record) } : {})
+    };
   }
   if (testCase.operation === "digest") {
     return { digest: (await validatePackage(packagePath)).digest };
@@ -173,6 +177,18 @@ function assertExpectedOutput(testCase, output) {
       details: [
         `expected ${JSON.stringify(testCase.expect.inspection)}`,
         `received ${JSON.stringify(output.inspection)}`
+      ]
+    });
+  }
+  if (
+    testCase.expect.format_schemas
+    && !isDeepStrictEqual(output.format_schemas, testCase.expect.format_schemas)
+  ) {
+    throw new SeedSpecError("Format schema digests do not match the expected list", {
+      code: "CONFORMANCE_ASSERTION_FAILED",
+      details: [
+        `expected ${JSON.stringify(testCase.expect.format_schemas)}`,
+        `received ${JSON.stringify(output.format_schemas)}`
       ]
     });
   }

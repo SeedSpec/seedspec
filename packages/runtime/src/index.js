@@ -22,6 +22,12 @@ export {
 } from "./conformance.js";
 export { flattenPackage, validatePackage, validateSpecSource } from "./validate.js";
 export {
+  formatModuleFormats,
+  loadBuiltInFormats,
+  renderDesignTable,
+  updateDesignTable
+} from "./formats.js";
+export {
   TRUSTED_EVIDENCE_RUNNERS,
   checkPackage,
   coverageFromInspection,

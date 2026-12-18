@@ -83,7 +83,7 @@ const packageSchemaPrefix = `schemas/v${release.protocol_family}/`;
 const repositorySchemaPrefix = `packages/protocol/${packageSchemaPrefix}`;
 const exactSchemaPrefix = release.schema_urls.exact;
 const schemaNames = (await readdir(path.join(root, repositorySchemaPrefix)))
-  .filter((name) => name.endsWith(".schema.json"))
+  .filter((name) => name.endsWith(".json"))
   .sort();
 const releasedSchemaNames = manifest.schemas
   .map(({ path: filePath }) => path.basename(filePath))
@@ -107,6 +107,15 @@ for (const entry of manifest.schemas) {
   const schema = await readJson(sourcePath);
   assert(schema.$id === `${exactSchemaPrefix}${path.basename(entry.path)}`,
     `Schema does not use the exact release URL: ${entry.path}`);
+}
+
+const builtInFormats = await readJson(`${repositorySchemaPrefix}module-formats.json`);
+for (const entry of builtInFormats.formats) {
+  for (const role of ["schema", "data_schema"]) {
+    if (!entry[role]) continue;
+    assert(await digest(`${repositorySchemaPrefix}${path.basename(entry[role])}`) === entry[`${role}_digest`],
+      `Built-in format ${entry.id} records a stale ${role} digest`);
+  }
 }
 
 for (const entry of manifest.documents) {

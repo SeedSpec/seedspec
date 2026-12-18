@@ -7,6 +7,7 @@ Reference command-line interface for the SeedSpec Protocol 0.6 structural core.
 npx @seedspec/cli init ./package [--id <id>] [--name <name>] [--force] [--json]
 npx @seedspec/cli validate <./package | ./SPEC.md | ->
 npx @seedspec/cli digest <./package | ./SPEC.md | ->
+npx @seedspec/cli design-table ./context-modules/brand/DESIGN.md [--write]
 npx @seedspec/cli inspect <./package | ./SPEC.md | -> [--json]
 npx @seedspec/cli flatten <./package | ./SPEC.md | -> [--inline] [--output ./flattened/SPEC.md]
 npx @seedspec/cli check <./package | ./SPEC.md | -> [--json] [--strict]

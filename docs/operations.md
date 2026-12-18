@@ -14,8 +14,9 @@ section files, context entrypoints, format documentation, and bundled children.
 For a single-file package, read only that file or stream and reject external
 file references. Resolve and validate the package, its configuration schemas,
 its synthetic `preview` configuration bindings, its success anchors, its local
-structured references, and its bundled children. Write nothing. Return stable
-diagnostics on failure.
+structured references, context module content against the built-in or bundled
+schema of any format it declares, and its bundled children. Write nothing.
+Return stable diagnostics on failure.
 
 Validation never executes scripts, fetches URLs, or connects to external
 systems.
@@ -103,8 +104,11 @@ verification. Trusted runner kinds are `tool`, `independent-agent`, and
 
 ### `lock` and `verify-lock`
 
-Write and later verify `{id, version, digest, source}` records for packages.
-A lockfile pins bytes. It is not a marketplace.
+Write and later verify `{id, version, digest, source}` records for packages,
+with the `protocol_release` the tool validated against and the digest of each
+schema a package bundles for its own formats. Built-in format schemas are
+pinned by format ID and version, not locked. A lockfile pins bytes. It is not
+a marketplace.
 
 ### `get`
 

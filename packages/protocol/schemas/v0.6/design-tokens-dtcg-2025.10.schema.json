@@ -1,0 +1,494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/design-tokens-dtcg-2025.10.schema.json",
+  "title": "Design token file for dev.seedspec.design: strict profile of DTCG Format Module 2025.10",
+  "description": "A strict profile of https://www.designtokens.org/tr/2025.10/format/ (and the Color Module 2025.10), so every valid file is also a valid DTCG file and imports into DTCG tools. It checks groups and tokens, reserved $ properties, $value shapes for the basic types, and aliases. Name rules, alias resolution, sRGB hex agreement and dev.seedspec.binding extensions are checked by the validator.",
+  "$ref": "#/$defs/group",
+  "$defs": {
+    "alias": {
+      "type": "string",
+      "pattern": "^\\{[^{}$][^{}]*\\}$"
+    },
+    "ref": {
+      "type": "object",
+      "required": [
+        "$ref"
+      ],
+      "properties": {
+        "$ref": {
+          "type": "string",
+          "pattern": "^#/"
+        }
+      }
+    },
+    "color": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "colorSpace",
+        "components"
+      ],
+      "properties": {
+        "colorSpace": {
+          "enum": [
+            "srgb",
+            "srgb-linear",
+            "hsl",
+            "hwb",
+            "lab",
+            "lch",
+            "oklab",
+            "oklch",
+            "display-p3",
+            "a98-rgb",
+            "prophoto-rgb",
+            "rec2020",
+            "xyz-d65",
+            "xyz-d50"
+          ]
+        },
+        "components": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "const": "none"
+              }
+            ]
+          }
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hex": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      }
+    },
+    "dimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "px",
+            "rem"
+          ]
+        }
+      }
+    },
+    "duration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "ms",
+            "s"
+          ]
+        }
+      }
+    },
+    "fontWeight": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        {
+          "enum": [
+            "thin",
+            "hairline",
+            "extra-light",
+            "ultra-light",
+            "light",
+            "normal",
+            "regular",
+            "book",
+            "medium",
+            "semi-bold",
+            "demi-bold",
+            "bold",
+            "extra-bold",
+            "ultra-bold",
+            "black",
+            "heavy",
+            "extra-black",
+            "ultra-black"
+          ]
+        }
+      ]
+    },
+    "fontFamily": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    "cubicBezier": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number"
+      }
+    },
+    "token": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "$value": {},
+        "$type": {
+          "enum": [
+            "color",
+            "dimension",
+            "fontFamily",
+            "fontWeight",
+            "duration",
+            "cubicBezier",
+            "number",
+            "strokeStyle",
+            "border",
+            "transition",
+            "shadow",
+            "gradient",
+            "typography"
+          ]
+        },
+        "$description": {
+          "type": "string"
+        },
+        "$extensions": {
+          "type": "object"
+        },
+        "$deprecated": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "$ref": {
+          "type": "string"
+        }
+      },
+      "propertyNames": {
+        "enum": [
+          "$value",
+          "$type",
+          "$description",
+          "$extensions",
+          "$deprecated",
+          "$ref"
+        ]
+      },
+      "anyOf": [
+        {
+          "required": [
+            "$value"
+          ]
+        },
+        {
+          "required": [
+            "$ref"
+          ]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "$type": {
+                "const": "color"
+              },
+              "$value": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "$type",
+              "$value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "$value": {
+                "$ref": "#/$defs/color"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "$type": {
+                "const": "dimension"
+              },
+              "$value": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "$type",
+              "$value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "$value": {
+                "$ref": "#/$defs/dimension"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "$type": {
+                "const": "duration"
+              },
+              "$value": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "$type",
+              "$value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "$value": {
+                "$ref": "#/$defs/duration"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "$type": {
+                "const": "number"
+              }
+            },
+            "required": [
+              "$type",
+              "$value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "$value": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "$ref": "#/$defs/alias"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "$type": {
+                "const": "fontWeight"
+              }
+            },
+            "required": [
+              "$type",
+              "$value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "$value": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/fontWeight"
+                  },
+                  {
+                    "$ref": "#/$defs/alias"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "$type": {
+                "const": "fontFamily"
+              }
+            },
+            "required": [
+              "$type",
+              "$value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "$value": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/fontFamily"
+                  },
+                  {
+                    "$ref": "#/$defs/alias"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "$type": {
+                "const": "cubicBezier"
+              }
+            },
+            "required": [
+              "$type",
+              "$value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "$value": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/cubicBezier"
+                  },
+                  {
+                    "$ref": "#/$defs/alias"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "$type": {
+                "enum": [
+                  "color",
+                  "dimension",
+                  "duration",
+                  "cubicBezier",
+                  "number",
+                  "border",
+                  "transition",
+                  "shadow",
+                  "gradient",
+                  "typography"
+                ]
+              },
+              "$value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "$type",
+              "$value"
+            ]
+          },
+          "then": {
+            "properties": {
+              "$value": {
+                "$ref": "#/$defs/alias"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "$type": {
+          "type": "string"
+        },
+        "$description": {
+          "type": "string"
+        },
+        "$extensions": {
+          "type": "object"
+        },
+        "$deprecated": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "$extends": {
+          "type": "string"
+        },
+        "$schema": {
+          "type": "string"
+        },
+        "$root": {
+          "$ref": "#/$defs/token"
+        }
+      },
+      "patternProperties": {
+        "^[^${}.][^{}.]*$": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/token"
+            },
+            {
+              "$ref": "#/$defs/group"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

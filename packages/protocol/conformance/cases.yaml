@@ -37,6 +37,13 @@ cases:
     expect:
       result: pass
 
+  - id: validate-module-formats
+    description: Context modules that declare registered formats validate against those formats, one module per type.
+    operation: validate
+    package: fixtures/module-formats
+    expect:
+      result: pass
+
   - id: validate-prerequisites-sections
     description: Prerequisites expand inline and external sections and resolve capability references.
     operation: validate
@@ -366,6 +373,67 @@ cases:
       result: fail
       code: INVALID_CONTEXT_MODULE_PATH
 
+  - id: reject-behavior-format
+    description: A dev.seedspec.behavior module must have Outcome and Recovery sections.
+    operation: validate
+    package: fixtures/invalid-behavior-format
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-stale-design-table
+    description: A design module values table must be byte-equal to the table generated from its token files.
+    operation: validate
+    package: fixtures/invalid-design-table
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-format-type-mismatch
+    description: A registered format may only be declared for the module types it lists.
+    operation: validate
+    package: fixtures/invalid-format-type
+    expect:
+      result: fail
+      code: MODULE_FORMAT_TYPE_MISMATCH
+
+  - id: validate-format-schema-digests
+    description: Validation records the digest of each schema a package bundles for its own formats, as a lock records them. Built-in schemas are pinned by format id and version, not listed.
+    operation: validate
+    package: fixtures/format-schemas
+    expect:
+      result: pass
+      format_schemas:
+        - module: label-checklist
+          format: com.example.checklist/1
+          role: schema
+          source: package
+          name: formats/checklist.schema.json
+          digest: "sha256:edee66820556243a8ff8fcc0a5672edd2a483b1f011029e49a58947c324a74ae"
+
+  - id: validate-builtin-format-copy
+    description: A package may bundle a byte-identical copy of a built-in format schema.
+    operation: validate
+    package: fixtures/builtin-format-copy
+    expect:
+      result: pass
+
+  - id: reject-builtin-format-override
+    description: A bundled schema for a built-in format ID and version must match the built-in schema.
+    operation: validate
+    package: fixtures/invalid-format-override
+    expect:
+      result: fail
+      code: FORMAT_SCHEMA_MISMATCH
+
+  - id: reject-format-digest-mismatch
+    description: A declared format.digest must match the schema bundled at format.path.
+    operation: validate
+    package: fixtures/invalid-format-digest
+    expect:
+      result: fail
+      code: FORMAT_DIGEST_MISMATCH
+
   - id: validate-target-protocol-0-5
     description: A package that targets the previous family validates under its rules.
     operation: validate
@@ -380,3 +448,26 @@ cases:
     expect:
       result: fail
       code: NOT_IN_TARGET_PROTOCOL
+
+  - id: reject-reserved-format
+    description: Format ids starting with dev.seedspec. are reserved; an unknown one is an error, not an unknown format.
+    operation: validate
+    package: fixtures/invalid-reserved-format
+    expect:
+      result: fail
+      code: UNKNOWN_SEEDSPEC_FORMAT
+
+  - id: validate-owner-vendor
+    description: An owner package with its own modules and a bundled vendor package whose behavior is a must validates; the owner overrides that behavior with an overrides entry in an owner intent module.
+    operation: validate
+    package: fixtures/owner-vendor
+    expect:
+      result: pass
+
+  - id: reject-unknown-override-target
+    description: An intent overrides entry must name a context module of a directly bundled package.
+    operation: validate
+    package: fixtures/invalid-override-target
+    expect:
+      result: fail
+      code: INVALID_CROSS_REFERENCE

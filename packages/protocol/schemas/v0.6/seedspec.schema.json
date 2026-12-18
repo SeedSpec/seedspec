@@ -4,32 +4,71 @@
   "title": "SeedSpec Protocol 0.6 package manifest",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "version"],
+  "required": [
+    "id",
+    "name",
+    "version"
+  ],
   "properties": {
-    "id": { "$ref": "#/$defs/identifier" },
-    "name": { "$ref": "#/$defs/nonEmptyString" },
-    "kind": { "$ref": "#/$defs/identifier" },
-    "version": { "$ref": "#/$defs/semver" },
-    "target_protocol": { "enum": ["0.5", "0.6"] },
-    "description": { "$ref": "#/$defs/nonEmptyString" },
-    "metadata": { "$ref": "#/$defs/metadata" },
-    "configuration": { "$ref": "#/$defs/configurationSubject" },
-    "prerequisites": { "$ref": "#/$defs/prerequisiteSubject" },
-    "preview": { "$ref": "#/$defs/preview" },
-    "success": { "$ref": "#/$defs/successSubject" },
-    "tasks": { "$ref": "#/$defs/taskSubject" },
-    "capabilities": { "$ref": "#/$defs/capabilitySubject" },
+    "id": {
+      "$ref": "#/$defs/identifier"
+    },
+    "name": {
+      "$ref": "#/$defs/nonEmptyString"
+    },
+    "kind": {
+      "$ref": "#/$defs/identifier"
+    },
+    "version": {
+      "$ref": "#/$defs/semver"
+    },
+    "target_protocol": {
+      "enum": [
+        "0.5",
+        "0.6"
+      ]
+    },
+    "description": {
+      "$ref": "#/$defs/nonEmptyString"
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "configuration": {
+      "$ref": "#/$defs/configurationSubject"
+    },
+    "prerequisites": {
+      "$ref": "#/$defs/prerequisiteSubject"
+    },
+    "preview": {
+      "$ref": "#/$defs/preview"
+    },
+    "success": {
+      "$ref": "#/$defs/successSubject"
+    },
+    "tasks": {
+      "$ref": "#/$defs/taskSubject"
+    },
+    "capabilities": {
+      "$ref": "#/$defs/capabilitySubject"
+    },
     "context_modules": {
       "type": "array",
-      "items": { "$ref": "#/$defs/contextModule" }
+      "items": {
+        "$ref": "#/$defs/contextModule"
+      }
     },
     "bundled_packages": {
       "type": "array",
-      "items": { "$ref": "#/$defs/bundledPackage" }
+      "items": {
+        "$ref": "#/$defs/bundledPackage"
+      }
     },
     "extensions": {
       "type": "object",
-      "propertyNames": { "$ref": "#/$defs/namespacedIdentifier" },
+      "propertyNames": {
+        "$ref": "#/$defs/namespacedIdentifier"
+      },
       "additionalProperties": true
     }
   },
@@ -67,30 +106,58 @@
     "derivedFromReference": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "version", "digest"],
+      "required": [
+        "id",
+        "version",
+        "digest"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "version": { "$ref": "#/$defs/semver" },
-        "digest": { "$ref": "#/$defs/digest" },
-        "url": { "type": "string", "format": "uri" }
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
       }
     },
     "metadata": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "license": { "$ref": "#/$defs/nonEmptyString" },
-        "homepage": { "type": "string", "format": "uri" },
-        "repository": { "type": "string", "format": "uri" },
-        "documentation": { "type": "string", "format": "uri" },
+        "license": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "homepage": {
+          "type": "string",
+          "format": "uri"
+        },
+        "repository": {
+          "type": "string",
+          "format": "uri"
+        },
+        "documentation": {
+          "type": "string",
+          "format": "uri"
+        },
         "derived_from": {
           "oneOf": [
-            { "$ref": "#/$defs/derivedFromReference" },
+            {
+              "$ref": "#/$defs/derivedFromReference"
+            },
             {
               "type": "array",
               "minItems": 1,
               "uniqueItems": true,
-              "items": { "$ref": "#/$defs/derivedFromReference" }
+              "items": {
+                "$ref": "#/$defs/derivedFromReference"
+              }
             }
           ]
         }
@@ -98,25 +165,60 @@
     },
     "sectionBase": {
       "type": "object",
-      "required": ["id"],
+      "required": [
+        "id"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "name": { "$ref": "#/$defs/nonEmptyString" }
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
       }
     },
     "configurationItemType": {
-      "enum": ["string", "integer", "number", "boolean", "object", "array"]
+      "enum": [
+        "string",
+        "integer",
+        "number",
+        "boolean",
+        "object",
+        "array"
+      ]
     },
     "configurationVariable": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "type", "description"],
+      "required": [
+        "id",
+        "type",
+        "description"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "name": { "$ref": "#/$defs/nonEmptyString" },
-        "type": { "enum": ["string", "integer", "number", "boolean", "array", "object"] },
-        "description": { "$ref": "#/$defs/nonEmptyString" },
-        "required": { "type": "boolean", "default": false },
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "integer",
+            "number",
+            "boolean",
+            "array",
+            "object"
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
         "default": true,
         "example": true,
         "options": {
@@ -131,48 +233,98 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["type"],
+          "required": [
+            "type"
+          ],
           "properties": {
-            "type": { "$ref": "#/$defs/configurationItemType" },
-            "schema": { "type": "object" }
+            "type": {
+              "$ref": "#/$defs/configurationItemType"
+            },
+            "schema": {
+              "type": "object"
+            }
           }
         }
       },
       "allOf": [
         {
           "if": {
-            "properties": { "type": { "const": "array" } },
-            "required": ["type"]
+            "properties": {
+              "type": {
+                "const": "array"
+              }
+            },
+            "required": [
+              "type"
+            ]
           },
           "then": {
             "anyOf": [
-              { "required": ["items"] },
-              { "required": ["schema"] }
+              {
+                "required": [
+                  "items"
+                ]
+              },
+              {
+                "required": [
+                  "schema"
+                ]
+              }
             ]
           },
-          "else": { "not": { "required": ["items"] } }
+          "else": {
+            "not": {
+              "required": [
+                "items"
+              ]
+            }
+          }
         }
       ]
     },
     "prerequisite": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "description"],
+      "required": [
+        "id",
+        "description"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "name": { "$ref": "#/$defs/nonEmptyString" },
-        "domain": { "$ref": "#/$defs/identifier" },
-        "access": {
-          "enum": ["read", "write", "read-write", "execute", "admin"]
+        "id": {
+          "$ref": "#/$defs/identifier"
         },
-        "required": { "type": "boolean", "default": true },
-        "description": { "$ref": "#/$defs/nonEmptyString" },
-        "when_missing": { "$ref": "#/$defs/nonEmptyString" },
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "domain": {
+          "$ref": "#/$defs/identifier"
+        },
+        "access": {
+          "enum": [
+            "read",
+            "write",
+            "read-write",
+            "execute",
+            "admin"
+          ]
+        },
+        "required": {
+          "type": "boolean",
+          "default": true
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "when_missing": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "capabilities": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/identifier" }
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
         }
       }
     },
@@ -181,10 +333,14 @@
       "additionalProperties": false,
       "minProperties": 1,
       "properties": {
-        "description": { "$ref": "#/$defs/nonEmptyString" },
+        "description": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "configuration": {
           "type": "object",
-          "propertyNames": { "$ref": "#/$defs/identifier" },
+          "propertyNames": {
+            "$ref": "#/$defs/identifier"
+          },
           "additionalProperties": true
         },
         "data": {
@@ -196,78 +352,141 @@
     "successCriterion": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "description"],
+      "required": [
+        "id",
+        "description"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "description": { "$ref": "#/$defs/nonEmptyString" }
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
       }
     },
     "task": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "instruction"],
+      "required": [
+        "id",
+        "instruction"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "instruction": { "$ref": "#/$defs/nonEmptyString" },
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "instruction": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "capabilities": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/identifier" }
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
         },
         "success_criteria": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/identifier" }
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
         }
       }
     },
     "capabilityOutcome": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "description"],
+      "required": [
+        "id",
+        "description"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "description": { "$ref": "#/$defs/nonEmptyString" }
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
       }
     },
     "capability": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "description"],
+      "required": [
+        "id",
+        "name",
+        "description"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "name": { "$ref": "#/$defs/nonEmptyString" },
-        "description": { "$ref": "#/$defs/nonEmptyString" },
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "outcomes": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/$defs/capabilityOutcome" }
+          "items": {
+            "$ref": "#/$defs/capabilityOutcome"
+          }
         },
         "success_criteria": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "$ref": "#/$defs/identifier" }
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
         }
       }
     },
     "configurationSection": {
       "allOf": [
-        { "$ref": "#/$defs/sectionBase" },
+        {
+          "$ref": "#/$defs/sectionBase"
+        },
         {
           "type": "object",
           "properties": {
             "variables": {
               "type": "array",
-              "items": { "$ref": "#/$defs/configurationVariable" }
+              "items": {
+                "$ref": "#/$defs/configurationVariable"
+              }
             },
-            "path": { "$ref": "#/$defs/packagePath" }
+            "path": {
+              "$ref": "#/$defs/packagePath"
+            }
           },
           "oneOf": [
-            { "required": ["variables"], "not": { "required": ["path"] } },
-            { "required": ["path"], "not": { "required": ["variables"] } }
+            {
+              "required": [
+                "variables"
+              ],
+              "not": {
+                "required": [
+                  "path"
+                ]
+              }
+            },
+            {
+              "required": [
+                "path"
+              ],
+              "not": {
+                "required": [
+                  "variables"
+                ]
+              }
+            }
           ]
         }
       ],
@@ -275,19 +494,43 @@
     },
     "prerequisiteSection": {
       "allOf": [
-        { "$ref": "#/$defs/sectionBase" },
+        {
+          "$ref": "#/$defs/sectionBase"
+        },
         {
           "type": "object",
           "properties": {
             "items": {
               "type": "array",
-              "items": { "$ref": "#/$defs/prerequisite" }
+              "items": {
+                "$ref": "#/$defs/prerequisite"
+              }
             },
-            "path": { "$ref": "#/$defs/packagePath" }
+            "path": {
+              "$ref": "#/$defs/packagePath"
+            }
           },
           "oneOf": [
-            { "required": ["items"], "not": { "required": ["path"] } },
-            { "required": ["path"], "not": { "required": ["items"] } }
+            {
+              "required": [
+                "items"
+              ],
+              "not": {
+                "required": [
+                  "path"
+                ]
+              }
+            },
+            {
+              "required": [
+                "path"
+              ],
+              "not": {
+                "required": [
+                  "items"
+                ]
+              }
+            }
           ]
         }
       ],
@@ -295,19 +538,43 @@
     },
     "successSection": {
       "allOf": [
-        { "$ref": "#/$defs/sectionBase" },
+        {
+          "$ref": "#/$defs/sectionBase"
+        },
         {
           "type": "object",
           "properties": {
             "criteria": {
               "type": "array",
-              "items": { "$ref": "#/$defs/successCriterion" }
+              "items": {
+                "$ref": "#/$defs/successCriterion"
+              }
             },
-            "path": { "$ref": "#/$defs/packagePath" }
+            "path": {
+              "$ref": "#/$defs/packagePath"
+            }
           },
           "oneOf": [
-            { "required": ["criteria"], "not": { "required": ["path"] } },
-            { "required": ["path"], "not": { "required": ["criteria"] } }
+            {
+              "required": [
+                "criteria"
+              ],
+              "not": {
+                "required": [
+                  "path"
+                ]
+              }
+            },
+            {
+              "required": [
+                "path"
+              ],
+              "not": {
+                "required": [
+                  "criteria"
+                ]
+              }
+            }
           ]
         }
       ],
@@ -315,19 +582,43 @@
     },
     "taskSection": {
       "allOf": [
-        { "$ref": "#/$defs/sectionBase" },
+        {
+          "$ref": "#/$defs/sectionBase"
+        },
         {
           "type": "object",
           "properties": {
             "items": {
               "type": "array",
-              "items": { "$ref": "#/$defs/task" }
+              "items": {
+                "$ref": "#/$defs/task"
+              }
             },
-            "path": { "$ref": "#/$defs/packagePath" }
+            "path": {
+              "$ref": "#/$defs/packagePath"
+            }
           },
           "oneOf": [
-            { "required": ["items"], "not": { "required": ["path"] } },
-            { "required": ["path"], "not": { "required": ["items"] } }
+            {
+              "required": [
+                "items"
+              ],
+              "not": {
+                "required": [
+                  "path"
+                ]
+              }
+            },
+            {
+              "required": [
+                "path"
+              ],
+              "not": {
+                "required": [
+                  "items"
+                ]
+              }
+            }
           ]
         }
       ],
@@ -335,19 +626,43 @@
     },
     "capabilitySection": {
       "allOf": [
-        { "$ref": "#/$defs/sectionBase" },
+        {
+          "$ref": "#/$defs/sectionBase"
+        },
         {
           "type": "object",
           "properties": {
             "items": {
               "type": "array",
-              "items": { "$ref": "#/$defs/capability" }
+              "items": {
+                "$ref": "#/$defs/capability"
+              }
             },
-            "path": { "$ref": "#/$defs/packagePath" }
+            "path": {
+              "$ref": "#/$defs/packagePath"
+            }
           },
           "oneOf": [
-            { "required": ["items"], "not": { "required": ["path"] } },
-            { "required": ["path"], "not": { "required": ["items"] } }
+            {
+              "required": [
+                "items"
+              ],
+              "not": {
+                "required": [
+                  "path"
+                ]
+              }
+            },
+            {
+              "required": [
+                "path"
+              ],
+              "not": {
+                "required": [
+                  "items"
+                ]
+              }
+            }
           ]
         }
       ],
@@ -357,17 +672,39 @@
       "type": "object",
       "additionalProperties": false,
       "oneOf": [
-        { "required": ["variables"], "not": { "required": ["sections"] } },
-        { "required": ["sections"], "not": { "required": ["variables"] } }
+        {
+          "required": [
+            "variables"
+          ],
+          "not": {
+            "required": [
+              "sections"
+            ]
+          }
+        },
+        {
+          "required": [
+            "sections"
+          ],
+          "not": {
+            "required": [
+              "variables"
+            ]
+          }
+        }
       ],
       "properties": {
         "variables": {
           "type": "array",
-          "items": { "$ref": "#/$defs/configurationVariable" }
+          "items": {
+            "$ref": "#/$defs/configurationVariable"
+          }
         },
         "sections": {
           "type": "array",
-          "items": { "$ref": "#/$defs/configurationSection" }
+          "items": {
+            "$ref": "#/$defs/configurationSection"
+          }
         }
       }
     },
@@ -375,17 +712,39 @@
       "type": "object",
       "additionalProperties": false,
       "oneOf": [
-        { "required": ["items"], "not": { "required": ["sections"] } },
-        { "required": ["sections"], "not": { "required": ["items"] } }
+        {
+          "required": [
+            "items"
+          ],
+          "not": {
+            "required": [
+              "sections"
+            ]
+          }
+        },
+        {
+          "required": [
+            "sections"
+          ],
+          "not": {
+            "required": [
+              "items"
+            ]
+          }
+        }
       ],
       "properties": {
         "items": {
           "type": "array",
-          "items": { "$ref": "#/$defs/prerequisite" }
+          "items": {
+            "$ref": "#/$defs/prerequisite"
+          }
         },
         "sections": {
           "type": "array",
-          "items": { "$ref": "#/$defs/prerequisiteSection" }
+          "items": {
+            "$ref": "#/$defs/prerequisiteSection"
+          }
         }
       }
     },
@@ -393,17 +752,39 @@
       "type": "object",
       "additionalProperties": false,
       "oneOf": [
-        { "required": ["criteria"], "not": { "required": ["sections"] } },
-        { "required": ["sections"], "not": { "required": ["criteria"] } }
+        {
+          "required": [
+            "criteria"
+          ],
+          "not": {
+            "required": [
+              "sections"
+            ]
+          }
+        },
+        {
+          "required": [
+            "sections"
+          ],
+          "not": {
+            "required": [
+              "criteria"
+            ]
+          }
+        }
       ],
       "properties": {
         "criteria": {
           "type": "array",
-          "items": { "$ref": "#/$defs/successCriterion" }
+          "items": {
+            "$ref": "#/$defs/successCriterion"
+          }
         },
         "sections": {
           "type": "array",
-          "items": { "$ref": "#/$defs/successSection" }
+          "items": {
+            "$ref": "#/$defs/successSection"
+          }
         }
       }
     },
@@ -411,17 +792,39 @@
       "type": "object",
       "additionalProperties": false,
       "oneOf": [
-        { "required": ["items"], "not": { "required": ["sections"] } },
-        { "required": ["sections"], "not": { "required": ["items"] } }
+        {
+          "required": [
+            "items"
+          ],
+          "not": {
+            "required": [
+              "sections"
+            ]
+          }
+        },
+        {
+          "required": [
+            "sections"
+          ],
+          "not": {
+            "required": [
+              "items"
+            ]
+          }
+        }
       ],
       "properties": {
         "items": {
           "type": "array",
-          "items": { "$ref": "#/$defs/task" }
+          "items": {
+            "$ref": "#/$defs/task"
+          }
         },
         "sections": {
           "type": "array",
-          "items": { "$ref": "#/$defs/taskSection" }
+          "items": {
+            "$ref": "#/$defs/taskSection"
+          }
         }
       }
     },
@@ -429,30 +832,76 @@
       "type": "object",
       "additionalProperties": false,
       "oneOf": [
-        { "required": ["items"], "not": { "required": ["sections"] } },
-        { "required": ["sections"], "not": { "required": ["items"] } }
+        {
+          "required": [
+            "items"
+          ],
+          "not": {
+            "required": [
+              "sections"
+            ]
+          }
+        },
+        {
+          "required": [
+            "sections"
+          ],
+          "not": {
+            "required": [
+              "items"
+            ]
+          }
+        }
       ],
       "properties": {
         "items": {
           "type": "array",
-          "items": { "$ref": "#/$defs/capability" }
+          "items": {
+            "$ref": "#/$defs/capability"
+          }
         },
         "sections": {
           "type": "array",
-          "items": { "$ref": "#/$defs/capabilitySection" }
+          "items": {
+            "$ref": "#/$defs/capabilitySection"
+          }
         }
       }
     },
     "contextModule": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "type", "description"],
+      "required": [
+        "id",
+        "type",
+        "description"
+      ],
       "oneOf": [
-        { "required": ["path"], "not": { "required": ["inline"] } },
-        { "required": ["inline"], "not": { "required": ["path"] } }
+        {
+          "required": [
+            "path"
+          ],
+          "not": {
+            "required": [
+              "inline"
+            ]
+          }
+        },
+        {
+          "required": [
+            "inline"
+          ],
+          "not": {
+            "required": [
+              "path"
+            ]
+          }
+        }
       ],
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
         "type": {
           "enum": [
             "intent",
@@ -465,21 +914,40 @@
             "design"
           ]
         },
-        "description": { "$ref": "#/$defs/nonEmptyString" },
-        "path": { "$ref": "#/$defs/packagePath" },
-        "inline": { "$ref": "#/$defs/nonEmptyString" },
+        "description": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "path": {
+          "$ref": "#/$defs/packagePath"
+        },
+        "inline": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
         "format": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "properties": {
-            "id": { "$ref": "#/$defs/identifier" },
-            "version": { "$ref": "#/$defs/nonEmptyString" },
-            "path": { "$ref": "#/$defs/packagePath" },
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "version": {
+              "$ref": "#/$defs/nonEmptyString"
+            },
+            "path": {
+              "$ref": "#/$defs/packagePath"
+            },
             "url": {
               "type": "string",
               "format": "uri",
               "pattern": "^https://"
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$",
+              "description": "sha256 of the bundled schema file at format.path. Only for formats that are not built in."
             }
           }
         },
@@ -505,13 +973,17 @@
               "type": "array",
               "minItems": 1,
               "uniqueItems": true,
-              "items": { "$ref": "#/$defs/identifier" }
+              "items": {
+                "$ref": "#/$defs/identifier"
+              }
             },
             "success_criteria": {
               "type": "array",
               "minItems": 1,
               "uniqueItems": true,
-              "items": { "$ref": "#/$defs/identifier" }
+              "items": {
+                "$ref": "#/$defs/identifier"
+              }
             }
           },
           "minProperties": 1
@@ -521,18 +993,53 @@
     "bundledPackage": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "version", "digest"],
+      "required": [
+        "id",
+        "version",
+        "digest"
+      ],
       "oneOf": [
-        { "required": ["path"], "not": { "required": ["inline"] } },
-        { "required": ["inline"], "not": { "required": ["path"] } }
+        {
+          "required": [
+            "path"
+          ],
+          "not": {
+            "required": [
+              "inline"
+            ]
+          }
+        },
+        {
+          "required": [
+            "inline"
+          ],
+          "not": {
+            "required": [
+              "path"
+            ]
+          }
+        }
       ],
       "properties": {
-        "id": { "$ref": "#/$defs/identifier" },
-        "version": { "$ref": "#/$defs/semver" },
-        "digest": { "$ref": "#/$defs/digest" },
-        "path": { "$ref": "#/$defs/packagePath" },
-        "inline": { "$ref": "#/$defs/nonEmptyString" },
-        "optional": { "type": "boolean", "default": false }
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "version": {
+          "$ref": "#/$defs/semver"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "path": {
+          "$ref": "#/$defs/packagePath"
+        },
+        "inline": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "optional": {
+          "type": "boolean",
+          "default": false
+        }
       }
     }
   }

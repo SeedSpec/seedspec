@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-design.schema.json",
+  "title": "SeedSpec design module frontmatter (format dev.seedspec.design, version 0.1)",
+  "description": "Frontmatter of DESIGN.md for a design module. The token files are the source of truth, one per mode: <source><mode>.tokens.json, each a strict profile of the W3C Design Tokens Community Group Format Module 2025.10. Tokens may carry $extensions[\"dev.seedspec.binding\"] saying where each value shows. DESIGN.md carries usage prose and a values table generated from the tokens between <!-- generated:start (do not edit: regenerate from tokens/*.tokens.json) --> and <!-- generated:end -->; a table whose rows differ from the tokens is invalid.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "description",
+    "format",
+    "modes",
+    "source"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "format": {
+      "const": "dev.seedspec.design/0.1"
+    },
+    "modes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "description": "Mode names. DTCG 2025.10 has no mode construct, so each mode is one token file."
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^tokens/(?:[a-z0-9-]+/)*$",
+      "description": "Directory of the token files, relative to the module root."
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -4,6 +4,7 @@ import {
   validateConfigurationValue
 } from "./configuration.js";
 import { SeedSpecError } from "./errors.js";
+import { validateModuleFormats } from "./formats.js";
 import { resolvePackageLocation } from "./files.js";
 import { computePackageDigest, computeSingleFileDigest } from "./integrity.js";
 import {
@@ -230,7 +231,7 @@ async function validateLocalReferences(root, manifest) {
       }
       await assertFile(root, module.format.path, {
         directory: "formats",
-        label: `Format documentation for ${module.id}`
+        label: `Format documentation or schema for ${module.id}`
       });
     }
   }
@@ -270,10 +271,34 @@ function assertIdentity(record, packages) {
   }
 }
 
+// An intent module's overrides must name a module of a directly bundled package.
+function assertOverrideTargets(moduleFormats, bundledPackages) {
+  for (const { id, overrides } of moduleFormats) {
+    for (const { module: target } of overrides ?? []) {
+      const [packageId, moduleId] = target.split("/");
+      const bundled = bundledPackages.find(({ declaration }) => declaration.id === packageId);
+      const exists = bundled?.record.manifest.context_modules?.some((module) => module.id === moduleId);
+      if (!exists) {
+        throw new SeedSpecError(`Context module ${id} overrides unknown bundled module: ${target}`, {
+          code: "INVALID_CROSS_REFERENCE",
+          details: [bundled ? `${packageId} has no context module ${moduleId}` : `no directly bundled package ${packageId}`]
+        });
+      }
+    }
+  }
+}
+
 // A 0.6 runtime validates packages that target the previous family under that
 // family's rules.
 function assertTargetProtocolRules(manifest, label) {
   if (manifest.target_protocol !== "0.5") return;
+  const digests = (manifest.context_modules ?? []).filter(({ format }) => format?.digest);
+  if (digests.length > 0) {
+    throw new SeedSpecError(`Protocol 0.5 has no format.digest: ${label}`, {
+      code: "NOT_IN_TARGET_PROTOCOL",
+      details: digests.map(({ id }) => `context module ${id} declares format.digest; target_protocol "0.6" adds it`)
+    });
+  }
   const design = (manifest.context_modules ?? []).filter(({ type }) => type === "design");
   if (design.length > 0) {
     throw new SeedSpecError(`Protocol 0.5 has no design context-module type: ${label}`, {
@@ -314,6 +339,9 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
   const successAnchors = collectSuccessAnchors(authored.body);
   validateSemanticReferences(expanded.manifest, successAnchors);
   await validateLocalReferences(root, expanded.manifest);
+  const moduleFormats = expanded.manifest.target_protocol === "0.5"
+    ? []
+    : await validateModuleFormats(root, expanded.manifest, label);
 
   const bundledPackages = [];
   for (const declaration of expanded.manifest.bundled_packages ?? []) {
@@ -353,6 +381,8 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
     bundledPackages.push({ declaration, record: child });
   }
 
+  assertOverrideTargets(moduleFormats, bundledPackages);
+
   const digest = mode === "directory"
     ? await computePackageDigest(root)
     : computeSingleFileDigest(authored.rawBytes);
@@ -372,7 +402,8 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
       sections: expanded.sections,
       success_anchors: successAnchors
     },
-    bundledPackages
+    bundledPackages,
+    moduleFormats
   };
   assertIdentity(record, state.packages);
   return record;

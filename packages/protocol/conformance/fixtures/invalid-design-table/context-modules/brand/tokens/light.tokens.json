@@ -1,0 +1,131 @@
+{
+  "color": {
+    "$type": "color",
+    "ink": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.102,
+          0.11,
+          0.118
+        ],
+        "hex": "#1a1c1e"
+      },
+      "$description": "Card text",
+      "$extensions": {
+        "dev.seedspec.binding": [
+          {
+            "part": "card-text",
+            "css": "color"
+          }
+        ]
+      }
+    },
+    "paper": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          1,
+          1
+        ],
+        "hex": "#ffffff"
+      },
+      "$description": "Card background",
+      "$extensions": {
+        "dev.seedspec.binding": [
+          {
+            "part": "card",
+            "css": "background-color"
+          },
+          {
+            "part": "card-number",
+            "css": "color"
+          }
+        ]
+      }
+    },
+    "accent": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.659,
+          0.259,
+          0.18
+        ],
+        "hex": "#a8422e"
+      },
+      "$description": "Card number badge",
+      "$extensions": {
+        "dev.seedspec.binding": [
+          {
+            "part": "card-number",
+            "css": "background-color"
+          }
+        ]
+      }
+    },
+    "rule": {
+      "$value": "{color.accent}",
+      "$description": "Cut guide lines",
+      "$extensions": {
+        "dev.seedspec.binding": [
+          {
+            "part": "cut-guide",
+            "css": "border-top-color"
+          }
+        ]
+      }
+    }
+  },
+  "font": {
+    "body": {
+      "$type": "fontFamily",
+      "$value": [
+        "Public Sans",
+        "sans-serif"
+      ],
+      "$description": "All card text",
+      "$extensions": {
+        "dev.seedspec.binding": [
+          {
+            "part": "card-text",
+            "css": "font-family"
+          }
+        ]
+      }
+    },
+    "size-min": {
+      "$type": "dimension",
+      "$value": {
+        "value": 11,
+        "unit": "px"
+      },
+      "$description": "Smallest text size"
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "card-padding": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      },
+      "$description": "Inner card padding",
+      "$extensions": {
+        "dev.seedspec.binding": [
+          {
+            "part": "card",
+            "css": "padding"
+          },
+          {
+            "distance": {
+              "from": "card.top",
+              "to": "card-text.top"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

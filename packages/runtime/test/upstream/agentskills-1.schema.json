@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agent Skills 1 SKILL.md frontmatter, transcribed for tests",
+  "$comment": "Transcribed from https://github.com/agentskills/agentskills/blob/83021e2be457a9b6679148719c1f6074f0ad975e/docs/specification.mdx (sha256 b9079c0c10b7930e8c6a20ff2bc10cda2a3343c55185120e3f1116a1a529b220) and the skills-ref allowed field set. Test oracle only: dev.seedspec.skill must stay a strict profile of it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "description"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[\\p{Ll}\\p{Nd}]+(?:-[\\p{Ll}\\p{Nd}]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "license": {
+      "type": "string"
+    },
+    "compatibility": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "allowed-tools": {
+      "type": "string"
+    }
+  }
+}
