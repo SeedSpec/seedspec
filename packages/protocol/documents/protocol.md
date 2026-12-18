@@ -499,8 +499,11 @@ format can state the author's intended strength.
 ### Design modules
 
 A design module carries named design values (colors, typography, spacing,
-motion) that a consumer can apply and check exactly. `DESIGN.md` describes the
-values in prose. Token files beside it hold the values.
+radii, strokes, shadows, sizes, and motion) that a consumer can compile into a
+theme and check exactly on the rendered result. Token files under the module
+root are the source of truth. `DESIGN.md` is a readable copy with usage prose.
+Judgment-based look rules, such as placement, anatomy, hierarchy, and density,
+are not design values; they belong in `SPEC.md` or behavior modules.
 
 ```yaml
 context_modules:
