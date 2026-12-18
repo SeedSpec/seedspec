@@ -9,8 +9,9 @@ import { parseSpecSource } from "./manifest.js";
 import { formatSchemaErrors } from "./schema.js";
 
 export const MODULE_FORMAT_REGISTRY = "module-formats.json";
-export const DESIGN_TABLE_BEGIN = "<!-- seedspec:design-values:begin -->";
-export const DESIGN_TABLE_END = "<!-- seedspec:design-values:end -->";
+export const DESIGN_TABLE_BEGIN = "<!-- generated:start (do not edit: regenerate from tokens/*.tokens.json) -->";
+export const DESIGN_TABLE_END = "<!-- generated:end -->";
+const DESIGN_FORMAT = "org.w3c.design-tokens";
 const PROTOCOL_ONLY_SCHEMAS = new Set(protocolSchemaNames);
 const BEHAVIOR_SECTIONS = ["Outcome", "Recovery", "Known failures", "Revisions", "Judge"];
 const JUDGE_BLOCK = /^```judge[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/gmu;
@@ -42,7 +43,7 @@ async function formatCompilation() {
         `Module format registry is invalid: ${formatSchemaErrors(validateRegistry.errors).join("; ")}`
       );
     }
-    const designTokensSchema = registry.formats.find(({ id }) => id === "seedspec.design")?.data_schema;
+    const designTokensSchema = registry.formats.find(({ id }) => id === DESIGN_FORMAT)?.data_schema;
     return { ajv, registry, designTokensSchema };
   })();
   return compilationPromise;
@@ -112,130 +113,295 @@ function checkBehavior(ajv, judgeSchema, frontmatter, body, errors, warnings) {
   }
 }
 
-function hexByte(component) {
-  return Math.round(Math.max(0, Math.min(1, component)) * 255).toString(16).padStart(2, "0");
+const ALIAS = /^\{([^{}]+)\}$/u;
+const FONT_WEIGHTS = {
+  thin: 100, hairline: 100, "extra-light": 200, "ultra-light": 200, light: 300, normal: 400,
+  regular: 400, book: 400, medium: 500, "semi-bold": 600, "demi-bold": 600, bold: 700,
+  "extra-bold": 800, "ultra-bold": 800, black: 900, heavy: 900, "extra-black": 950,
+  "ultra-black": 950
+};
+const PART_EDGE = /^[a-z0-9-]+(?:\[\d+\])?\.(?:top|bottom|left|right|center-x|center-y)$/u;
+const STATE = /^[a-z0-9-]+\/[a-z0-9-]+$/u;
+
+function plain(value) {
+  if (value instanceof Map) {
+    return Object.fromEntries([...value].map(([key, part]) => [String(key), plain(part)]));
+  }
+  return Array.isArray(value) ? value.map(plain) : value;
+}
+
+// Half-to-even rounding and %g formatting keep generated tables byte-stable
+// across implementations of the same rules.
+function roundHalfEven(value) {
+  const floor = Math.floor(value);
+  const difference = value - floor;
+  if (Math.abs(difference - 0.5) < 1e-9) return floor % 2 === 0 ? floor : floor + 1;
+  return Math.round(value);
+}
+
+function general(value) {
+  if (value === 0) return "0";
+  const exponent = Math.floor(Math.log10(Math.abs(value)));
+  if (exponent < -4 || exponent >= 6) {
+    const [mantissa, power] = value.toExponential(5).split("e");
+    const trimmed = mantissa.includes(".") ? mantissa.replace(/\.?0+$/u, "") : mantissa;
+    const sign = power.startsWith("-") ? "-" : "+";
+    return `${trimmed}e${sign}${power.replace(/^[+-]/u, "").padStart(2, "0")}`;
+  }
+  return String(Number(value.toPrecision(6)));
+}
+
+function pythonJson(value) {
+  if (Array.isArray(value)) return `[${value.map(pythonJson).join(", ")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.entries(value).map(([key, part]) => `${JSON.stringify(key)}: ${pythonJson(part)}`).join(", ")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function hexRgb(hex) {
+  const digits = hex.replace(/^#/u, "");
+  const channels = [0, 2, 4].map((index) => Number.parseInt(digits.slice(index, index + 2), 16));
+  return [...channels, digits.length === 8 ? Number.parseInt(digits.slice(6, 8), 16) / 255 : 1];
+}
+
+function rgb(color) {
+  if (typeof color === "string") return hexRgb(color);
+  const space = color.colorSpace ?? "srgb";
+  if (color.hex && space !== "srgb") return [...hexRgb(color.hex).slice(0, 3), color.alpha ?? 1];
+  if (space === "srgb") {
+    return [...color.components.map((part) => roundHalfEven(part * 255)), color.alpha ?? 1];
+  }
+  if (color.hex) return [...hexRgb(color.hex).slice(0, 3), color.alpha ?? 1];
+  throw new Error(`colour space not supported: ${color.colorSpace}`);
+}
+
+function hexString(channels) {
+  const [red, green, blue, alpha = 1] = channels;
+  if (alpha >= 1) {
+    return `#${[red, green, blue].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
+  }
+  return `rgba(${red},${green},${blue},${String(Math.round(alpha * 1000) / 1000)})`;
+}
+
+function fontWeight(value) {
+  return typeof value === "number" ? value : FONT_WEIGHTS[value];
 }
 
 export function designTokenDisplay(type, value) {
-  if (value === undefined) return "?";
-  if (type === "color" && value && typeof value === "object" && !Array.isArray(value)) {
-    const alpha = value.alpha !== undefined && value.alpha !== 1 ? ` @${value.alpha}` : "";
-    if (value.hex) return value.hex.toLowerCase() + alpha;
-    if (value.colorSpace === "srgb" && value.components.every((part) => typeof part === "number")) {
-      return `#${value.components.map(hexByte).join("")}${alpha}`;
+  const dimension = (part) => designTokenDisplay("dimension", part);
+  switch (type) {
+    case "color":
+      return hexString(rgb(value));
+    case "dimension":
+    case "duration":
+      return `${general(value.value)}${value.unit}`;
+    case "fontFamily":
+      return Array.isArray(value) ? value.join(", ") : value;
+    case "fontWeight":
+      return String(fontWeight(value));
+    case "number":
+      return general(value);
+    case "strokeStyle":
+      return typeof value === "string"
+        ? value
+        : `dash ${value.dashArray.map(dimension).join(" ")}, ${value.lineCap} caps`;
+    case "typography": {
+      const family = Array.isArray(value.fontFamily) ? value.fontFamily[0] : value.fontFamily;
+      const lineHeight = typeof value.lineHeight === "number"
+        ? String(value.lineHeight)
+        : dimension(value.lineHeight);
+      return `${family} ${designTokenDisplay("fontWeight", value.fontWeight)} ${dimension(value.fontSize)} / ${lineHeight}`;
     }
-    return `${value.colorSpace}(${value.components.join(" ")})${alpha}`;
+    case "border":
+      return `${dimension(value.width)} ${typeof value.style === "string" ? value.style : "dashed"} ${designTokenDisplay("color", value.color)}`;
+    case "shadow":
+      return (Array.isArray(value) ? value : [value]).map((shadow) => [
+        dimension(shadow.offsetX),
+        dimension(shadow.offsetY),
+        dimension(shadow.blur),
+        dimension(shadow.spread),
+        designTokenDisplay("color", shadow.color)
+      ].join(" ")).join("; ");
+    default:
+      return pythonJson(value);
   }
-  if ((type === "dimension" || type === "duration") && value && typeof value === "object") {
-    return `${value.value}${value.unit}`;
-  }
-  if (Array.isArray(value)) {
-    return type === "cubicBezier" ? `cubic-bezier(${value.join(", ")})` : value.join(", ");
-  }
-  if (value && typeof value === "object") {
-    return Object.entries(value).map(([key, part]) => {
-      if (part && typeof part === "object") {
-        const shown = part.value !== undefined ? `${part.value}${part.unit}` : part.hex ?? JSON.stringify(part);
-        return `${key}: ${shown}`;
-      }
-      return `${key}: ${part}`;
-    }).join("; ");
-  }
-  return String(value);
 }
 
-export function flattenDesignTokens(files) {
+function bindingErrors(token) {
+  const bindings = token.extensions?.["dev.seedspec.binding"];
+  if (bindings === undefined) return [];
+  if (!Array.isArray(bindings)) return [`${token.name}: dev.seedspec.binding must be a list`];
+  const errors = [];
+  for (const binding of bindings) {
+    const kinds = ["part", "plot", "distance"].filter((key) => binding && key in binding);
+    if (kinds.length !== 1) {
+      errors.push(`${token.name}: a binding needs exactly one of part, plot, or distance`);
+      continue;
+    }
+    if (kinds[0] === "part" && typeof binding.css !== "string") {
+      errors.push(`${token.name}: part binding without css`);
+    }
+    if (kinds[0] === "distance") {
+      if (!PART_EDGE.test(binding.distance?.from ?? "") || !PART_EDGE.test(binding.distance?.to ?? "")) {
+        errors.push(`${token.name}: distance binding needs from/to as part.edge`);
+      }
+      if (token.type !== "dimension") errors.push(`${token.name}: distance binding needs a dimension token`);
+    }
+    if (binding.index !== undefined && !(Number.isInteger(binding.index) && binding.index >= 0)) {
+      errors.push(`${token.name}: binding index must be a non-negative integer`);
+    }
+    for (const state of binding.states ?? []) {
+      if (!STATE.test(state)) errors.push(`${token.name}: state must be component/state: ${state}`);
+    }
+  }
+  return errors;
+}
+
+function bindingTargets(token) {
+  return (token.extensions?.["dev.seedspec.binding"] ?? []).map((binding) => {
+    const states = binding.states?.length ? ` (${binding.states.join(", ")})` : "";
+    const index = binding.index !== undefined && binding.index !== null ? binding.index : null;
+    if ("part" in binding) {
+      return `\`${binding.part}\`${index === null ? "" : `[${index}]`} ${binding.css}${states}`;
+    }
+    if ("distance" in binding) {
+      return `distance: \`${binding.distance.from}\` to \`${binding.distance.to}\`${states}`;
+    }
+    return `plot: ${binding.plot}${index === null ? "" : ` ${index}`}`;
+  }).join("<br>");
+}
+
+// Walks one DTCG file in document order. Groups pass $type to their tokens.
+export function flattenDesignTokens(tree) {
   const tokens = new Map();
   const errors = [];
-  const walk = (node, parts, inheritedType, file) => {
-    for (const [key, value] of Object.entries(node)) {
-      if (key.startsWith("$") && key !== "$root") continue;
-      if (/[{}.]/u.test(key)) errors.push(`${file}: token or group name contains { } or .: ${key}`);
-      if (!value || typeof value !== "object") continue;
+  const walk = (node, parts, inheritedType) => {
+    for (const [key, value] of node) {
+      if (key.startsWith("$") || !(value instanceof Map)) continue;
+      if (/[{}.]/u.test(key)) errors.push(`token or group name contains { } or .: ${key}`);
       const tokenPath = [...parts, key];
-      const type = value.$type ?? node.$type ?? inheritedType;
-      if ("$value" in value || "$ref" in value) {
-        const name = tokenPath.join(".");
-        if (tokens.has(name)) errors.push(`duplicate token ${name}`);
-        tokens.set(name, {
-          name,
+      const type = value.get("$type") ?? inheritedType;
+      if (value.has("$value")) {
+        tokens.set(tokenPath.join("."), {
+          name: tokenPath.join("."),
           type: type ?? null,
-          raw: value.$value,
-          description: value.$description ?? ""
+          raw: plain(value.get("$value")),
+          extensions: plain(value.get("$extensions")) ?? {}
         });
       } else {
-        walk(value, tokenPath, type, file);
+        walk(value, tokenPath, type);
       }
     }
   };
-  for (const { file, json } of files) walk(json, [], json.$type, file);
-  const resolve = (token, seen) => {
-    if (typeof token.raw === "string" && /^\{[^{}]+\}$/u.test(token.raw)) {
-      const target = token.raw.slice(1, -1);
-      if (seen.has(target)) {
-        errors.push(`alias cycle at ${token.name}`);
-        return undefined;
-      }
-      const next = tokens.get(target);
-      if (!next) {
-        errors.push(`unresolved alias ${token.raw} in ${token.name}`);
-        return undefined;
-      }
-      seen.add(target);
-      token.type ??= next.type;
-      return resolve(next, seen);
+  walk(tree, [], tree.get("$type"));
+  for (const token of tokens.values()) {
+    const alias = typeof token.raw === "string" ? ALIAS.exec(token.raw) : null;
+    if (token.type === null && alias && tokens.has(alias[1])) token.type = tokens.get(alias[1]).type;
+  }
+  const resolve = (value, seen) => {
+    if (typeof value === "string") {
+      const alias = ALIAS.exec(value);
+      if (!alias) return value;
+      if (seen.includes(alias[1]) || !tokens.has(alias[1])) throw new Error(`unresolvable alias ${value}`);
+      return resolve(tokens.get(alias[1]).raw, [...seen, alias[1]]);
     }
-    return token.raw;
+    if (Array.isArray(value)) return value.map((part) => resolve(part, seen));
+    if (value && typeof value === "object") {
+      return Object.fromEntries(Object.entries(value).map(([key, part]) => [key, resolve(part, seen)]));
+    }
+    return value;
   };
   for (const token of tokens.values()) {
-    token.value = resolve(token, new Set([token.name]));
-    if (!token.type) errors.push(`token without $type: ${token.name}`);
+    if (!token.type) errors.push(`${token.name}: missing $type`);
+    try {
+      token.value = resolve(token.raw, [token.name]);
+    } catch (error) {
+      errors.push(`${token.name}: ${error.message}`);
+      continue;
+    }
+    if (token.type === "color") {
+      const value = token.value;
+      if (!value || typeof value !== "object" || !value.colorSpace || !Array.isArray(value.components)) {
+        errors.push(`${token.name}: colour must be an object with colorSpace and components`);
+      } else if (value.colorSpace === "srgb" && value.hex) {
+        const fromComponents = rgb({ colorSpace: "srgb", components: value.components });
+        const fromHex = hexRgb(value.hex);
+        if ([0, 1, 2].some((index) => Math.abs(fromComponents[index] - fromHex[index]) > 1)) {
+          errors.push(`${token.name}: hex and components disagree`);
+        }
+      }
+    }
+    if ((token.type === "dimension" || token.type === "duration")
+      && (!token.value || typeof token.value !== "object")) {
+      errors.push(`${token.name}: ${token.type} must be {value, unit}`);
+    }
+    errors.push(...bindingErrors(token));
   }
   return { tokens, errors };
 }
 
-export function renderDesignTable(tokens) {
-  const cell = (text) => String(text).replace(/\|/gu, "\\|");
-  return [
-    DESIGN_TABLE_BEGIN,
-    "| Token | Type | Value | Use |",
-    "|---|---|---|---|",
-    ...[...tokens.values()].map((token) => (
-      `| \`${token.name}\` | ${token.type} | ${cell(designTokenDisplay(token.type, token.value))} | ${cell(token.description)} |`
-    )),
-    DESIGN_TABLE_END
+export function renderDesignTable(modes) {
+  const table = (tokens) => [
+    "| Token | Type | Value | Alias of | Applies to |",
+    "|---|---|---|---|---|",
+    ...[...tokens.values()].map((token) => {
+      const alias = typeof token.raw === "string" ? ALIAS.exec(token.raw) : null;
+      const value = designTokenDisplay(token.type, token.value).replace(/\|/gu, "\\|");
+      return `| \`${token.name}\` | ${token.type} | ${value} | ${alias ? `\`${alias[1]}\`` : ""} | ${bindingTargets(token)} |`;
+    })
   ].join("\n");
+  const body = modes.length === 1
+    ? table(modes[0].tokens)
+    : modes.map(({ mode, tokens }) => `**${mode}**\n\n${table(tokens)}`).join("\n\n");
+  return `${DESIGN_TABLE_BEGIN}\n${body}\n${DESIGN_TABLE_END}`;
 }
 
 export async function loadDesignTokens(moduleRoot, frontmatter) {
   const { ajv, designTokensSchema } = await formatCompilation();
-  const files = [];
+  const modes = [];
   const errors = [];
-  for (const relative of frontmatter.tokens ?? []) {
+  for (const mode of frontmatter.modes ?? []) {
+    const relative = `${frontmatter.source}${mode}.tokens.json`;
     const absolute = path.resolve(moduleRoot, relative);
     if (!absolute.startsWith(moduleRoot + path.sep)) {
       errors.push(`token file escapes the module root: ${relative}`);
       continue;
     }
-    let json;
+    let text;
     try {
-      json = JSON.parse(await readFile(absolute, "utf8"));
+      text = await readFile(absolute, "utf8");
     } catch (error) {
       errors.push(`token file ${relative}: ${error.code === "ENOENT" ? "missing" : error.message}`);
       continue;
     }
-    for (const error of schemaErrors(ajv, designTokensSchema, json)) {
-      errors.push(`${relative} ${error}`);
+    let json;
+    try {
+      json = JSON.parse(text);
+    } catch (error) {
+      errors.push(`token file ${relative}: ${error.message}`);
+      continue;
     }
-    files.push({ file: relative, json });
+    for (const error of schemaErrors(ajv, designTokensSchema, json)) errors.push(`${relative} ${error}`);
+    const flat = flattenDesignTokens(parseDocument(text).toJS({ mapAsMap: true }));
+    errors.push(...flat.errors.map((error) => `${relative}: ${error}`));
+    modes.push({ mode, file: relative, tokens: flat.tokens });
   }
-  const flat = flattenDesignTokens(files);
-  return { tokens: flat.tokens, errors: [...errors, ...flat.errors] };
+  return { modes, errors };
+}
+
+function tableRows(region) {
+  return new Map(region.split(/\r?\n/u)
+    .filter((line) => line.startsWith("| `"))
+    .map((line) => {
+      const cells = line.split("|");
+      return [cells[1].trim().replace(/^`|`$/gu, ""), cells[3].trim()];
+    }));
 }
 
 async function checkDesign(moduleRoot, frontmatter, body, errors) {
   if (moduleRoot === null) {
-    errors.push("a seedspec.design module needs a directory package: token files sit beside DESIGN.md");
+    errors.push("a design module needs a directory package: token files sit beside DESIGN.md");
     return;
   }
   const design = await loadDesignTokens(moduleRoot, frontmatter);
@@ -244,17 +410,27 @@ async function checkDesign(moduleRoot, frontmatter, body, errors) {
   const end = body.indexOf(DESIGN_TABLE_END);
   if (begin < 0 || end < begin) {
     errors.push("DESIGN.md has no generated values table (run seedspec design-table --write)");
-  } else if (design.errors.length === 0
-    && body.slice(begin, end + DESIGN_TABLE_END.length).trim() !== renderDesignTable(design.tokens)) {
-    errors.push("the values table does not match the token files (run seedspec design-table --write)");
+    return;
   }
-  for (const [component, properties] of Object.entries(frontmatter.usage ?? {})) {
-    for (const [property, reference] of Object.entries(properties)) {
-      const token = /^\{([^{}]+)\}$/u.exec(reference);
-      if (token && !design.tokens.has(token[1])) {
-        errors.push(`usage.${component}.${property} references unknown token ${reference}`);
+  if (design.errors.length > 0) return;
+  const have = body.slice(begin + DESIGN_TABLE_BEGIN.length, end).trim();
+  const expected = renderDesignTable(design.modes);
+  const want = expected.slice(DESIGN_TABLE_BEGIN.length, -DESIGN_TABLE_END.length).trim();
+  if (have === want) return;
+  errors.push("the values table does not match the token files (run seedspec design-table --write)");
+  const rows = tableRows(have);
+  for (const { tokens } of design.modes) {
+    for (const token of tokens.values()) {
+      const row = rows.get(token.name);
+      if (row === undefined) errors.push(`values table: ${token.name} has no row`);
+      else if (row !== designTokenDisplay(token.type, token.value).replace(/\|/gu, "\\|")) {
+        errors.push(`values table: ${token.name} value differs`);
       }
     }
+  }
+  const known = new Set(design.modes.flatMap(({ tokens }) => [...tokens.keys()]));
+  for (const name of rows.keys()) {
+    if (!known.has(name)) errors.push(`values table: ${name} is not a token`);
   }
 }
 
@@ -302,7 +478,7 @@ export async function validateModuleFormats(root, manifest, label) {
     if (errors.length === 0 && entry.id === "seedspec.behavior") {
       checkBehavior(ajv, entry.body_schema, frontmatter, body, errors, warnings);
     }
-    if (errors.length === 0 && entry.id === "seedspec.design") {
+    if (errors.length === 0 && entry.id === DESIGN_FORMAT) {
       await checkDesign(moduleRoot, frontmatter, body, errors);
     }
     const lenient = entry.invalid_policy === "lenient"
@@ -324,20 +500,21 @@ export async function validateModuleFormats(root, manifest, label) {
   return results;
 }
 
-// Renders the values table for a seedspec.design DESIGN.md from its token
+// Renders the values table for a design DESIGN.md from its token
 // files and, with write, replaces the table between the markers in place.
 export async function updateDesignTable(designPath, { write = false } = {}) {
   const absolute = path.resolve(designPath);
   const source = await readFile(absolute, "utf8");
   const { frontmatter } = parseSpecSource(source, designPath);
   const design = await loadDesignTokens(path.dirname(absolute), frontmatter);
+  if (design.modes.length === 0) design.errors.push("frontmatter lists no modes");
   if (design.errors.length > 0) {
     throw new SeedSpecError(`Design tokens are invalid: ${designPath}`, {
       code: "MODULE_FORMAT_INVALID",
       details: design.errors
     });
   }
-  const table = renderDesignTable(design.tokens);
+  const table = renderDesignTable(design.modes);
   const begin = source.indexOf(DESIGN_TABLE_BEGIN);
   const end = source.indexOf(DESIGN_TABLE_END);
   if (!write) return { table, changed: false };

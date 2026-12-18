@@ -13,7 +13,7 @@ context_modules:
   - { id: acceptance, type: evaluation, description: Page-count check., path: context-modules/acceptance/EVAL.md, format: { id: seedspec.evaluation, version: "0.2" }, applies_to: { stages: [verification] } }
   - { id: printer-notes, type: reference, description: Printer model and paper sizes., path: context-modules/printer-notes/NOTES.md, format: { id: seedspec.reference, version: "0.2" } }
   - { id: pdf-profile, type: implementation-profile, description: Node and pdf-lib., path: context-modules/pdf-profile/PROFILE.md, format: { id: seedspec.implementation-profile, version: "0.2" } }
-  - { id: brand, type: design, description: Card colours and type., path: context-modules/brand/DESIGN.md, format: { id: seedspec.design, version: "0.1" } }
+  - { id: brand, type: design, description: Card colours and type., path: context-modules/brand/DESIGN.md, format: { id: org.w3c.design-tokens, version: "2025.10" } }
 ---
 # Duplex study cards
 

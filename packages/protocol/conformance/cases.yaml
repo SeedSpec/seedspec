@@ -382,7 +382,7 @@ cases:
       code: MODULE_FORMAT_INVALID
 
   - id: reject-stale-design-table
-    description: A seedspec.design values table must match its token files.
+    description: A design module values table must be byte-equal to the table generated from its token files.
     operation: validate
     package: fixtures/invalid-design-table
     expect:

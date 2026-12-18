@@ -1,34 +1,26 @@
 ---
-format: seedspec.design/0.1
 name: brand
 description: The owner's card colours, type and spacing.
-standard: { id: org.designtokens.format, version: "2025.10" }
-tokens: [tokens/brand.tokens.json]
-usage:
-  card-number:
-    backgroundColor: "{color.accent}"
-    textColor: "{color.paper}"
+format: dtcg-2025.10
+modes: [light]
+source: tokens/
 ---
-# Brand
+# Brand design values
 
-## Overview
+Quiet study cards: dark ink on white, one clay accent for card numbers. The token
+files in `tokens/` are the source of truth; this page is a readable copy. Each row
+says where the value shows, by the card part names in SPEC.md.
 
-Quiet study cards: dark ink on white, one clay accent for card numbers.
-
-## Colors
-
-<!-- seedspec:design-values:begin -->
-| Token | Type | Value | Use |
-|---|---|---|---|
-| `color.ink` | color | #1a1c1e | Card text |
-| `color.paper` | color | #ffffff | Card background |
-| `color.accent` | color | #b8422e | Card number badge |
-| `color.rule` | color | #b8422e | Cut guide lines |
-| `font.body` | fontFamily | Public Sans, sans-serif | All card text |
-| `font.size-min` | dimension | 11px | Smallest text size (pt rendered at 1px = 1pt) |
-| `space.card-padding` | dimension | 6px | Inner card padding |
-<!-- seedspec:design-values:end -->
-
-## Typography
+<!-- generated:start (do not edit: regenerate from tokens/*.tokens.json) -->
+| Token | Type | Value | Alias of | Applies to |
+|---|---|---|---|---|
+| `color.ink` | color | #1a1c1e |  | `card-text` color |
+| `color.paper` | color | #ffffff |  | `card` background-color<br>`card-number` color |
+| `color.accent` | color | #b8422e |  | `card-number` background-color |
+| `color.rule` | color | #b8422e | `color.accent` | `cut-guide` border-top-color |
+| `font.body` | fontFamily | Public Sans, sans-serif |  | `card-text` font-family |
+| `font.size-min` | dimension | 11px |  |  |
+| `space.card-padding` | dimension | 6px |  | `card` padding<br>distance: `card.top` to `card-text.top` |
+<!-- generated:end -->
 
 Public Sans everywhere; never below the minimum size above.

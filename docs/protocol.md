@@ -502,7 +502,7 @@ readable Markdown handled by its type.
 | `seedspec.policy` | `0.3` | `policy` | any Markdown |
 | `seedspec.reference` | `0.2` | `reference` | any Markdown |
 | `seedspec.implementation-profile` | `0.2` | `implementation-profile` | `PROFILE.md` |
-| `seedspec.design` | `0.1` | `design` | `DESIGN.md` |
+| `org.w3c.design-tokens` | `2025.10` | `design` | `DESIGN.md` |
 | `com.google.design-md` | `alpha` | `design` | `DESIGN.md` |
 
 When a module declares a registered format, validation applies these rules:
@@ -516,20 +516,30 @@ When a module declares a registered format, validation applies these rules:
   may have `## Known failures`, `## Revisions`, and `## Judge`. It has at most
   one fenced `judge` block, which must match `behavior-judge.schema.json`, name
   the behavior, and keep expected values out of feedback.
-- `seedspec.design` lists token files under `tokens/` in the module root. Each
-  file is a Design Tokens Community Group 2025.10 token file. Aliases must
-  resolve, and `usage` may only name existing tokens. `DESIGN.md` carries a
-  values table, generated from the tokens, between
-  `<!-- seedspec:design-values:begin -->` and
-  `<!-- seedspec:design-values:end -->`. A table that does not match the token
-  files is invalid.
+- `org.w3c.design-tokens` frontmatter has `name`, `description`,
+  `format: dtcg-2025.10`, `modes`, and `source` (a directory under `tokens/`).
+  Each mode is one Design Tokens Community Group Format Module 2025.10 file,
+  `<source><mode>.tokens.json`, because the format has no mode construct.
+  Every token has a type, aliases resolve, and sRGB `hex` agrees with
+  `components`. A token can say where its value shows in
+  `$extensions["dev.seedspec.binding"]`: a list of `{part, css}` for a named
+  part and CSS property, `{plot}` for a role in a library-drawn mark, or
+  `{distance: {from, to}}` between part edges, each with optional `index` and
+  `component/state` `states`. Part and role names come from the package.
+  `DESIGN.md` carries a values table generated from the token files between
+  `<!-- generated:start (do not edit: regenerate from tokens/*.tokens.json) -->`
+  and `<!-- generated:end -->`, with the columns Token, Type, Value, Alias of,
+  and Applies to. A table that is not byte-equal to the regenerated table is
+  invalid.
 - `com.google.design-md` is checked only for its entrypoint. Its own linter
   validates the content.
 
 Content that fails these rules is invalid, except that an Agent Skill with a
 nonempty `description` is accepted with warnings, as the Agent Skills client
 guidance allows. A consumer that reads an invalid module shows it as readable
-Markdown and enforces nothing from it.
+Markdown and enforces nothing from it. A consumer that checks design values
+reports a binding role it does not know as not checkable; it never maps it to a
+similar role.
 
 `seedspec.behavior/0.3` adds two optional fields. `strength` is `must`,
 `should`, or `may` (default `must`). It states how strongly the author intends

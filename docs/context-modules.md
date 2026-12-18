@@ -78,10 +78,14 @@ page again and look at it.
 - A behavior can carry one `judge` block under `## Judge`: the evidence to
   collect and one-fact questions for a decision model. Feedback names what is
   wrong, never the expected value.
-- A design module lists DTCG 2025.10 token files under `tokens:`. Run
+- A design module (`org.w3c.design-tokens` 2025.10) keeps one DTCG token file
+  per mode under `tokens/`. Each token can say where it shows in
+  `$extensions["dev.seedspec.binding"]`, by the part names the spec uses. Run
   `seedspec design-table <DESIGN.md> --write` after editing tokens; validation
-  fails when the table in `DESIGN.md` is stale. `usage` maps component
-  properties to tokens.
+  fails when the table in `DESIGN.md` is stale.
+- Typed tokens cover exact values: colors, sizes, radii, strokes, type. Layout,
+  anatomy, and number or date formats are behavior facts. A harness checks
+  both.
 
 An unregistered format is listed as such and read as Markdown.
 `packages/protocol/conformance/fixtures/module-formats` has one valid module

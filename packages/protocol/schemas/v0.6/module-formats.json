@@ -105,9 +105,9 @@
       "invalid_policy": "read-only"
     },
     {
-      "id": "seedspec.design",
+      "id": "org.w3c.design-tokens",
       "versions": [
-        "0.1"
+        "2025.10"
       ],
       "types": [
         "design"
@@ -115,9 +115,9 @@
       "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-design.schema.json",
       "data_schema": "https://seedspec.dev/releases/0.6.0/schemas/design-tokens-dtcg-2025.10.schema.json",
       "entrypoint": "DESIGN.md",
-      "frontmatter_format": "seedspec.design/{version}",
+      "frontmatter_format": "dtcg-{version}",
       "standard": {
-        "name": "Design Tokens Format Module 2025.10 (W3C Design Tokens Community Group)",
+        "name": "Design Tokens Format Module 2025.10",
         "url": "https://www.designtokens.org/tr/2025.10/format/"
       },
       "invalid_policy": "read-only"

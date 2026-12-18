@@ -44,7 +44,7 @@ test("the format registry lists a format for every module type", async () => {
   const registry = await loadModuleFormatRegistry();
   const covered = new Set(registry.formats.flatMap(({ types }) => types));
   assert.deepEqual(TYPES.filter((type) => !covered.has(type)), []);
-  const design = registry.formats.find(({ id }) => id === "seedspec.design");
+  const design = registry.formats.find(({ id }) => id === "org.w3c.design-tokens");
   assert.deepEqual(design.types, ["design"]);
 });
 
@@ -65,7 +65,7 @@ test("every module in the fixture validates against its declared format", async 
     ]
   );
   assert.equal(moduleStatus(record, "short-edge-study-card-backs").format, "seedspec.behavior/0.2");
-  assert.match(formatModuleFormats(record.moduleFormats).join("\n"), /Module brand: seedspec\.design\/0\.1 \(valid\)/u);
+  assert.match(formatModuleFormats(record.moduleFormats).join("\n"), /Module brand: org\.w3c\.design-tokens\/2025\.10 \(valid\)/u);
 });
 
 test("unregistered formats and modules without a format stay readable", async () => {
@@ -149,42 +149,52 @@ test("design tokens follow DTCG 2025.10 and drive the values table", async () =>
   const root = await copyFixture();
   const designPath = path.join(root, "context-modules/brand/DESIGN.md");
   const { table } = await updateDesignTable(designPath);
-  assert.match(table, /\| `color\.rule` \| color \| #b8422e \| Cut guide lines \|/u);
-  assert.match(table, /\| `font\.size-min` \| dimension \| 11px \|/u);
+  assert.match(table, /^<!-- generated:start \(do not edit: regenerate from tokens\/\*\.tokens\.json\) -->\n/u);
+  assert.match(table, /\| `color\.rule` \| color \| #b8422e \| `color\.accent` \| `cut-guide` border-top-color \|/u);
+  assert.match(table, /\| `space\.card-padding` \| dimension \| 6px \| {2}\| `card` padding<br>distance: `card\.top` to `card-text\.top` \|/u);
 
-  await edit(root, "context-modules/brand/tokens/brand.tokens.json", (source) => (
-    source.replace("\"hex\": \"#b8422e\"", "\"hex\": \"#a8422e\"")
-  ));
+  await edit(root, "context-modules/brand/tokens/light.tokens.json", (source) => source
+    .replace("\"hex\": \"#b8422e\"", "\"hex\": \"#a8422e\"")
+    .replace("0.722", "0.659"));
   await assert.rejects(validatePackage(root), (error) => (
-    error.details.some((detail) => detail.includes("does not match the token files"))
+    error.details.includes("values table: color.accent value differs")
+    && error.details.includes("values table: color.rule value differs")
   ));
   assert.equal((await updateDesignTable(designPath, { write: true })).changed, true);
   assert.equal(moduleStatus(await validatePackage(root), "brand").status, "valid");
 });
 
-test("design tokens reject broken aliases, unknown usage tokens, and escaping paths", async () => {
+test("design tokens reject broken aliases, bad bindings, and mismatched colours", async () => {
   const alias = await copyFixture();
-  await edit(alias, "context-modules/brand/tokens/brand.tokens.json", (source) => (
+  await edit(alias, "context-modules/brand/tokens/light.tokens.json", (source) => (
     source.replace("\"{color.accent}\"", "\"{color.missing}\"")
   ));
   await assert.rejects(validatePackage(alias), (error) => (
-    error.details.some((detail) => detail.includes("unresolved alias {color.missing}"))
+    error.details.some((detail) => detail.includes("unresolvable alias {color.missing}"))
   ));
 
-  const usage = await copyFixture();
-  await edit(usage, "context-modules/brand/DESIGN.md", (source) => (
-    source.replace("textColor: \"{color.paper}\"", "textColor: \"{color.white}\"")
+  const binding = await copyFixture();
+  await edit(binding, "context-modules/brand/tokens/light.tokens.json", (source) => (
+    source.replace("\"css\": \"border-top-color\"", "\"style\": \"border-top-color\"")
   ));
-  await assert.rejects(validatePackage(usage), (error) => (
-    error.details.some((detail) => detail.includes("unknown token {color.white}"))
+  await assert.rejects(validatePackage(binding), (error) => (
+    error.details.some((detail) => detail.includes("color.rule: part binding without css"))
   ));
 
-  const escaping = await copyFixture();
-  await edit(escaping, "context-modules/brand/DESIGN.md", (source) => (
-    source.replace("tokens: [tokens/brand.tokens.json]", "tokens: [tokens/../../../outside.tokens.json]")
+  const colour = await copyFixture();
+  await edit(colour, "context-modules/brand/tokens/light.tokens.json", (source) => (
+    source.replace("\"hex\": \"#b8422e\"", "\"hex\": \"#00422e\"")
   ));
-  await assert.rejects(validatePackage(escaping), (error) => (
-    error.details.some((detail) => detail.includes("escapes the module root"))
+  await assert.rejects(validatePackage(colour), (error) => (
+    error.details.some((detail) => detail.includes("color.accent: hex and components disagree"))
+  ));
+
+  const missing = await copyFixture();
+  await edit(missing, "context-modules/brand/DESIGN.md", (source) => (
+    source.replace("modes: [light]", "modes: [light, dark]")
+  ));
+  await assert.rejects(validatePackage(missing), (error) => (
+    error.details.some((detail) => detail.includes("tokens/dark.tokens.json: missing"))
   ));
 });
 

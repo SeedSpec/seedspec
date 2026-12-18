@@ -17,7 +17,7 @@ test("validate lists each declared module format and its status", async () => {
   const { stdout } = await execute(process.execPath, [cli, "validate", fixture]);
   assert.match(stdout, /Module card-text-fits: seedspec\.behavior\/0\.3 \(valid\)/u);
   assert.match(stdout, /Module print-cards: io\.agentskills\.skill\/1 \(valid\)/u);
-  assert.match(stdout, /Module brand: seedspec\.design\/0\.1 \(valid\)/u);
+  assert.match(stdout, /Module brand: org\.w3c\.design-tokens\/2025\.10 \(valid\)/u);
 });
 
 test("validate reports invalid module content with its format errors", async () => {
@@ -36,11 +36,11 @@ test("design-table prints the values table and --write refreshes a stale one", a
   await cp(fixture, root, { recursive: true });
   const design = path.join(root, "context-modules/brand/DESIGN.md");
   const printed = await execute(process.execPath, [cli, "design-table", design]);
-  assert.match(printed.stdout, /^<!-- seedspec:design-values:begin -->/u);
-  assert.match(printed.stdout, /\| `color\.accent` \| color \| #b8422e \| Card number badge \|/u);
+  assert.match(printed.stdout, /^<!-- generated:start /u);
+  assert.match(printed.stdout, /\| `color\.accent` \| color \| #b8422e \| {2}\| `card-number` background-color \|/u);
 
-  const tokens = path.join(root, "context-modules/brand/tokens/brand.tokens.json");
-  await writeFile(tokens, (await readFile(tokens, "utf8")).replace("#b8422e", "#a8422e"));
+  const tokens = path.join(root, "context-modules/brand/tokens/light.tokens.json");
+  await writeFile(tokens, (await readFile(tokens, "utf8")).replace("#b8422e", "#a8422e").replace("0.722", "0.659"));
   await assert.rejects(execute(process.execPath, [cli, "validate", root]), /MODULE_FORMAT_INVALID/u);
   const written = await execute(process.execPath, [cli, "design-table", design, "--write"]);
   assert.match(written.stdout, /^Updated: /u);
