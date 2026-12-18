@@ -13,7 +13,7 @@ const manifest = `---
 id: inspect-reference-example
 name: Inspect reference example
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 `;
 
 function inspect(input, ...args) {

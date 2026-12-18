@@ -2,7 +2,7 @@
 id: invalid-config-schema
 name: Invalid config schema
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 configuration:
   variables:
     - id: bad-pattern

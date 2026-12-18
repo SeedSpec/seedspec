@@ -2,7 +2,7 @@
 id: invalid-prerequisite-capability
 name: Invalid prerequisite capability
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 prerequisites:
   items:
     - id: git-repo

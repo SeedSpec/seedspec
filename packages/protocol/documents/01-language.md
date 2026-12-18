@@ -1,4 +1,4 @@
-# SeedSpec language 0.5
+# SeedSpec language 0.6
 
 SeedSpec packages combine authored specification prose with optional structured
 declarations. The prose preserves intent for any capable reader. The structure

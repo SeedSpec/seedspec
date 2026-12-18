@@ -2,7 +2,7 @@
 id: single-file-external-ref
 name: Single-file external ref
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 context_modules:
   - id: external-guide
     type: reference

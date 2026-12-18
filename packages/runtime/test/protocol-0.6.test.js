@@ -23,7 +23,7 @@ import {
 } from "../src/index.js";
 
 async function workspace() {
-  return mkdtemp(path.join(os.tmpdir(), "seedspec-0.5-"));
+  return mkdtemp(path.join(os.tmpdir(), "seedspec-0.6-"));
 }
 
 async function put(root, relativePath, content) {
@@ -87,7 +87,7 @@ test("SPEC.md overrides the base manifest and arrays replace", async () => {
 name: Base name
 kind: workflow
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 configuration:
   variables:
     - id: base-value

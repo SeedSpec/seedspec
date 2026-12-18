@@ -3,7 +3,7 @@ id: daily-pipeline-briefing
 name: Daily pipeline briefing
 kind: workflow
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 description: A configured HubSpot metric is reported for the previous local calendar day and delivered once to an authorized Slack channel.
 configuration:
   variables:

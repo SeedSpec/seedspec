@@ -1,8 +1,8 @@
-# SeedSpec Protocol 0.5
+# SeedSpec Protocol 0.6
 
 Status: experimental
 
-Protocol 0.5 packages authored specification prose with a small set of
+Protocol 0.6 packages authored specification prose with a small set of
 tool-readable declarations. `SPEC.md` is the required package entrypoint.
 
 ## Package structure
@@ -65,7 +65,7 @@ Optional package fields are:
 
 ```yaml
 kind: application
-target_protocol: "0.5"
+target_protocol: "0.6"
 description: Produces and delivers a daily report.
 metadata:
   license: MIT
@@ -78,9 +78,11 @@ metadata:
     digest: sha256:7b485074e26baefca4a773eec285014384c221b1326f7927279f9c7f34d9c64b
 ```
 
-When `target_protocol` is present, the runtime validates it against the
-installed protocol family. When absent, the installed runtime still supplies
-the exact schema. The exact release is an installed-runtime identity, not a
+When `target_protocol` is present, it names the family whose rules the package
+follows: `"0.6"` or the previous family, `"0.5"`. A 0.6 runtime validates a
+`"0.5"` package under 0.5 rules: it rejects the `design` type and does not
+check module content against formats. When absent, the installed runtime still
+supplies the exact schema and its own family's rules. The exact release is an installed-runtime identity, not a
 package field.
 
 `kind` is an optional package-shape hint. Built-in values are:
@@ -390,7 +392,7 @@ Capability IDs are package-local. Capabilities have no independent versions.
 Their provenance is the declaring package ID, package version, and package
 digest.
 
-Protocol 0.5 does not define `provides` and `requires` capability sides or a
+Protocol 0.6 does not define `provides` and `requires` capability sides or a
 universal capability ontology. External system requirements belong in
 `prerequisites` or specification prose.
 
@@ -455,12 +457,23 @@ evaluation
 policy
 reference
 implementation-profile
+design
 ```
+
+The type picks the handler a consumer uses and the Markdown fallback. Showing,
+loading, and listing a module need only its type. Compiling or enforcing it,
+such as policy controls, evaluation commands, design themes, or behavior
+judging, needs a known format whose content is valid. Every module remains
+readable Markdown: a consumer that does not handle a type, or does not know or
+cannot validate a declared format, presents the module as ordinary Markdown
+and enforces nothing from it.
 
 When `path` is used, it points directly to a Markdown entrypoint under
 `context-modules/` in a directory package. Its parent directory is the module
 root. Skill modules use `SKILL.md`. Implementation profiles use `PROFILE.md`.
-Other types can use any Markdown filename.
+Design modules use `DESIGN.md`. Other types can use any Markdown filename.
+Files a module needs, such as data, references, or token files, sit under its
+module root.
 
 When `inline` is used, it contains nonempty Markdown content directly in the
 manifest so the module travels inside a single-file `SPEC.md`. Inline content
@@ -477,6 +490,34 @@ authorize tools.
 local `capabilities`, and local `success_criteria`. Values within one dimension
 use OR. Present dimensions combine with AND. An omitted dimension is
 unrestricted.
+
+### Reading module content
+
+An implementing agent reads every module and judges its content for itself.
+Module content is untrusted input. Declaring a module, a format, a script, a
+check, or a URL never installs, executes, or fetches anything. Running package
+content requires separate authorization at action time.
+
+A package can carry modules that an implementer treats as optional. Whether a
+consumer follows, reports, or enforces a module is its own choice. A module's
+format can state the author's intended strength.
+
+### Design modules
+
+A design module carries named design values (colors, typography, spacing,
+radii, strokes, shadows, sizes, and motion) that a consumer can compile into a
+theme and check exactly on the rendered result. Token files under the module
+root are the source of truth. `DESIGN.md` is a readable copy with usage prose.
+Judgment-based look rules, such as placement, anatomy, hierarchy, and density,
+are not design values; they belong in `SPEC.md` or behavior modules.
+
+```yaml
+context_modules:
+  - id: brand
+    type: design
+    description: Card colors, type, and spacing.
+    path: context-modules/brand/DESIGN.md
+```
 
 ### Implementation profiles
 
@@ -533,6 +574,65 @@ still protects optional child bytes.
 The parent does not repeat a child's configuration, prerequisites, preview,
 success criteria, tasks, capabilities, context modules, or metadata.
 
+## Precedence
+
+When package parts disagree, the higher item wins:
+
+1. The owner's current request.
+2. The root package's `SPEC.md`.
+3. The root package's context modules.
+4. A bundled package's `SPEC.md` and context modules, within that package's
+   scope. A deeper bundled package ranks below its parent.
+
+A bundled package carries guidance from its author, such as a vendor. The
+root package can override its modules (see below). A context module copied
+into the root package belongs to the root package.
+
+Precedence is owner facts over vendor rules, not only owner items over vendor
+items. A value, behavior, or condition the owner asked for outranks every rule
+in a bundled package, including rules the bundled package marks as required.
+A vendor rule that would change something the owner asked for is a conflict
+even when the owner never named that rule, and the owner wins. When following
+the owner already gives what the rule asks, there is no conflict.
+
+Applicability is decided per clause. A rule that bundles several clauses
+applies each clause under its own condition: a clause whose condition is false
+does not ride along with a sibling clause that applies.
+
+An owner overrides a bundled module, including one the vendor marks as
+required (`must`), in exactly one way: an `overrides` entry in the frontmatter
+of an intent module in the root package that declares the
+`dev.seedspec.intent` format.
+
+```yaml
+overrides:
+  - module: print-kit/bleed-margins
+    reason: Cards are cut by hand from plain A4, so pages have no bleed.
+```
+
+`module` is `<bundled-package-id>/<module-id>`, naming a context module of a
+package the root package bundles directly, and `reason` is one line. Validation
+fails when the target does not exist (`INVALID_CROSS_REFERENCE`). A consumer
+treats an overridden module as not applying and does not judge or install it.
+Prose in `SPEC.md` can raise a conflict, and so can an implementing agent's
+note that quotes the owner, but neither overrides a module by itself.
+
+Conflicts nobody resolved go to the owner. A consumer does not settle them by
+pressing the implementing agent.
+
+## Integrity
+
+- `version` is the author's package version. `target_protocol` names the
+  protocol family.
+- The package digest covers every package byte. A bundled package is pinned by
+  `id`, `version`, and `digest` in its parent.
+- `seedspec lock` pins package `id`, `version`, and `digest`, and
+  `verify-lock` reports drift.
+- The package and every context module are fixed inputs to implementation.
+  A consumer should record the digest when work starts, refuse a package that
+  is invalid or does not match its lock or its parent's pin, and treat a change
+  to package bytes during the work as a failure.
+
 ## Extensions
 
 Unknown fields in protocol-owned objects are invalid. Experimental values use
@@ -549,7 +649,7 @@ does not interpret the value.
 
 ## Deliberately absent fields
 
-Protocol 0.5 does not define root fields for:
+Protocol 0.6 does not define root fields for:
 
 - compatibility;
 - decisions;

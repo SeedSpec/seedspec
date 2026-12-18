@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.5.0/schemas/conformance-report.schema.json",
-  "title": "SeedSpec Protocol 0.5 conformance report",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/conformance-report.schema.json",
+  "title": "SeedSpec Protocol 0.6 conformance report",
   "type": "object",
   "required": ["report_version", "status", "protocol_release", "protocol_family", "suite", "runtime", "environment", "totals", "results"],
   "properties": {
     "report_version": { "const": "1" },
     "status": { "enum": ["conformant", "nonconformant", "incomplete"] },
     "protocol_release": { "type": "object" },
-    "protocol_family": { "const": "0.5" },
+    "protocol_family": { "const": "0.6" },
     "suite": { "type": "object" },
     "runtime": { "type": "object" },
     "environment": { "type": "object" },

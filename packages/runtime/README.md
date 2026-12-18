@@ -1,6 +1,6 @@
 # `@seedspec/runtime`
 
-Reference runtime for SeedSpec Protocol 0.5 package validation, inspection,
+Reference runtime for SeedSpec Protocol 0.6 package validation, inspection,
 flattening, content digests, and check reports.
 
 ```bash

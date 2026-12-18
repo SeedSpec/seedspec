@@ -101,7 +101,7 @@ context_modules:
   const coverage = await checkPackage(root);
   const passed = await checkPackage(root, {
     evidence: {
-      evidence_version: "0.5",
+      evidence_version: "0.6",
       package_id: "report",
       package_digest: coverage.package.digest,
       runner: { id: "hidden-eval", kind: "tool" },
@@ -324,7 +324,7 @@ Generate the release summary.
 `);
   const report = await checkPackage(filePath);
   assert.equal(report.status, "pass");
-  assert.equal(report.check_version, "0.5");
+  assert.equal(report.check_version, "0.6");
   assert.equal(report.coverage.criteria[0].enforceable, true);
   assert.equal(report.coverage.evaluation_modules[0].inline, true);
   assert.equal(report.coverage.evaluation_modules[0].path, null);

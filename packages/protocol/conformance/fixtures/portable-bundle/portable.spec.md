@@ -2,7 +2,7 @@
 id: portable-bundle
 name: Portable bundle
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 metadata:
   license: MIT
   derived_from:
