@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -6,23 +7,37 @@ import { parseDocument } from "yaml";
 import { protocolSchemaNames, schemaDirectory } from "@seedspec/protocol";
 import { SeedSpecError } from "./errors.js";
 import { parseSpecSource } from "./manifest.js";
-import { formatSchemaErrors } from "./schema.js";
+import { compileConfigurationSchema, formatSchemaErrors } from "./schema.js";
 
-export const MODULE_FORMAT_REGISTRY = "module-formats.json";
+export const BUILT_IN_FORMATS_FILE = "module-formats.json";
 export const DESIGN_TABLE_BEGIN = "<!-- generated:start (do not edit: regenerate from tokens/*.tokens.json) -->";
 export const DESIGN_TABLE_END = "<!-- generated:end -->";
-const DESIGN_FORMAT = "org.w3c.design-tokens";
+const DESIGN_FORMAT = "dev.seedspec.design";
+const BEHAVIOR_FORMAT = "dev.seedspec.behavior";
 const PROTOCOL_ONLY_SCHEMAS = new Set(protocolSchemaNames);
+const MODULE_FORMAT_LABELS = {
+  valid: "built-in, valid",
+  lenient: "built-in, lenient",
+  "self-declared": "self-declared (unverified)",
+  unknown: "unknown; read as Markdown"
+};
 const BEHAVIOR_SECTIONS = ["Outcome", "Recovery", "Known failures", "Revisions", "Judge"];
 const JUDGE_BLOCK = /^```judge[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/gmu;
 
 let compilationPromise = null;
 
-// Module format schemas are first-party, so they compile once with the registry.
+function sha256(bytes) {
+  return `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+}
+
+const SCHEMA_ROLES = ["schema", "body_schema", "data_schema"];
+
+// Built-in format schemas ship with the protocol package. They compile once,
+// and each must still match the digest the built-in formats file records.
 async function formatCompilation() {
   compilationPromise ??= (async () => {
-    const registry = JSON.parse(
-      await readFile(path.join(schemaDirectory, MODULE_FORMAT_REGISTRY), "utf8")
+    const builtIn = JSON.parse(
+      await readFile(path.join(schemaDirectory, BUILT_IN_FORMATS_FILE), "utf8")
     );
     const ajv = new Ajv2020({
       allErrors: true,
@@ -34,23 +49,34 @@ async function formatCompilation() {
     const names = (await readdir(schemaDirectory)).filter((name) => (
       name.endsWith(".schema.json") && !PROTOCOL_ONLY_SCHEMAS.has(name)
     ));
+    const digests = new Map();
     for (const name of names) {
-      ajv.addSchema(JSON.parse(await readFile(path.join(schemaDirectory, name), "utf8")));
+      const bytes = await readFile(path.join(schemaDirectory, name));
+      const schema = JSON.parse(bytes.toString("utf8"));
+      digests.set(schema.$id, sha256(bytes));
+      ajv.addSchema(schema);
     }
-    const validateRegistry = ajv.getSchema(registry.$schema);
-    if (!validateRegistry(registry)) {
+    const validateBuiltIn = ajv.getSchema(builtIn.$schema);
+    if (!validateBuiltIn(builtIn)) {
       throw new Error(
-        `Module format registry is invalid: ${formatSchemaErrors(validateRegistry.errors).join("; ")}`
+        `Built-in module formats are invalid: ${formatSchemaErrors(validateBuiltIn.errors).join("; ")}`
       );
     }
-    const designTokensSchema = registry.formats.find(({ id }) => id === DESIGN_FORMAT)?.data_schema;
-    return { ajv, registry, designTokensSchema };
+    for (const entry of builtIn.formats) {
+      for (const role of SCHEMA_ROLES) {
+        if (entry[role] && digests.get(entry[role]) !== entry[`${role}_digest`]) {
+          throw new Error(`Built-in ${role} for ${entry.id} does not match its recorded digest`);
+        }
+      }
+    }
+    const designTokensSchema = builtIn.formats.find(({ id }) => id === DESIGN_FORMAT)?.data_schema;
+    return { ajv, builtIn, designTokensSchema };
   })();
   return compilationPromise;
 }
 
-export async function loadModuleFormatRegistry() {
-  return (await formatCompilation()).registry;
+export async function loadBuiltInFormats() {
+  return (await formatCompilation()).builtIn;
 }
 
 function schemaErrors(ajv, id, value) {
@@ -445,21 +471,131 @@ async function checkDesign(moduleRoot, frontmatter, body, errors) {
   }
 }
 
-// Validates module content against the registered format it declares. Unknown
-// format IDs and versions stay readable Markdown and are reported, not rejected.
+// A declaration names a built-in format by its own id and one of its versions,
+// or by an upstream alias, which resolves to the newest version of the profile.
+function findBuiltInFormat(builtIn, format) {
+  for (const entry of builtIn.formats) {
+    if (entry.id === format.id) {
+      const version = format.version ?? entry.versions[0];
+      return entry.versions.includes(version) ? { entry, version, alias: false } : null;
+    }
+    const alias = (entry.aliases ?? []).find(({ id, version }) => (
+      id === format.id && (format.version ?? version) === version
+    ));
+    if (alias) return { entry, version: entry.versions[0], alias: true };
+  }
+  return null;
+}
+
+function usedSchemas(entry) {
+  return SCHEMA_ROLES.filter((role) => entry[role]).map((role) => ({
+    role,
+    source: "built-in",
+    name: entry[role].slice(entry[role].lastIndexOf("/") + 1),
+    digest: entry[`${role}_digest`]
+  }));
+}
+
+async function readBundledSchema(root, module) {
+  if (!module.format.path?.endsWith(".json")) return null;
+  const bytes = await readFile(path.resolve(root, module.format.path));
+  let schema;
+  try {
+    schema = JSON.parse(bytes.toString("utf8"));
+  } catch (error) {
+    throw new SeedSpecError(`Format schema for ${module.id} is not JSON: ${module.format.path}`, {
+      code: "INVALID_FORMAT_SCHEMA",
+      details: [error.message]
+    });
+  }
+  return { path: module.format.path, digest: sha256(bytes), schema };
+}
+
+function digestError(module, message) {
+  return new SeedSpecError(`Format digest does not match for context module ${module.id}`, {
+    code: "FORMAT_DIGEST_MISMATCH",
+    details: [message]
+  });
+}
+
+async function readModuleSource(root, module, label) {
+  const source = module.path
+    ? await readFile(path.resolve(root, module.path), "utf8")
+    : module.inline;
+  return parseSpecSource(source, module.path ?? `${label}#${module.id}`);
+}
+
+// A bundled schema for an unknown format proves only that the module matches
+// it, not that the format's owner wrote it.
+async function validateSelfDeclared(root, module, key, bundled, label) {
+  if (module.format.digest && module.format.digest !== bundled.digest) {
+    throw digestError(module, `format.digest ${module.format.digest}; ${bundled.path} ${bundled.digest}`);
+  }
+  let validate;
+  try {
+    validate = compileConfigurationSchema(bundled.schema);
+  } catch (error) {
+    throw new SeedSpecError(`Format schema for ${module.id} does not compile: ${bundled.path}`, {
+      code: "INVALID_FORMAT_SCHEMA",
+      details: [error.message]
+    });
+  }
+  const { frontmatter } = await readModuleSource(root, module, label);
+  if (!validate(frontmatter)) {
+    throw new SeedSpecError(`Context module ${module.id} does not match ${key}`, {
+      code: "MODULE_FORMAT_INVALID",
+      details: formatSchemaErrors(validate.errors)
+    });
+  }
+  return {
+    id: module.id,
+    type: module.type,
+    format: key,
+    status: "self-declared",
+    schemas: [{ role: "schema", source: "package", name: bundled.path, digest: bundled.digest }],
+    warnings: []
+  };
+}
+
+// Validates module content against the format it declares. Built-in formats
+// always use the built-in schema. Unknown formats with a bundled schema are
+// self-declared; without one they stay readable Markdown and are not checked.
 export async function validateModuleFormats(root, manifest, label) {
-  const { ajv, registry } = await formatCompilation();
+  const { ajv, builtIn } = await formatCompilation();
   const results = [];
   for (const module of manifest.context_modules ?? []) {
     if (!module.format) {
-      results.push({ id: module.id, type: module.type, format: null, status: "unformatted", warnings: [] });
+      results.push({
+        id: module.id,
+        type: module.type,
+        format: null,
+        status: "unformatted",
+        schemas: [],
+        warnings: []
+      });
       continue;
     }
-    const entry = registry.formats.find(({ id }) => id === module.format.id);
-    const version = module.format.version ?? entry?.versions[0];
-    const key = `${module.format.id}/${version ?? ""}`;
-    if (!entry || !entry.versions.includes(version)) {
-      results.push({ id: module.id, type: module.type, format: key, status: "unregistered", warnings: [] });
+    const match = findBuiltInFormat(builtIn, module.format);
+    const entry = match?.entry;
+    const version = match?.version ?? module.format.version;
+    const key = `${module.format.id}/${module.format.version ?? version ?? ""}`;
+    const bundled = root === null ? null : await readBundledSchema(root, module);
+    if (!entry) {
+      if (bundled) {
+        results.push(await validateSelfDeclared(root, module, key, bundled, label));
+        continue;
+      }
+      if (module.format.digest) {
+        throw digestError(module, "format.digest needs a built-in format or a schema at format.path");
+      }
+      results.push({
+        id: module.id,
+        type: module.type,
+        format: key,
+        status: "unknown",
+        schemas: [],
+        warnings: []
+      });
       continue;
     }
     if (!entry.types.includes(module.type)) {
@@ -468,25 +604,35 @@ export async function validateModuleFormats(root, manifest, label) {
         { code: "MODULE_FORMAT_TYPE_MISMATCH" }
       );
     }
+    if (bundled && bundled.digest !== entry.schema_digest) {
+      throw new SeedSpecError(
+        `Context module ${module.id} bundles a schema for built-in format ${key} that differs from the built-in schema`,
+        {
+          code: "FORMAT_SCHEMA_MISMATCH",
+          details: [`${bundled.path} ${bundled.digest}; built-in ${entry.schema_digest ?? "none"}`]
+        }
+      );
+    }
+    if (module.format.digest && module.format.digest !== entry.schema_digest) {
+      throw digestError(module, `format.digest ${module.format.digest}; built-in ${entry.schema_digest ?? "none"}`);
+    }
     const errors = [];
-    const warnings = [];
+    const warnings = match.alias
+      ? [`declares upstream ${key}; declare ${entry.id}/${version}, the SeedSpec profile it is validated against`]
+      : [];
     const moduleRoot = module.path ? path.dirname(path.resolve(root, module.path)) : null;
     if (entry.entrypoint && module.path && path.basename(module.path) !== entry.entrypoint) {
       errors.push(`entrypoint must be ${entry.entrypoint}`);
     }
-    const source = module.path
-      ? await readFile(path.resolve(root, module.path), "utf8")
-      : module.inline;
-    const { frontmatter, body } = parseSpecSource(source, module.path ?? `${label}#${module.id}`);
+    const { frontmatter, body } = await readModuleSource(root, module, label);
     if (entry.schema) errors.push(...schemaErrors(ajv, entry.schema, frontmatter));
-    if (entry.frontmatter_format) {
-      const expected = entry.frontmatter_format.replace("{version}", version);
-      if (frontmatter.format !== expected) errors.push(`frontmatter format must be ${expected}`);
+    if (entry.format_key && frontmatter.format !== key) {
+      errors.push(`frontmatter format must be ${key}`);
     }
     if (entry.name_matches_directory && moduleRoot && frontmatter.name !== path.basename(moduleRoot)) {
       errors.push("frontmatter name must equal the module directory name");
     }
-    if (errors.length === 0 && entry.id === "seedspec.behavior") {
+    if (errors.length === 0 && entry.id === BEHAVIOR_FORMAT) {
       checkBehavior(ajv, entry.body_schema, frontmatter, body, errors, warnings);
     }
     if (errors.length === 0 && entry.id === DESIGN_FORMAT) {
@@ -505,6 +651,7 @@ export async function validateModuleFormats(root, manifest, label) {
       type: module.type,
       format: key,
       status: errors.length > 0 ? "lenient" : "valid",
+      schemas: usedSchemas(entry),
       warnings: [...errors, ...warnings]
     });
   }
@@ -544,7 +691,7 @@ export function formatModuleFormats(results) {
   return results
     .filter(({ format }) => format !== null)
     .flatMap(({ id, format, status, warnings }) => [
-      `Module ${id}: ${format} (${status === "unregistered" ? "unregistered; read as Markdown" : status})`,
+      `Module ${id}: ${format} — ${MODULE_FORMAT_LABELS[status]}`,
       ...warnings.map((warning) => `  warning: ${warning}`)
     ]);
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.6.0/schemas/behavior-judge.schema.json",
-  "title": "Judge block of a seedspec.behavior module (format seedspec.judge, versions 0.2 and 0.3)",
+  "title": "Judge block of a dev.seedspec.behavior module (format dev.seedspec.judge, versions 0.2 and 0.3)",
   "description": "Parsed YAML of the single ```judge fenced block under ## Judge. The judge harness expands for_each, substitutes $input values, collects the named evidence itself, sends each request to the decision model as written (one-fact yes/no questions), and lets code decide each fact. 0.3 = 0.2 with the model made a hint (any adapter) and by: model accepted for by: clef. Nothing here is shown to a builder.",
   "type": "object",
   "additionalProperties": false,
@@ -15,8 +15,8 @@
   "properties": {
     "format": {
       "enum": [
-        "seedspec.judge/0.3",
-        "seedspec.judge/0.2"
+        "dev.seedspec.judge/0.3",
+        "dev.seedspec.judge/0.2"
       ]
     },
     "behavior": {

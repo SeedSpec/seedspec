@@ -8,7 +8,7 @@ context_modules:
     type: design
     description: Card colours and type.
     path: context-modules/brand/DESIGN.md
-    format: { id: org.w3c.design-tokens, version: "2025.10" }
+    format: { id: dev.seedspec.design, version: "0.1" }
 ---
 # Study cards
 

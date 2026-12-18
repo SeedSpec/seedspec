@@ -1,5 +1,5 @@
 ---
-format: seedspec.policy/0.3
+format: dev.seedspec.policy/0.3
 name: workspace-rules
 description: Keep the person's list and work offline.
 rules:

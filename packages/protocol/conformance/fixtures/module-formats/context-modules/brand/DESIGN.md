@@ -1,7 +1,7 @@
 ---
 name: brand
 description: The owner's card colours, type and spacing.
-format: dtcg-2025.10
+format: dev.seedspec.design/0.1
 modes: [light]
 source: tokens/
 ---

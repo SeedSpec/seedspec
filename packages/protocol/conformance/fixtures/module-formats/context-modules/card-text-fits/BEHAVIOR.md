@@ -1,7 +1,7 @@
 ---
 name: card-text-fits
 description: When a card's text is longer than one line, it wraps inside its card at 11 pt or larger. Judged on the delivered PDF.
-format: seedspec.behavior/0.3
+format: dev.seedspec.behavior/0.3
 strength: should
 applies-when: A prompt or answer in the person's list has more than 40 characters.
 applicability: [long-text]
@@ -21,7 +21,7 @@ Name the card whose text does not fit. Change only that card's wrapping or size,
 ## Judge
 
 ```judge
-format: seedspec.judge/0.3
+format: dev.seedspec.judge/0.3
 behavior: card-text-fits
 threshold: 0.5
 inputs:

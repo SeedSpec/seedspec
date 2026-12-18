@@ -23,7 +23,7 @@ export {
 export { flattenPackage, validatePackage, validateSpecSource } from "./validate.js";
 export {
   formatModuleFormats,
-  loadModuleFormatRegistry,
+  loadBuiltInFormats,
   renderDesignTable,
   updateDesignTable
 } from "./formats.js";

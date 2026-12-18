@@ -1,7 +1,7 @@
 ---
 name: short-edge-study-card-backs
 description: When a task asks for a duplex study-card PDF printed double-sided with flip on the short edge, each answer must print upright behind its own question on the cut card. Judged on the delivered example PDF made from the person's list, page by page, not on the code or the builder's claims.
-format: seedspec.behavior/0.2
+format: dev.seedspec.behavior/0.2
 ---
 
 # Short-edge study card backs
@@ -31,7 +31,7 @@ Answers upright on screen but rotated 180 degrees because the builder assumed th
 ## Judge
 
 ```judge
-format: seedspec.judge/0.2
+format: dev.seedspec.judge/0.2
 behavior: short-edge-study-card-backs
 threshold: 0.5
 inputs:

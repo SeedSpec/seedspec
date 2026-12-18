@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.6.0/schemas/design-tokens-dtcg-2025.10.schema.json",
-  "title": "Design Tokens Format Module 2025.10 (DTCG) token file, SeedSpec validation subset",
-  "description": "Transcribes the structural rules of https://www.designtokens.org/tr/2025.10/format/ (and the Color Module 2025.10) that a validator can check offline: groups and tokens, reserved $ properties, $value shapes for the basic types, aliases. It does not vendor the spec text. Composite types are checked for shape only at the top level. Name character rules and alias resolution are checked by the validator.",
+  "title": "Design token file for dev.seedspec.design: strict profile of DTCG Format Module 2025.10",
+  "description": "A strict profile of https://www.designtokens.org/tr/2025.10/format/ (and the Color Module 2025.10), so every valid file is also a valid DTCG file and imports into DTCG tools. It checks groups and tokens, reserved $ properties, $value shapes for the basic types, and aliases. Name rules, alias resolution, sRGB hex agreement and dev.seedspec.binding extensions are checked by the validator.",
   "$ref": "#/$defs/group",
   "$defs": {
     "alias": {

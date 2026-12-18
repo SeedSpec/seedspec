@@ -15,9 +15,9 @@ const fixture = fileURLToPath(
 
 test("validate lists each declared module format and its status", async () => {
   const { stdout } = await execute(process.execPath, [cli, "validate", fixture]);
-  assert.match(stdout, /Module card-text-fits: seedspec\.behavior\/0\.3 \(valid\)/u);
-  assert.match(stdout, /Module print-cards: io\.agentskills\.skill\/1 \(valid\)/u);
-  assert.match(stdout, /Module brand: org\.w3c\.design-tokens\/2025\.10 \(valid\)/u);
+  assert.match(stdout, /Module card-text-fits: dev\.seedspec\.behavior\/0\.3 — built-in, valid/u);
+  assert.match(stdout, /Module print-cards: dev\.seedspec\.skill\/1 — built-in, valid/u);
+  assert.match(stdout, /Module brand: dev\.seedspec\.design\/0\.1 — built-in, valid/u);
 });
 
 test("validate reports invalid module content with its format errors", async () => {

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-implementation-profile.schema.json",
-  "title": "SeedSpec implementation profile frontmatter (format seedspec.implementation-profile, version 0.2)",
+  "title": "SeedSpec implementation profile frontmatter (format dev.seedspec.implementation-profile, version 0.2)",
   "description": "Optional frontmatter for PROFILE.md. The protocol keeps PROFILE.md unrestricted; this format only adds fields a harness can use to list and select profiles. Competing instruction formats declare their own format.id and format.path schema.",
   "type": "object",
   "additionalProperties": false,
@@ -10,7 +10,7 @@
   ],
   "properties": {
     "format": {
-      "const": "seedspec.implementation-profile/0.2"
+      "const": "dev.seedspec.implementation-profile/0.2"
     },
     "name": {
       "type": "string",

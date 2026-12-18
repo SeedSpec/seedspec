@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-policy.schema.json",
-  "title": "SeedSpec policy module frontmatter (format seedspec.policy, version 0.3)",
+  "title": "SeedSpec policy module frontmatter (format dev.seedspec.policy, version 0.3)",
   "description": "Rules about what is required, permitted or forbidden. 0.3 replaces the 0.2 draft's level with strength (polarity stays in the rule text). Rule text is always shown to the builder. enforce primitives tell a harness what it can compile: OS-level primitives (protect, network, confine_writes) are enforceable; pattern primitives (deny_exec, deny_content) are advisory and must never be reported as enforced on their own.",
   "type": "object",
   "additionalProperties": false,
@@ -11,7 +11,7 @@
   ],
   "properties": {
     "format": {
-      "const": "seedspec.policy/0.3"
+      "const": "dev.seedspec.policy/0.3"
     },
     "name": {
       "type": "string",

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-agentskills-skill.schema.json",
-  "title": "Agent Skills SKILL.md frontmatter, pinned wrapper (format io.agentskills.skill, version 1)",
-  "description": "Transcribes the frontmatter constraints of the Agent Skills specification at a pinned commit. SeedSpec does not vendor the upstream text; the registry records its URL, commit, path and SHA-256.",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-skill.schema.json",
+  "title": "SeedSpec skill frontmatter (format dev.seedspec.skill, version 1): strict profile of Agent Skills 1",
+  "description": "SKILL.md frontmatter. A strict profile of the Agent Skills specification at a pinned commit, so every valid file is also a valid Agent Skill. protocol.md records the upstream URL, commit, path and SHA-256. Agent Skills files carry no format key.",
   "$comment": "Source: https://github.com/agentskills/agentskills/blob/83021e2be457a9b6679148719c1f6074f0ad975e/docs/specification.mdx (sha256 b9079c0c10b7930e8c6a20ff2bc10cda2a3343c55185120e3f1116a1a529b220). Field set mirrors skills-ref ALLOWED_FIELDS. The upstream name rule allows Unicode lowercase alphanumerics; this wrapper accepts ASCII only, matching SeedSpec identifiers. Directory-name match is a validator rule, not expressible here.",
   "type": "object",
   "additionalProperties": false,

@@ -8,7 +8,7 @@ context_modules:
     type: reference
     description: Printer model and duplex settings.
     path: context-modules/NOTES.md
-    format: { id: seedspec.policy, version: "0.3" }
+    format: { id: dev.seedspec.policy, version: "0.3" }
 ---
 # Labels
 

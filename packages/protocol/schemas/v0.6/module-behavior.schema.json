@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-behavior.schema.json",
-  "title": "SeedSpec judged behavior frontmatter (format seedspec.behavior, versions 0.2 and 0.3)",
+  "title": "SeedSpec judged behavior frontmatter (format dev.seedspec.behavior, versions 0.2 and 0.3)",
   "description": "One judged behavior per BEHAVIOR.md. 0.3 = 0.2 plus optional strength, applicability, guard, and source. Body rules (sections Outcome, Recovery required; Known failures, Revisions, Judge optional; at most one ```judge block, validated by behavior-judge.schema.json; applicability and guard name facts in that block) are checked by the validator, not by this schema.",
   "type": "object",
   "additionalProperties": false,
@@ -24,8 +24,8 @@
     },
     "format": {
       "enum": [
-        "seedspec.behavior/0.3",
-        "seedspec.behavior/0.2"
+        "dev.seedspec.behavior/0.3",
+        "dev.seedspec.behavior/0.2"
       ]
     },
     "strength": {
@@ -105,7 +105,7 @@
       "if": {
         "properties": {
           "format": {
-            "const": "seedspec.behavior/0.2"
+            "const": "dev.seedspec.behavior/0.2"
           }
         },
         "required": [

@@ -31,20 +31,28 @@ consumers handle module types, precedence, and package integrity.
 
 ### Module formats
 
-- Ship a module format registry (`module-formats.json`) and JSON Schemas for
-  `seedspec.intent/0.2`, `io.agentskills.skill/1`, `seedspec.behavior/0.3`
-  (`0.2` still valid), `seedspec.evaluation/0.2`, `seedspec.policy/0.3`,
-  `seedspec.reference/0.2`, `seedspec.implementation-profile/0.2`, and
-  `org.w3c.design-tokens/2025.10` (DTCG token files, one per mode, with
-  optional `dev.seedspec.binding` extensions), plus the behavior judge block.
-  Register Google's `DESIGN.md` as `com.google.design-md/alpha`.
+- Ship one built-in format per module type (`module-formats.json`, with the
+  digest of each schema): `dev.seedspec.intent/0.2`, `dev.seedspec.skill/1`
+  (strict profile of Agent Skills 1), `dev.seedspec.behavior/0.3` (`0.2` still
+  valid), `dev.seedspec.evaluation/0.2`, `dev.seedspec.policy/0.3`,
+  `dev.seedspec.reference/0.2`, `dev.seedspec.implementation-profile/0.2`, and
+  `dev.seedspec.design/0.1` (token files a strict profile of DTCG 2025.10, one
+  per mode, with optional `dev.seedspec.binding` extensions), plus the behavior
+  judge block. Upstream IDs are accepted as aliases with a warning.
+- A bundled schema cannot override a built-in format
+  (`FORMAT_SCHEMA_MISMATCH`). Add optional `format.digest`
+  (`FORMAT_DIGEST_MISMATCH`). Formats that are not built in validate offline
+  against a schema bundled at `format.path` and are reported as self-declared
+  (unverified). Validation never uses the network.
+- `lock` records the digest of every format schema a module was validated
+  against, and `verify-lock` fails when one changes.
 - Add `strength` (`must`, `should`, `may`), `applies-when`, `not-when`,
   `applicability`, `guard`, and `source` to behaviors, and define how a judging
   harness applies them, including the `<item>: owner: "<quote>"` reason line.
-- `validate` checks module content against a declared registered format,
-  rejects a format declared for the wrong type (`MODULE_FORMAT_TYPE_MISMATCH`)
-  or content that does not match (`MODULE_FORMAT_INVALID`), and lists each
-  formatted module's status. Unregistered formats are listed and not checked.
+- `validate` checks module content against its declared format, rejects a
+  format declared for the wrong type (`MODULE_FORMAT_TYPE_MISMATCH`) or content
+  that does not match (`MODULE_FORMAT_INVALID`), and lists each formatted
+  module as built-in, self-declared (unverified), or unknown.
 - Add `seedspec design-table <DESIGN.md> [--write]` to generate the design
   values table from token files.
 

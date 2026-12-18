@@ -38,9 +38,9 @@ the module as Markdown.
 
 ## Formats
 
-The protocol registers one format per type, plus Google's `DESIGN.md` as a
-second design format. Declare one to have `seedspec validate` check the
-content:
+The protocol ships one standard format per type, named `dev.seedspec.<type>`.
+Use them by default. Declare one to have `seedspec validate` check the content
+with the tool's own schema:
 
 ```yaml
 context_modules:
@@ -48,14 +48,14 @@ context_modules:
     type: behavior
     description: Long text wraps inside its card.
     path: context-modules/card-text-fits/BEHAVIOR.md
-    format: { id: seedspec.behavior, version: "0.3" }
+    format: { id: dev.seedspec.behavior, version: "0.3" }
 ```
 
 ```markdown
 ---
 name: card-text-fits
 description: Long card text wraps inside its card at 11 pt or larger.
-format: seedspec.behavior/0.3
+format: dev.seedspec.behavior/0.3
 strength: should
 applies-when: A prompt in the list has more than 40 characters.
 ---
@@ -86,7 +86,7 @@ page again and look at it.
 - A behavior can carry one `judge` block under `## Judge`: the evidence to
   collect and one-fact questions for a decision model. Feedback names what is
   wrong, never the expected value.
-- A design module (`org.w3c.design-tokens` 2025.10) keeps one DTCG token file
+- A design module (`dev.seedspec.design`, a profile of DTCG 2025.10) keeps one token file
   per mode under `tokens/`. Each token can say where it shows in
   `$extensions["dev.seedspec.binding"]`, by the part names the spec uses. Run
   `seedspec design-table <DESIGN.md> --write` after editing tokens; validation
@@ -95,7 +95,18 @@ page again and look at it.
   anatomy, and number or date formats are behavior facts. A harness checks
   both.
 
-An unregistered format is listed as such and read as Markdown.
+Skills and design token files are strict profiles of Agent Skills 1 and DTCG
+2025.10, so they stay valid for tools that read those standards. Declaring the
+upstream ID (`io.agentskills.skill`, `org.w3c.design-tokens`) works, with a
+warning. See "Where our formats come from" in `protocol.md`.
+
+To bring your own format, bundle its JSON Schema under `formats/` and point
+`format.path` at it. Add `url` for readers and, if the format's owner
+publishes one, pin `format.digest`. `seedspec validate` checks the module
+against the bundled schema offline and lists it as self-declared
+(unverified): the schema shows the module is consistent, not who wrote the
+format. A bundled schema cannot replace a built-in format. A format with no
+schema is listed as unknown and read as Markdown.
 `packages/protocol/conformance/fixtures/module-formats` has one valid module
 of each type.
 

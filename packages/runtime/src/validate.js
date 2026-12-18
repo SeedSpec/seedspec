@@ -231,7 +231,7 @@ async function validateLocalReferences(root, manifest) {
       }
       await assertFile(root, module.format.path, {
         directory: "formats",
-        label: `Format documentation for ${module.id}`
+        label: `Format documentation or schema for ${module.id}`
       });
     }
   }

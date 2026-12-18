@@ -1,5 +1,5 @@
 ---
-format: seedspec.intent/0.2
+format: dev.seedspec.intent/0.2
 name: decisions
 description: Owner decisions for the study cards.
 decisions:

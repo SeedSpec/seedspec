@@ -1,5 +1,5 @@
 ---
-format: seedspec.evaluation/0.2
+format: dev.seedspec.evaluation/0.2
 name: acceptance
 description: Runs the generator on the hidden lists and checks page counts.
 checks:

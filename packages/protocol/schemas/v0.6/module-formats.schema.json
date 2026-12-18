@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-format-registry.schema.json",
-  "title": "SeedSpec module format registry",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-formats.schema.json",
+  "title": "SeedSpec built-in module formats",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "registry_version",
+    "formats_version",
     "formats"
   ],
   "properties": {
@@ -16,7 +16,7 @@
       "type": "string",
       "format": "uri"
     },
-    "registry_version": {
+    "formats_version": {
       "type": "string",
       "minLength": 1
     },
@@ -72,16 +72,28 @@
             "format": "uri",
             "description": "Schema for the entrypoint frontmatter."
           },
+          "schema_digest": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$",
+            "description": "sha256 of the built-in schema file bytes."
+          },
           "body_schema": {
             "type": "string",
             "format": "uri"
+          },
+          "body_schema_digest": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$",
+            "description": "sha256 of the built-in body schema file bytes."
           },
           "data_schema": {
             "type": "string",
             "format": "uri"
           },
-          "external_validator": {
-            "type": "string"
+          "data_schema_digest": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$",
+            "description": "sha256 of the built-in data schema file bytes."
           },
           "entrypoint": {
             "type": "string",
@@ -90,63 +102,55 @@
           "name_matches_directory": {
             "type": "boolean"
           },
-          "frontmatter_format": {
-            "type": "string",
-            "description": "Value the entrypoint frontmatter `format` key must carry, with {version}."
-          },
-          "standard": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "name",
-              "url"
-            ],
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "url": {
-                "type": "string",
-                "pattern": "^https://"
-              },
-              "pinned": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "repository",
-                  "commit",
-                  "path",
-                  "sha256"
-                ],
-                "properties": {
-                  "repository": {
-                    "type": "string",
-                    "pattern": "^https://"
-                  },
-                  "commit": {
-                    "type": "string",
-                    "pattern": "^[a-f0-9]{40}$"
-                  },
-                  "path": {
-                    "type": "string"
-                  },
-                  "sha256": {
-                    "type": "string",
-                    "pattern": "^[a-f0-9]{64}$"
-                  }
-                }
-              }
-            }
-          },
           "invalid_policy": {
             "enum": [
               "lenient",
               "read-only"
             ],
             "description": "lenient: load with warnings unless unusable (Agent Skills client guide). read-only: an invalid module gets no type-specific handling and is shown as readable Markdown with a diagnostic; it is never enforced."
+          },
+          "format_key": {
+            "type": "boolean",
+            "description": "true: the entrypoint frontmatter carries format: <declared id>/<version>."
+          },
+          "aliases": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "Upstream format ids and versions this format profiles. A module that declares one is validated against this format, with a warning to declare this format's id.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "version"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
           }
+        },
+        "dependentRequired": {
+          "schema": [
+            "schema_digest"
+          ],
+          "body_schema": [
+            "body_schema_digest"
+          ],
+          "data_schema": [
+            "data_schema_digest"
+          ]
         }
       }
     }
-  }
+  },
+  "description": "The module formats a SeedSpec tool ships and validates offline. A package cannot override a built-in format: a bundled schema for a built-in format ID and version must be byte-identical to the built-in schema, whose digest is recorded here."
 }

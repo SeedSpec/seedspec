@@ -8,7 +8,7 @@ context_modules:
     type: behavior
     description: Label text stays inside each label.
     path: context-modules/labels-fit/BEHAVIOR.md
-    format: { id: seedspec.behavior, version: "0.3" }
+    format: { id: dev.seedspec.behavior, version: "0.3" }
 ---
 # Labels
 

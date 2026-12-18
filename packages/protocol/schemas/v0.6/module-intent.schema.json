@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-intent.schema.json",
-  "title": "SeedSpec intent module frontmatter (format seedspec.intent, version 0.2)",
+  "title": "SeedSpec intent module frontmatter (format dev.seedspec.intent, version 0.2)",
   "description": "Additional product or domain intent. Decisions are listed one per entry so a harness can show them verbatim and a reviewer can trace who made each one. Body: readable Markdown, no required headings.",
   "type": "object",
   "additionalProperties": false,
@@ -10,7 +10,7 @@
   ],
   "properties": {
     "format": {
-      "const": "seedspec.intent/0.2"
+      "const": "dev.seedspec.intent/0.2"
     },
     "name": {
       "type": "string",

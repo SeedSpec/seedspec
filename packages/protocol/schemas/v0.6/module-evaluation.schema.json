@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-evaluation.schema.json",
-  "title": "SeedSpec evaluation module frontmatter (format seedspec.evaluation, version 0.2)",
+  "title": "SeedSpec evaluation module frontmatter (format dev.seedspec.evaluation, version 0.2)",
   "description": "Deterministic checks bound to success criteria. A harness runs command checks itself, outside the builder's reach, on a read-only copy of the delivery, and only with operator authorization (package commands are untrusted content). Self-attested items are not a check kind: a builder's statement is never evidence. Judged facts belong in behavior modules.",
   "type": "object",
   "additionalProperties": false,
@@ -11,7 +11,7 @@
   ],
   "properties": {
     "format": {
-      "const": "seedspec.evaluation/0.2"
+      "const": "dev.seedspec.evaluation/0.2"
     },
     "name": {
       "type": "string",

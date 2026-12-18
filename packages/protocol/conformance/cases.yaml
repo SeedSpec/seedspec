@@ -374,7 +374,7 @@ cases:
       code: INVALID_CONTEXT_MODULE_PATH
 
   - id: reject-behavior-format
-    description: A seedspec.behavior module must have Outcome and Recovery sections.
+    description: A dev.seedspec.behavior module must have Outcome and Recovery sections.
     operation: validate
     package: fixtures/invalid-behavior-format
     expect:
@@ -396,3 +396,52 @@ cases:
     expect:
       result: fail
       code: MODULE_FORMAT_TYPE_MISMATCH
+
+  - id: validate-format-schema-digests
+    description: Validation records the digest of every format schema it used, built-in or bundled, as a lock records them.
+    operation: validate
+    package: fixtures/format-schemas
+    expect:
+      result: pass
+      format_schemas:
+        - module: labels-fit
+          format: dev.seedspec.behavior/0.3
+          role: schema
+          source: built-in
+          name: module-behavior.schema.json
+          digest: "sha256:43c981fda1111db7cb521dc093a39d7ffd10f33d2f217ae6136b08c2c7c37a7b"
+        - module: labels-fit
+          format: dev.seedspec.behavior/0.3
+          role: body_schema
+          source: built-in
+          name: behavior-judge.schema.json
+          digest: "sha256:088c8b6bc507c34f296fb94c12fd18038f3f62d6865131806ce176a197db8db3"
+        - module: label-checklist
+          format: com.example.checklist/1
+          role: schema
+          source: package
+          name: formats/checklist.schema.json
+          digest: "sha256:edee66820556243a8ff8fcc0a5672edd2a483b1f011029e49a58947c324a74ae"
+
+  - id: validate-builtin-format-copy
+    description: A package may bundle a byte-identical copy of a built-in format schema.
+    operation: validate
+    package: fixtures/builtin-format-copy
+    expect:
+      result: pass
+
+  - id: reject-builtin-format-override
+    description: A bundled schema for a built-in format ID and version must match the built-in schema.
+    operation: validate
+    package: fixtures/invalid-format-override
+    expect:
+      result: fail
+      code: FORMAT_SCHEMA_MISMATCH
+
+  - id: reject-format-digest-mismatch
+    description: A declared format.digest must match the schema the module is validated against.
+    operation: validate
+    package: fixtures/invalid-format-digest
+    expect:
+      result: fail
+      code: FORMAT_DIGEST_MISMATCH

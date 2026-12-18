@@ -474,54 +474,83 @@ manifest so the module travels inside a single-file `SPEC.md`. Inline content
 remains untrusted input and must not be executed during validation, inspection,
 or flattening.
 
-`format` is optional. When present, it requires an identifier and can include a
-version, local documentation under `formats/` (directory packages only), and an
-HTTPS documentation URL. The type decides how a consumer handles a module; the
-format only decides how its content is parsed and validated. Format IDs are
-names, not URLs. Tools must never fetch a format URL automatically. Declaring a
-format does not install or authorize tools.
+`format` is optional. When present, it requires an `id` and can include a
+`version`, a `path` under `formats/` (directory packages only) to local
+documentation or, when it ends in `.json`, a bundled JSON Schema, an HTTPS
+`url` for people to read, and a `digest` (`sha256:` of the schema file bytes).
+The type decides how a consumer handles a module; the format only decides how
+its content is parsed and validated. Format IDs are names, not URLs. Declaring
+a format does not install or authorize tools.
+
+Validation never uses the network. Tools must never fetch a format URL or a
+schema; `url` is documentation only.
 
 `applies_to` is optional. Its supported dimensions are lifecycle `stages`,
 local `capabilities`, and local `success_criteria`. Values within one dimension
 use OR. Present dimensions combine with AND. An omitted dimension is
 unrestricted.
 
-### Registered module formats
+### Built-in module formats
 
-The protocol release ships a module format registry, `module-formats.json`, and
-one JSON Schema per registered format. A format that is not in the registry is
-unregistered: validation does not check its content, and the module stays
-readable Markdown handled by its type.
+The protocol release ships one standard format for each module type, with a
+JSON Schema for each, listed in `module-formats.json`. Authors are expected to
+use them. Built-in formats are named `dev.seedspec.<type>`.
 
 | Format `id` | Versions | Type | Entrypoint |
 | --- | --- | --- | --- |
-| `seedspec.intent` | `0.2` | `intent` | any Markdown |
-| `io.agentskills.skill` | `1` | `skill` | `SKILL.md` |
-| `seedspec.behavior` | `0.3`, `0.2` | `behavior` | `BEHAVIOR.md` |
-| `seedspec.evaluation` | `0.2` | `evaluation` | any Markdown |
-| `seedspec.policy` | `0.3` | `policy` | any Markdown |
-| `seedspec.reference` | `0.2` | `reference` | any Markdown |
-| `seedspec.implementation-profile` | `0.2` | `implementation-profile` | `PROFILE.md` |
-| `org.w3c.design-tokens` | `2025.10` | `design` | `DESIGN.md` |
-| `com.google.design-md` | `alpha` | `design` | `DESIGN.md` |
+| `dev.seedspec.intent` | `0.2` | `intent` | any Markdown |
+| `dev.seedspec.skill` | `1` | `skill` | `SKILL.md` |
+| `dev.seedspec.behavior` | `0.3`, `0.2` | `behavior` | `BEHAVIOR.md` |
+| `dev.seedspec.evaluation` | `0.2` | `evaluation` | any Markdown |
+| `dev.seedspec.policy` | `0.3` | `policy` | any Markdown |
+| `dev.seedspec.reference` | `0.2` | `reference` | any Markdown |
+| `dev.seedspec.implementation-profile` | `0.2` | `implementation-profile` | `PROFILE.md` |
+| `dev.seedspec.design` | `0.1` | `design` | `DESIGN.md` |
 
-When a module declares a registered format, validation applies these rules:
+#### Where our formats come from
 
-- The module type must be one the format lists.
+Where an outside standard exists, the built-in format is a strict profile of
+it: every file valid under ours is valid under the upstream, so skills still
+load in Agent Skills clients and token files still import into DTCG tools.
+
+| Format | Upstream | Version | URL | What we changed |
+| --- | --- | --- | --- | --- |
+| `dev.seedspec.skill` | Agent Skills (`io.agentskills.skill`) | 1, pinned at commit `83021e2b`, `docs/specification.mdx` sha256 `b9079c0c…` | https://agentskills.io/specification | `name` is ASCII lowercase letters, digits, and hyphens (upstream also allows Unicode lowercase) and equals the module directory name. Otherwise the upstream fields and limits. |
+| `dev.seedspec.design` | Design Tokens Community Group Format Module (`org.w3c.design-tokens`) | 2025.10 | https://www.designtokens.org/tr/2025.10/format/ | Token files: colors are objects with `colorSpace` and `components`, dimensions use `px` or `rem`, sRGB `hex` agrees with `components`, every token has a type, and `$extensions["dev.seedspec.binding"]` says where a value shows. `DESIGN.md`, one file per mode, and the generated values table are SeedSpec additions. |
+| `dev.seedspec.behavior` | none (agentbehavior.dev was an influence; it is not an adopted standard) | | | SeedSpec's own format. |
+| `dev.seedspec.intent`, `.evaluation`, `.policy`, `.reference`, `.implementation-profile` | none | | | SeedSpec's own formats. |
+
+A module may declare the upstream `id` and `version` of a profiled format,
+`io.agentskills.skill` `1` or `org.w3c.design-tokens` `2025.10`. It is
+validated against the SeedSpec profile, with a warning to declare the
+`dev.seedspec` id.
+
+#### Validating a built-in format
+
+When a module declares a built-in format, validation uses the tool's own
+schema and applies these rules:
+
+- A package cannot override a built-in format. A schema bundled at
+  `format.path` for a built-in format ID and version must be byte-identical to
+  the built-in schema (`FORMAT_SCHEMA_MISMATCH`). `module-formats.json` records
+  the `sha256:` digest of every built-in schema.
+- A declared `format.digest` must equal the digest of the schema the module is
+  validated against (`FORMAT_DIGEST_MISMATCH`).
+- The module type must be one the format lists (`MODULE_FORMAT_TYPE_MISMATCH`).
 - An omitted `format.version` means the first listed version.
-- Entrypoint frontmatter must match the format's schema. SeedSpec formats also
-  require frontmatter `format: <id>/<version>`. Agent Skills carry no `format`
-  key, and their `name` must equal the module directory name.
-- `seedspec.behavior` content has `## Outcome` and `## Recovery` sections and
-  may have `## Known failures`, `## Revisions`, and `## Judge`. It has at most
-  one fenced `judge` block, which must match `behavior-judge.schema.json`, name
-  the behavior, and keep expected values out of feedback.
-- `org.w3c.design-tokens` frontmatter has `name`, `description`,
-  `format: dtcg-2025.10`, `modes`, and `source` (a directory under `tokens/`).
-  Each mode is one Design Tokens Community Group Format Module 2025.10 file,
-  `<source><mode>.tokens.json`, because the format has no mode construct.
-  Every token has a type, aliases resolve, and sRGB `hex` agrees with
-  `components`. A token can say where its value shows in
+- Entrypoint frontmatter must match the format's schema. Built-in formats other
+  than `dev.seedspec.skill` require frontmatter `format: <id>/<version>`, using
+  the declared ID. Skills carry no `format` key, and their `name` must equal
+  the module directory name.
+- `dev.seedspec.behavior` content has `## Outcome` and `## Recovery` sections
+  and may have `## Known failures`, `## Revisions`, and `## Judge`. It has at
+  most one fenced `judge` block, which must match `behavior-judge.schema.json`,
+  name the behavior, and keep expected values out of feedback.
+- `dev.seedspec.design` frontmatter has `name`, `description`, `format`,
+  `modes`, and `source` (a directory under `tokens/`). Each mode is one token
+  file, `<source><mode>.tokens.json`, because DTCG 2025.10 has no mode
+  construct. Every token has a type, aliases resolve, and sRGB `hex` agrees
+  with `components`. A token can say where its value shows in
   `$extensions["dev.seedspec.binding"]`: a list of `{part, css}` for a named
   part and CSS property, `{plot}` for a role in a library-drawn mark, or
   `{distance: {from, to}}` between part edges, each with optional `index` and
@@ -531,8 +560,29 @@ When a module declares a registered format, validation applies these rules:
   and `<!-- generated:end -->`, with the columns Token, Type, Value, Alias of,
   and Applies to. A table that is not byte-equal to the regenerated table is
   invalid.
-- `com.google.design-md` is checked only for its entrypoint. Its own linter
-  validates the content.
+
+#### Bringing your own format
+
+A package can use a format that is not built in by bundling its JSON Schema at
+`format.path`, with `url` as a reference for people and an optional
+`format.digest`. Validation checks the entrypoint frontmatter against the
+bundled schema offline and reports the module as self-declared (unverified).
+Google's `DESIGN.md` format is an example: a package can declare
+`com.google.design-md` with a bundled schema for its frontmatter.
+
+A bundled schema proves that the module is consistent with the schema. It does
+not prove that the format's owner wrote the schema. Authenticity comes from
+the format owner publishing the schema's digest, which an author can pin in
+`format.digest`. Signing is out of scope for this release.
+
+A format that is neither built in nor bundled is unknown: validation does not
+check its content, and the module stays readable Markdown handled by its type.
+
+#### Locks
+
+`seedspec lock` records, for every module, the digest of each format schema it
+was validated against, built-in or bundled. `seedspec verify-lock` fails when a
+schema digest differs, such as after a tool upgrade changes a built-in schema.
 
 Content that fails these rules is invalid, except that an Agent Skill with a
 nonempty `description` is accepted with warnings, as the Agent Skills client
@@ -541,7 +591,7 @@ Markdown and enforces nothing from it. A consumer that checks design values
 reports a binding role it does not know as not checkable; it never maps it to a
 similar role.
 
-`seedspec.behavior/0.3` adds optional frontmatter. Without it, a behavior is
+`dev.seedspec.behavior/0.3` adds optional frontmatter. Without it, a behavior is
 judged as in 0.2.
 
 - `strength`: `must`, `should`, or `may` (default `must`).
