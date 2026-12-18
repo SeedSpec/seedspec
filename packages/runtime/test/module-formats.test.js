@@ -423,3 +423,36 @@ test("the Agent Skills id is an alias validated against the SeedSpec profile, wi
   assert.equal(lenient.status, "lenient");
   assert.match(lenient.warnings.join("\n"), /name/u);
 });
+
+const ownerVendor = fileURLToPath(
+  new URL("../../protocol/conformance/fixtures/owner-vendor/", import.meta.url)
+);
+
+async function copyOwnerVendor() {
+  const root = path.join(await mkdtemp(path.join(os.tmpdir(), "seedspec-owner-vendor-")), "package");
+  await cp(ownerVendor, root, { recursive: true });
+  return root;
+}
+
+test("intent overrides name modules of directly bundled packages", async () => {
+  const record = await validatePackage(ownerVendor);
+  assert.deepEqual(moduleStatus(record, "decisions").overrides, [{
+    module: "print-kit/bleed-margins",
+    reason: "Cards are cut by hand from plain A4, so pages have no bleed."
+  }]);
+
+  const unknownPackage = await copyOwnerVendor();
+  await edit(unknownPackage, "context-modules/decisions/INTENT.md", (source) => (
+    source.replace("module: print-kit/bleed-margins", "module: other-kit/bleed-margins")
+  ));
+  await assert.rejects(validatePackage(unknownPackage), (error) => (
+    error.code === "INVALID_CROSS_REFERENCE"
+    && error.details.includes("no directly bundled package other-kit")
+  ));
+
+  const noReason = await copyOwnerVendor();
+  await edit(noReason, "context-modules/decisions/INTENT.md", (source) => (
+    source.replace(/ {4}reason: .*\n/u, "")
+  ));
+  await assert.rejects(validatePackage(noReason), { code: "MODULE_FORMAT_INVALID" });
+});

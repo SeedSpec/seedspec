@@ -83,10 +83,11 @@ page again and look at it.
   `## Known failures` and `## Judge`. `## Judge` is opaque to validation in
   0.6; its content belongs to whichever judge reads it.
 - The owner's facts win over vendor behaviors, including `must`s and
-  conflicts the owner never named. Overriding a vendor `must` needs an owner
-  decision recorded in the root package, in `SPEC.md` or an intent module.
-  An implementer's quote of the owner can raise a conflict; it never
-  overrides by itself.
+  conflicts the owner never named. The owner overrides a vendor module,
+  `must` included, only with an `overrides` entry
+  (`module: <bundled-package-id>/<module-id>`, `reason`) in an intent module
+  of the root package. An implementer's quote of the owner can raise a
+  conflict; it never overrides by itself.
 - A design module (`dev.seedspec.design`) keeps one token file per mode under
   `tokens/`, each a strict profile of DTCG 2025.10. Each token can say where it shows in
   `$extensions["dev.seedspec.binding"]`, by the part names the spec uses. Run

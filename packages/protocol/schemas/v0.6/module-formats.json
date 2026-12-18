@@ -13,7 +13,7 @@
         "intent"
       ],
       "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-intent.schema.json",
-      "schema_digest": "sha256:a2c5447873cbf73c9d9ef107984260a004808b14dbc1f948dbe0d9d78825b703",
+      "schema_digest": "sha256:d174f3dfe3a3a1e9d0743f3089641ba8adca27d889e6a3eb7043da05f5916e3c",
       "format_key": true,
       "invalid_policy": "read-only"
     },

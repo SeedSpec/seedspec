@@ -271,6 +271,23 @@ function assertIdentity(record, packages) {
   }
 }
 
+// An intent module's overrides must name a module of a directly bundled package.
+function assertOverrideTargets(moduleFormats, bundledPackages) {
+  for (const { id, overrides } of moduleFormats) {
+    for (const { module: target } of overrides ?? []) {
+      const [packageId, moduleId] = target.split("/");
+      const bundled = bundledPackages.find(({ declaration }) => declaration.id === packageId);
+      const exists = bundled?.record.manifest.context_modules?.some((module) => module.id === moduleId);
+      if (!exists) {
+        throw new SeedSpecError(`Context module ${id} overrides unknown bundled module: ${target}`, {
+          code: "INVALID_CROSS_REFERENCE",
+          details: [bundled ? `${packageId} has no context module ${moduleId}` : `no directly bundled package ${packageId}`]
+        });
+      }
+    }
+  }
+}
+
 // A 0.6 runtime validates packages that target the previous family under that
 // family's rules.
 function assertTargetProtocolRules(manifest, label) {
@@ -363,6 +380,8 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
     }
     bundledPackages.push({ declaration, record: child });
   }
+
+  assertOverrideTargets(moduleFormats, bundledPackages);
 
   const digest = mode === "directory"
     ? await computePackageDigest(root)

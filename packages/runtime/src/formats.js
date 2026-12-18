@@ -642,7 +642,8 @@ export async function validateModuleFormats(root, manifest, label) {
       format: key,
       status: errors.length > 0 ? "lenient" : "valid",
       schemas: usedSchemas(entry),
-      warnings: [...errors, ...warnings]
+      warnings: [...errors, ...warnings],
+      ...(frontmatter.overrides ? { overrides: frontmatter.overrides } : {})
     });
   }
   return results;
