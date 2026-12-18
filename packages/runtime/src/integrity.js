@@ -66,6 +66,10 @@ function digestCollectedFiles(files) {
   return `sha256:${packageHash.digest("hex")}`;
 }
 
+export function computeFileSetDigest(files) {
+  return digestCollectedFiles(files.map(({ relativePath, content }) => ({ relativePath, content })));
+}
+
 export function computeSingleFileDigest(source) {
   const content = typeof source === "string"
     ? Buffer.from(source, "utf8")

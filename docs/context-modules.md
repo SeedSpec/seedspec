@@ -128,7 +128,10 @@ sees the outcome, the recovery steps, and the design values, but:
 
 - nothing judges the delivery independently, so the agent checks its own work;
 - `strength` and `applies-when` become plain advice;
-- `## Judge` is never copied, and intent, evaluation, policy, and
+- the owner's intent becomes a decisions skill the agent must choose to open,
+  not always-on context; vendor modules the owner's intent `overrides` are
+  not installed;
+- `## Judge` is never copied, and evaluation, policy, and
   implementation-profile modules are not installed.
 
 The implementing agent reads module content and judges it for itself.

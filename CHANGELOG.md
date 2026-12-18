@@ -81,6 +81,42 @@ consumers handle module types, precedence, and package integrity.
 - Collect version, digest, lock, and fixed-input rules in one Integrity
   section.
 
+### `seedspec install`
+
+- Add `seedspec install <package>` to bridge context modules into harnesses
+  that load Agent Skills but do not yet support SeedSpec. It validates the
+  package first and never runs package content.
+- Target harnesses with repeatable `--harness`: `claude-code` writes
+  `.claude/skills/`, and `codex` and `agents` write `.agents/skills/`. The
+  default is `agents`.
+- Copy `skill` modules with their scripts and resources. Skills that
+  validation accepts leniently are normalized (name slugged, a flat
+  `SKILL.md` copied alone) rather than refused.
+- Generate a rules skill for each `behavior` module from `name`,
+  `description`, `strength`, `applies-when`, Outcome, Recovery, and Known
+  failures, with a look-before-delivering step. A `## Judge` section is never
+  copied. Installing a `must` behavior prints a warning that the bridge cannot
+  judge it.
+- Generate an on-demand skill for each `reference` module and a
+  `design-<name>` theme skill for each `design` module, with its `DESIGN.md`
+  values table and token files copied as written.
+- Install modules from bundled packages with the package id as a skill-name
+  prefix and a line saying the owner's decisions and modules take precedence.
+  Optional bundled packages are installed only when `.seedspec/project.yaml`
+  enables them.
+- Install the owner's `intent` modules as one `<package>-decisions` skill. A
+  vendor module named in an intent `overrides` entry is not installed and is
+  recorded as overridden with the owner's reason. `evaluation`, `policy`, and
+  `implementation-profile` modules are not installed; the output lists them
+  with the reason.
+- Record the package digest, installed bundled packages, harnesses, and each
+  installed skill's digest and source package in
+  `.seedspec/install-lock.json`. `seedspec install verify` reports a changed
+  package and modified or missing skills; `seedspec install sync` reinstalls
+  from the recorded sources and removes skills a package no longer produces.
+- Refuse to overwrite a skill folder the lock does not record unless `--force`
+  is given. `--dry-run` reports the plan without writing.
+
 ## 0.5.0 — 2026-12-12
 
 | Surface | Version |
