@@ -12,7 +12,11 @@ export {
   protocolVersion
 } from "@seedspec/protocol";
 export { SeedSpecError, formatError } from "./errors.js";
-export { computePackageDigest, computeSingleFileDigest } from "./integrity.js";
+export {
+  computeFileSetDigest,
+  computePackageDigest,
+  computeSingleFileDigest
+} from "./integrity.js";
 export { inspectPackage, inspectSpecSource, formatInspection } from "./inspect.js";
 export { flattenManifest, parseSpecSource } from "./manifest.js";
 export {
@@ -46,6 +50,19 @@ export {
   verifyLock,
   writeLock
 } from "./lock.js";
+export {
+  DEFAULT_INSTALL_HARNESSES,
+  INSTALL_HARNESSES,
+  INSTALL_LOCK_FILE,
+  INSTALL_LOCK_VERSION,
+  formatInstall,
+  formatInstallVerification,
+  installPackage,
+  planInstall,
+  readInstallLock,
+  syncInstall,
+  verifyInstall
+} from "./install.js";
 export { startPreviewServer } from "./preview.js";
 export { initPackage, renderInitSpec, slugIdentifier } from "./init.js";
 export {

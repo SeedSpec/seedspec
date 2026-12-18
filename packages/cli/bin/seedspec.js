@@ -13,6 +13,8 @@ import {
   formatConformanceResult,
   formatError,
   formatInspection,
+  formatInstall,
+  formatInstallVerification,
   formatLock,
   formatLockVerification,
   formatModuleFormats,
@@ -20,6 +22,7 @@ import {
   getPackage,
   initPackage,
   inspectPackage,
+  installPackage,
   loadOrCreateProject,
   protocolPackageVersion,
   protocolRelease,
@@ -31,9 +34,11 @@ import {
   saveProject,
   SeedSpecError,
   startPreviewServer,
+  syncInstall,
   updateDesignTable,
   validatePackage,
   validateProject,
+  verifyInstall,
   verifyLock,
   writeLock
 } from "@seedspec/runtime";
@@ -62,6 +67,10 @@ Usage:
   seedspec project <package-path> [--file <project.yaml>] [--json]
       [--profile <id>] [--set <id=value>] [--enable <id>]
   seedspec skill [--output <path>]
+  seedspec install <package-path | SPEC.md> [--harness <id>]... [--dir <project>]
+      [--force] [--dry-run] [--json]
+  seedspec install verify [--dir <project>] [--json]
+  seedspec install sync [--dir <project>] [--dry-run] [--json]
   seedspec conformance [cases.yaml] [--json] [--output <report.json>]
   seedspec version [--json]
 
@@ -73,9 +82,17 @@ caller-supplied evaluator against a workspace; it does not execute files from
 the package. check --output writes JSON: a shaped evidence record when
 verification ran, or the full check report otherwise. Project state lives
 outside the package so it cannot change the package digest.
+
+install validates a package and writes its context modules as Agent Skills
+where existing harnesses look (--harness claude-code: .claude/skills; codex or
+agents: .agents/skills; default agents). Skill modules are copied as-is;
+behavior, reference, and design modules become generated skills. It records
+package and skill digests in .seedspec/install-lock.json; install verify reports drift
+and install sync reinstalls from the recorded sources. It never runs package
+content.
 `;
 
-const BOOLEAN_OPTIONS = new Set(["help", "json", "strict", "force", "inline", "write"]);
+const BOOLEAN_OPTIONS = new Set(["help", "json", "strict", "force", "inline", "write", "dry-run"]);
 const VALUE_OPTIONS = new Set([
   "output",
   "evidence",
@@ -86,9 +103,10 @@ const VALUE_OPTIONS = new Set([
   "id",
   "name",
   "file",
-  "profile"
+  "profile",
+  "dir"
 ]);
-const REPEATABLE_OPTIONS = new Set(["set", "enable"]);
+const REPEATABLE_OPTIONS = new Set(["set", "enable", "harness"]);
 
 function parseArguments(args) {
   const positional = [];
@@ -419,6 +437,49 @@ async function run() {
       await mkdir(path.dirname(target), { recursive: true });
       await copyFile(skillPath, target);
       process.stdout.write(`Skill: ${target}\n`);
+      return;
+    }
+    case "install": {
+      const action = positional[0];
+      if (action === "verify") {
+        assertOptions(options, ["dir", "json"]);
+        requirePositionals(positional, 1, 1, "seedspec install verify [--dir <project>] [--json]");
+        const report = await verifyInstall({ directory: options.get("dir") });
+        process.stdout.write(options.has("json")
+          ? writeJson(report)
+          : `${formatInstallVerification(report)}\n`);
+        if (report.status !== "pass") process.exitCode = 1;
+        return;
+      }
+      if (action === "sync") {
+        assertOptions(options, ["dir", "dry-run", "json"]);
+        requirePositionals(positional, 1, 1, "seedspec install sync [--dir <project>] [--dry-run] [--json]");
+        const synced = await syncInstall({
+          directory: options.get("dir"),
+          dryRun: options.has("dry-run")
+        });
+        process.stdout.write(options.has("json")
+          ? writeJson(synced)
+          : `${synced.packages.length === 0
+            ? `No packages recorded in ${synced.lock}`
+            : synced.packages.map(formatInstall).join("\n\n")}\n`);
+        return;
+      }
+      assertOptions(options, ["harness", "dir", "force", "dry-run", "json"]);
+      requirePositionals(
+        positional,
+        1,
+        1,
+        "seedspec install <package-path | SPEC.md> [--harness <id>]... [--dir <project>] [--force] [--dry-run] [--json]"
+      );
+      assertNotStdin(positional[0], "install");
+      const installed = await installPackage(positional[0], {
+        directory: options.get("dir"),
+        harnesses: options.get("harness") ?? [],
+        force: options.has("force"),
+        dryRun: options.has("dry-run")
+      });
+      process.stdout.write(options.has("json") ? writeJson(installed) : `${formatInstall(installed)}\n`);
       return;
     }
     case "conformance": {

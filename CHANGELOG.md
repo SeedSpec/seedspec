@@ -65,6 +65,30 @@ consumers handle module types, precedence, and package integrity.
 - Collect version, digest, lock, and fixed-input rules in one Integrity
   section.
 
+### `seedspec install`
+
+- Add `seedspec install <package>` to bridge context modules into harnesses
+  that load Agent Skills but do not yet support SeedSpec. It validates the
+  package first and never runs package content.
+- Target harnesses with repeatable `--harness`: `claude-code` writes
+  `.claude/skills/`, and `codex` and `agents` write `.agents/skills/`. The
+  default is `agents`.
+- Copy `skill` modules as-is, with their scripts and resources. Generate a
+  rules skill for each `behavior` module (Outcome as the checks, a
+  look-before-delivering step with how to cite the rule, Recovery, and Known
+  failures, with `strength`, `applies-when`, and `not-when` stated; never the
+  judge block or wording that names the judge), an on-demand skill for each
+  `reference` module, and a `design-<name>` theme skill for each `design`
+  module with its `DESIGN.md` values table and token files, copied as
+  written. Other module types and modules inside bundled packages are not
+  installed; the output lists them with the reason.
+- Record the package digest, harnesses, and each installed skill's digest in
+  `.seedspec/install-lock.json`. `seedspec install verify` reports a changed
+  package and modified or missing skills; `seedspec install sync` reinstalls
+  from the recorded sources and removes skills a package no longer produces.
+- Refuse to overwrite a skill folder the lock does not record unless `--force`
+  is given. `--dry-run` reports the plan without writing.
+
 ## 0.5.0 — 2026-12-12
 
 | Surface | Version |

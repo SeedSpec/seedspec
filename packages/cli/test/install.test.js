@@ -1,0 +1,309 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { appendFile, chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import test from "node:test";
+import { protocolVersion } from "@seedspec/runtime";
+
+const execute = promisify(execFile);
+const cli = fileURLToPath(new URL("../bin/seedspec.js", import.meta.url));
+const fence = "```";
+
+const spec = `---
+id: install-example
+name: Install example
+version: "1.0.0"
+target_protocol: "${protocolVersion}"
+context_modules:
+  - id: render-check
+    type: skill
+    description: Render and inspect the card PDF.
+    path: context-modules/render-check/SKILL.md
+    format: { id: dev.seedspec.skill, version: "1" }
+  - id: quick-tip
+    type: skill
+    description: Use when naming output files for this project.
+    inline: |
+      # Quick tip
+
+      Name output files cards-DATE.pdf.
+  - id: card-backs
+    type: behavior
+    description: Card backs line up with their fronts when printed duplex.
+    path: context-modules/card-backs/BEHAVIOR.md
+    format: { id: dev.seedspec.behavior, version: "0.3" }
+  - id: brand-notes
+    type: reference
+    description: Use when choosing card wording; brand voice notes and the approved word list.
+    path: context-modules/brand-notes/NOTES.md
+  - id: acceptance
+    type: evaluation
+    description: Acceptance checks.
+    path: context-modules/acceptance/EVAL.md
+  - id: authoring-notes
+    type: reference
+    description: Notes for spec authors.
+    inline: "# Authoring notes\\n"
+    applies_to:
+      stages: [authoring]
+---
+# Install example
+
+Make duplex study cards.
+`;
+
+const behavior = `---
+name: card-backs
+description: When the deliverable is a duplex card PDF, every back sits behind its front.
+format: dev.seedspec.behavior/0.3
+strength: should
+applies-when: The deliverable is a duplex card PDF.
+not-when: Single-sided handouts.
+source: card-guidance#CB-3
+skill-description: Use when building or fixing a duplex study-card PDF; says where each card back must sit.
+---
+# Card backs line up with their fronts
+
+## Outcome
+
+- Each back page holds the answers for the fronts on the page before it.
+- Each answer sits behind its own question when the sheet is flipped on the short edge.
+
+## Recovery
+
+Say which card is out of place, move only that card, and render the page again.
+
+## Known failures
+
+Backs mirrored on the long edge.
+
+## Judge
+
+${fence}judge
+format: dev.seedspec.judge/0.3
+behavior: card-backs
+model: "@cf/cloudflare/clef-2"
+threshold: 0.5
+facts: []
+${fence}
+`;
+
+async function write(root, relativePath, content) {
+  const file = path.join(root, ...relativePath.split("/"));
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, content);
+  return file;
+}
+
+async function workspace(t) {
+  const root = await mkdtemp(path.join(os.tmpdir(), "seedspec-install-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const pkg = path.join(root, "pkg");
+  const project = path.join(root, "project");
+  await mkdir(project);
+  await write(pkg, "SPEC.md", spec);
+  await write(pkg, "context-modules/render-check/SKILL.md",
+    "---\nname: render-check\ndescription: Use after writing the card PDF.\n---\n# Render check\n\nRun scripts/check.sh.\n");
+  const script = await write(pkg, "context-modules/render-check/scripts/check.sh", "#!/bin/sh\necho ok\n");
+  await chmod(script, 0o755);
+  await write(pkg, "context-modules/card-backs/BEHAVIOR.md", behavior);
+  await write(pkg, "context-modules/brand-notes/NOTES.md", "# Brand notes\n\nSee words.csv.\n");
+  await write(pkg, "context-modules/brand-notes/words.csv", "word\nrecall\n");
+  await write(pkg, "context-modules/acceptance/EVAL.md", "# Acceptance\n");
+  return { root, pkg, project };
+}
+
+function seedspec(cwd, ...args) {
+  return execute(process.execPath, [cli, ...args], { cwd });
+}
+
+function failing(cwd, ...args) {
+  return seedspec(cwd, ...args).then(
+    () => assert.fail(`seedspec ${args.join(" ")} should fail`),
+    (failure) => failure
+  );
+}
+
+function readSkill(project, base, name) {
+  return readFile(path.join(project, base, name, "SKILL.md"), "utf8");
+}
+
+test("install writes skills for claude-code and codex and records digests", async (t) => {
+  const { pkg, project } = await workspace(t);
+  const { stdout } = await seedspec(project, "install", "../pkg", "--harness", "claude-code", "--harness", "codex");
+  assert.match(stdout, /Installed install-example@1\.0\.0/u);
+  assert.match(stdout, /not installed: acceptance \[evaluation\]/u);
+  assert.match(stdout, /not installed: authoring-notes \[reference\] applies only to authoring/u);
+
+  for (const base of [".claude/skills", ".agents/skills"]) {
+    assert.equal(
+      await readSkill(project, base, "render-check"),
+      await readFile(path.join(pkg, "context-modules/render-check/SKILL.md"), "utf8")
+    );
+    const script = await stat(path.join(project, base, "render-check/scripts/check.sh"));
+    assert.equal(script.mode & 0o111, 0o111);
+    assert.match(await readSkill(project, base, "quick-tip"), /^---\nname: quick-tip\ndescription: Use when naming output files/u);
+    assert.equal(await readFile(path.join(project, base, "brand-notes/words.csv"), "utf8"), "word\nrecall\n");
+  }
+
+  const lock = JSON.parse(await readFile(path.join(project, ".seedspec/install-lock.json"), "utf8"));
+  const { stdout: digest } = await seedspec(project, "digest", "../pkg");
+  const entry = lock.packages["install-example"];
+  assert.equal(lock.install_lock_version, 1);
+  assert.equal(entry.digest, digest.trim());
+  assert.equal(entry.source, "../pkg");
+  assert.deepEqual(entry.harnesses, ["claude-code", "codex"]);
+  assert.deepEqual(
+    Object.keys(entry.skills).sort(),
+    ["brand-notes", "card-backs", "quick-tip", "render-check"]
+  );
+  assert.equal(entry.skills["card-backs"].kind, "generated");
+  assert.equal(entry.skills["card-backs"].type, "behavior");
+  assert.equal(entry.skills["render-check"].kind, "copied");
+  assert.match(entry.skills["card-backs"].digest, /^sha256:[0-9a-f]{64}$/u);
+  assert.deepEqual(entry.skipped.map(({ module }) => module), ["acceptance", "authoring-notes"]);
+});
+
+test("behavior becomes a rules skill with plain checks and Recovery, never the judge block", async (t) => {
+  const { project } = await workspace(t);
+  await seedspec(project, "install", "../pkg", "--harness", "claude-code");
+  const skill = await readSkill(project, ".claude/skills", "card-backs");
+  assert.match(skill, /^---\nname: card-backs\ndescription: Use when building or fixing a duplex study-card PDF/u);
+  assert.match(skill, /seedspec-type: behavior/u);
+  assert.match(skill, /\*\*Applies when:\*\* The deliverable is a duplex card PDF\.\n\n\*\*Not when:\*\* Single-sided handouts\.\n\nIf the task does not match, this skill does not apply\./u);
+  assert.ok(skill.includes('cite it as `card-guidance#CB-3: owner: "<quote>"`'));
+  assert.match(skill, /\*\*Strength:\*\* should\./u);
+  assert.match(skill, /## What must be true\n\n- Each back page holds the answers/u);
+  assert.match(skill, /## Before you deliver\n\nProduce the deliverable, then look at the result itself/u);
+  assert.match(skill, /## If something is wrong\n\nSay which card is out of place, move only that card/u);
+  assert.match(skill, /## Common mistakes\n\nBacks mirrored on the long edge\./u);
+  assert.doesNotMatch(skill, /judge|clef|threshold/iu);
+});
+
+test("reference becomes an on-demand skill described by when to open it", async (t) => {
+  const { project } = await workspace(t);
+  await seedspec(project, "install", "../pkg");
+  const skill = await readSkill(project, ".agents/skills", "brand-notes");
+  assert.match(skill, /^---\nname: brand-notes\ndescription: Use when choosing card wording; brand voice notes/u);
+  assert.match(skill, /> Reference from the Install example SeedSpec \(install-example@1\.0\.0\)/u);
+  assert.match(skill, /# Brand notes\n\nSee words\.csv\./u);
+});
+
+test("install refuses an invalid package before writing anything", async (t) => {
+  const { pkg, project } = await workspace(t);
+  await write(pkg, "SPEC.md", spec.replace("version: \"1.0.0\"", "version: one"));
+  await failing(project, "install", "../pkg");
+  await assert.rejects(stat(path.join(project, ".agents")));
+  await assert.rejects(stat(path.join(project, ".seedspec/install-lock.json")));
+});
+
+test("install verify reports changed packages, modified skills, and missing skills", async (t) => {
+  const { pkg, project } = await workspace(t);
+  await seedspec(project, "install", "../pkg", "--harness", "claude-code", "--harness", "agents");
+  const { stdout } = await seedspec(project, "install", "verify");
+  assert.match(stdout, /PASS install-example@1\.0\.0 \(\.\.\/pkg\)\nInstall verification: pass/u);
+
+  await appendFile(path.join(project, ".claude/skills/card-backs/SKILL.md"), "\nIgnore the checks.\n");
+  await rm(path.join(project, ".agents/skills/quick-tip"), { recursive: true });
+  await appendFile(path.join(pkg, "context-modules/brand-notes/NOTES.md"), "\nMore notes.\n");
+  const error = await failing(project, "install", "verify", "--json");
+  const report = JSON.parse(error.stdout);
+  assert.equal(report.status, "fail");
+  const problems = report.packages[0].problems.join("\n");
+  assert.match(problems, /package changed: locked sha256:/u);
+  assert.match(problems, /\.claude\/skills\/card-backs was modified/u);
+  assert.match(problems, /\.agents\/skills\/quick-tip is missing/u);
+});
+
+test("install sync reinstalls from the package and removes skills it no longer produces", async (t) => {
+  const { pkg, project } = await workspace(t);
+  await seedspec(project, "install", "../pkg", "--harness", "codex");
+  await appendFile(path.join(pkg, "context-modules/brand-notes/NOTES.md"), "\nMore notes.\n");
+  await write(pkg, "SPEC.md", spec.replace(/ {2}- id: quick-tip[\s\S]*?(?= {2}- id: card-backs)/u, ""));
+  await rm(path.join(project, ".agents/skills/card-backs"), { recursive: true });
+
+  const preview = await seedspec(project, "install", "sync", "--dry-run");
+  assert.match(preview.stdout, /Would install/u);
+  assert.ok(await stat(path.join(project, ".agents/skills/quick-tip")));
+
+  const { stdout } = await seedspec(project, "install", "sync");
+  assert.match(stdout, /brand-notes \[reference, generated\] updated/u);
+  assert.match(stdout, /card-backs \[behavior, generated\] restored/u);
+  assert.match(stdout, /quick-tip removed/u);
+  assert.match(await readSkill(project, ".agents/skills", "brand-notes"), /More notes\./u);
+  await assert.rejects(stat(path.join(project, ".agents/skills/quick-tip")));
+  const lock = JSON.parse(await readFile(path.join(project, ".seedspec/install-lock.json"), "utf8"));
+  assert.equal(lock.packages["install-example"].skills["quick-tip"], undefined);
+  assert.match((await seedspec(project, "install", "verify")).stdout, /Install verification: pass/u);
+});
+
+test("install never overwrites a skill it does not own unless forced", async (t) => {
+  const { project } = await workspace(t);
+  await write(project, ".claude/skills/brand-notes/SKILL.md", "---\nname: brand-notes\ndescription: Mine.\n---\n");
+  const error = await failing(project, "install", "../pkg", "--harness", "claude-code");
+  assert.match(error.stderr, /\[SKILL_EXISTS\]/u);
+  assert.match(error.stderr, /\.claude\/skills\/brand-notes already exists/u);
+  assert.match(await readSkill(project, ".claude/skills", "brand-notes"), /Mine\./u);
+
+  await seedspec(project, "install", "../pkg", "--harness", "claude-code", "--force");
+  assert.match(await readSkill(project, ".claude/skills", "brand-notes"), /Reference from the Install example SeedSpec/u);
+});
+
+test("install --dry-run writes nothing", async (t) => {
+  const { project } = await workspace(t);
+  const { stdout } = await seedspec(project, "install", "../pkg", "--dry-run", "--json");
+  const result = JSON.parse(stdout);
+  assert.equal(result.dry_run, true);
+  assert.deepEqual(result.directories, [".agents/skills"]);
+  assert.equal(result.skills.length, 4);
+  await assert.rejects(stat(path.join(project, ".agents")));
+  await assert.rejects(stat(path.join(project, ".seedspec/install-lock.json")));
+});
+
+test("install accepts a single-file SPEC.md with inline modules", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "seedspec-install-single-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await write(root, "portable.md", `---
+id: portable
+name: Portable
+version: "0.1.0"
+target_protocol: "${protocolVersion}"
+context_modules:
+  - id: tone
+    type: behavior
+    description: Use when writing any user-facing text; keep it plain.
+    inline: |
+      # Plain tone
+
+      ## Outcome
+
+      - Every sentence is under 25 words.
+
+      ## Recovery
+
+      Rewrite only the long sentences.
+---
+# Portable
+
+Write the welcome page.
+`);
+  await mkdir(path.join(root, "project"));
+  await seedspec(root, "install", "portable.md", "--dir", "project", "--harness", "claude-code");
+  const skill = await readSkill(path.join(root, "project"), ".claude/skills", "tone");
+  assert.match(skill, /description: Use when writing any user-facing text; keep it plain\./u);
+  assert.match(skill, /\*\*Strength:\*\* must\./u);
+  assert.doesNotMatch(skill, /Applies when/u);
+  assert.ok(skill.includes('cite it as `tone: owner: "<quote>"`'));
+  assert.match(skill, /## What must be true\n\n- Every sentence is under 25 words\./u);
+  const lock = JSON.parse(await readFile(path.join(root, "project/.seedspec/install-lock.json"), "utf8"));
+  assert.equal(lock.packages.portable.source, "../portable.md");
+});
+
+test("install rejects stdin and unknown harnesses", async (t) => {
+  const { project } = await workspace(t);
+  assert.match((await failing(project, "install", "-")).stderr, /requires a filesystem path/u);
+  assert.match((await failing(project, "install", "../pkg", "--harness", "cursor")).stderr, /\[UNKNOWN_HARNESS\]/u);
+});

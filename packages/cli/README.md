@@ -21,6 +21,10 @@ npx @seedspec/cli preview ./package [--port <number>]
 npx @seedspec/cli project ./package [--file <project.yaml>] [--json]
     [--profile <id>] [--set <id=value>] [--enable <id>]
 npx @seedspec/cli skill [--output ./SKILL.md]
+npx @seedspec/cli install ./package [--harness claude-code|codex|agents]...
+    [--dir ./project] [--force] [--dry-run] [--json]
+npx @seedspec/cli install verify [--dir ./project] [--json]
+npx @seedspec/cli install sync [--dir ./project] [--dry-run] [--json]
 npx @seedspec/cli conformance [cases.yaml] [--json] [--output <report.json>]
 npx @seedspec/cli version [--json]
 ```
@@ -34,6 +38,49 @@ JSON: a shaped evidence record when verification ran, or the full check report
 otherwise. `init` writes `SPEC.md` and can print the created record as JSON.
 `project` writes adopter selections outside the package. `skill` prints or
 copies the consumer implementation skill.
+
+## Installing context modules as skills
+
+`install` is a bridge for harnesses that load Agent Skills but do not support
+SeedSpec yet. It validates the package, then writes one skill folder per
+installable module into the project (`--dir`, default the current directory):
+
+| `--harness` | Skills directory |
+| --- | --- |
+| `claude-code` | `.claude/skills/` |
+| `codex` | `.agents/skills/` |
+| `agents` (default) | `.agents/skills/` |
+
+| Module type | Installed as |
+| --- | --- |
+| `skill` | The module folder, copied as-is. A `SKILL.md` without frontmatter gets `name` and `description` from the module declaration. |
+| `behavior` | A generated rules skill: Outcome as the checks, a look-before-delivering step, Recovery, and Known failures as common mistakes. `strength`, `applies-when`, and `not-when` are stated in the body, with how to cite the rule (`source` or the behavior name) in delivery notes. The judge block is never copied, and a module whose generated skill would still contain a judge block or name the judge (Clef, noul, decision model) is not installed. |
+| `reference` | A generated on-demand skill. Its description is the reference's `description`, which should say when to open it. Data files beside the entrypoint are copied. |
+| `design` | A generated `design-<name>` skill that tells the builder to compile the values into its theme, with the `DESIGN.md` prose and values table and every token file beside it. The table is copied, not regenerated. |
+| `intent`, `evaluation`, `policy`, `implementation-profile` | Not installed; the output lists them with the reason. |
+
+Modules whose `applies_to.stages` names neither `implementation` nor
+`verification` are not installed. Only the package's own modules are
+installed; modules inside bundled packages are not.
+
+`.seedspec/install-lock.json` records each package's source (relative to the
+project directory), digest, harnesses, and the digest of every installed skill
+folder. `install verify` exits nonzero when the
+package changed or an installed skill was modified or removed. `install sync`
+reinstalls every recorded package from its source, restores modified skills,
+and removes skills a package no longer produces. `install` refuses to replace a
+skill folder that the lock does not record unless `--force` is given.
+
+What the bridge loses compared with a harness that supports SeedSpec:
+
+- No independent judge. A behavior becomes instructions the builder checks
+  against its own work; its report is not evidence, there is no feedback loop,
+  and `strength` is only words.
+- A reference is framed as a skill; that it is not normative is one sentence.
+- A design module gives the builder values to compile; nothing compiles the
+  theme or checks the rendered values.
+- Opening a skill is up to the model and the harness, and `applies_to`
+  scoping beyond stages is not carried.
 
 This family does not accept packages from a previous family. The CLI is
 experimental; pin exact versions.
