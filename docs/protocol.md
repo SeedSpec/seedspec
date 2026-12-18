@@ -580,9 +580,21 @@ When package parts disagree, the higher item wins:
 
 A bundled package carries guidance from its author, such as a vendor. The
 root package can override it in prose or in a module. A context module copied
-into the root package belongs to the root package. Conflicts nobody resolved
-go to the owner. A consumer does not settle them by pressing the implementing
-agent.
+into the root package belongs to the root package.
+
+Precedence is owner facts over vendor rules, not only owner items over vendor
+items. A value, behavior, or condition the owner asked for outranks every rule
+in a bundled package, including rules the bundled package marks as required.
+A vendor rule that would change something the owner asked for is a conflict
+even when the owner never named that rule, and the owner wins. When following
+the owner already gives what the rule asks, there is no conflict.
+
+Applicability is decided per clause. A rule that bundles several clauses
+applies each clause under its own condition: a clause whose condition is false
+does not ride along with a sibling clause that applies.
+
+Conflicts nobody resolved go to the owner. A consumer does not settle them by
+pressing the implementing agent.
 
 ## Integrity
 
