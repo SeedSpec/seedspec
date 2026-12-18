@@ -34,7 +34,7 @@ the module as Markdown.
 | `policy` | What is required, permitted, or forbidden while working | Shown first; enforceable parts compiled to environment controls |
 | `reference` | Supporting facts and source material | Listed by description; opened on request |
 | `implementation-profile` | One way to build the destination | Selected profile shown during implementation |
-| `design` | Named design values to apply and check exactly | Values compiled to a theme and checked |
+| `design` | Named design values (color, type, spacing, radii, strokes, motion) | Values compiled to a theme and checked exactly; look rules stay in behaviors |
 
 ## Formats
 
