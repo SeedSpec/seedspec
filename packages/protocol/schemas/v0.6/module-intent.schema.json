@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-intent.schema.json",
   "title": "SeedSpec intent module frontmatter (format dev.seedspec.intent, version 0.2)",
-  "description": "Minimal frontmatter for an intent module: the body is Markdown that extends SPEC.md, such as owner decisions.",
+  "description": "Minimal frontmatter for an intent module: the body is Markdown that extends SPEC.md, such as owner decisions. overrides is how the owner overrides a module of a bundled package, including a must.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -24,6 +24,33 @@
     },
     "format": {
       "const": "dev.seedspec.intent/0.2"
+    },
+    "overrides": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Modules of directly bundled packages that the owner overrides, including a must. A consumer honours the overrides in the root package's intent modules: it treats each target as not applying and does not judge or install it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "module",
+          "reason"
+        ],
+        "properties": {
+          "module": {
+            "type": "string",
+            "pattern": "^[^/\\s]+/[^/\\s]+$",
+            "description": "<bundled-package-id>/<module-id>: a context module of a package the root package bundles directly."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "pattern": "^[^\\r\\n]+$",
+            "description": "One line saying why."
+          }
+        }
+      }
     }
   }
 }

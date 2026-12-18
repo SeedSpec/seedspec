@@ -39,7 +39,9 @@ consumers handle module types, precedence, and package integrity.
   `dev.seedspec.design/0.1` (token files a strict profile of DTCG 2025.10, one
   per mode, with optional `dev.seedspec.binding` extensions). Intent,
   reference, and implementation-profile frontmatter is `name`, `description`,
-  and `format`. The Agent Skills ID `io.agentskills.skill` is accepted as an
+  and `format`; intent adds optional `overrides`
+  (`{module: <bundled-package-id>/<module-id>, reason}`), and validation
+  fails when a target does not exist (`INVALID_CROSS_REFERENCE`). The Agent Skills ID `io.agentskills.skill` is accepted as an
   alias with a warning.
 - Reserve format IDs starting with `dev.seedspec.`: an ID or version that is
   not built in is an error (`UNKNOWN_SEEDSPEC_FORMAT`).
@@ -74,8 +76,8 @@ consumers handle module types, precedence, and package integrity.
 - Define precedence: the owner's request, then the root `SPEC.md`, then root
   modules, then bundled packages within their scope. Owner facts outrank
   vendor rules, including required ones and conflicts the owner never named.
-  Applicability is decided per clause. Overriding a vendor `must` needs an
-  owner decision recorded in the root package.
+  Applicability is decided per clause. An owner overrides a bundled module,
+  `must` included, only with an `overrides` entry in a root intent module.
 - Collect version, digest, lock, and fixed-input rules in one Integrity
   section.
 

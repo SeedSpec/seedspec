@@ -458,8 +458,16 @@ cases:
       code: UNKNOWN_SEEDSPEC_FORMAT
 
   - id: validate-owner-vendor
-    description: An owner package with its own modules and a bundled vendor package whose behavior is a must validates; the owner's override is a decision recorded in an owner intent module.
+    description: An owner package with its own modules and a bundled vendor package whose behavior is a must validates; the owner overrides that behavior with an overrides entry in an owner intent module.
     operation: validate
     package: fixtures/owner-vendor
     expect:
       result: pass
+
+  - id: reject-unknown-override-target
+    description: An intent overrides entry must name a context module of a directly bundled package.
+    operation: validate
+    package: fixtures/invalid-override-target
+    expect:
+      result: fail
+      code: INVALID_CROSS_REFERENCE

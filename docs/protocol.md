@@ -508,7 +508,7 @@ an unknown format.
 
 | Format `id` | Versions | Type | Entrypoint | Frontmatter |
 | --- | --- | --- | --- | --- |
-| `dev.seedspec.intent` | `0.2` | `intent` | any Markdown | `name`, `description`, `format` |
+| `dev.seedspec.intent` | `0.2` | `intent` | any Markdown | `name`, `description`, `format`, optional `overrides` |
 | `dev.seedspec.skill` | `1` | `skill` | `SKILL.md` | Agent Skills 1 fields |
 | `dev.seedspec.behavior` | `0.3` | `behavior` | `BEHAVIOR.md` | `name`, `description`, `format`, optional `strength`, `applies-when` |
 | `dev.seedspec.evaluation` | `0.2` | `evaluation` | any Markdown | `name`, `description`, `format`, `checks` |
@@ -719,7 +719,7 @@ When package parts disagree, the higher item wins:
    scope. A deeper bundled package ranks below its parent.
 
 A bundled package carries guidance from its author, such as a vendor. The
-root package can override it in prose or in a module. A context module copied
+root package can override its modules (see below). A context module copied
 into the root package belongs to the root package.
 
 Precedence is owner facts over vendor rules, not only owner items over vendor
@@ -733,10 +733,23 @@ Applicability is decided per clause. A rule that bundles several clauses
 applies each clause under its own condition: a clause whose condition is false
 does not ride along with a sibling clause that applies.
 
-Overriding a rule the vendor marks as required (`must`) needs an owner
-decision recorded in the root package, in `SPEC.md` or an intent module, that
-names the overridden module. An implementing agent's note that quotes the owner
-can raise a conflict, but never overrides a rule by itself.
+An owner overrides a bundled module, including one the vendor marks as
+required (`must`), in exactly one way: an `overrides` entry in the frontmatter
+of an intent module in the root package that declares the
+`dev.seedspec.intent` format.
+
+```yaml
+overrides:
+  - module: print-kit/bleed-margins
+    reason: Cards are cut by hand from plain A4, so pages have no bleed.
+```
+
+`module` is `<bundled-package-id>/<module-id>`, naming a context module of a
+package the root package bundles directly, and `reason` is one line. Validation
+fails when the target does not exist (`INVALID_CROSS_REFERENCE`). A consumer
+treats an overridden module as not applying and does not judge or install it.
+Prose in `SPEC.md` can raise a conflict, and so can an implementing agent's
+note that quotes the owner, but neither overrides a module by itself.
 
 Conflicts nobody resolved go to the owner. A consumer does not settle them by
 pressing the implementing agent.
