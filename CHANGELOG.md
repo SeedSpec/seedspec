@@ -49,7 +49,9 @@ consumers handle module types, precedence, and package integrity.
 ### Precedence and integrity
 
 - Define precedence: the owner's request, then the root `SPEC.md`, then root
-  modules, then bundled packages within their scope.
+  modules, then bundled packages within their scope. Owner facts outrank
+  vendor rules, including required ones and conflicts the owner never named.
+  Applicability is decided per clause.
 - Collect version, digest, lock, and fixed-input rules in one Integrity
   section.
 

@@ -26,6 +26,11 @@ A bundled package can carry a vendor's guidance. The root package wins
 when the two disagree, and a deeper package ranks below its parent. See
 Precedence in `protocol.md`.
 
+Read it as owner facts over vendor rules. A vendor rule such as "a rate with
+no records shows a dash" must not replace a percentage the owner asked for,
+even if the owner never mentions the rule. Check what the owner asked for
+first, then apply vendor rules clause by clause where their conditions hold.
+
 Semantic composition questions stay review. Do not fail resolution
 because a vocabulary word is missing from another package's YAML.
 
