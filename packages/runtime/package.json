@@ -1,7 +1,7 @@
 {
   "name": "@seedspec/runtime",
-  "version": "0.5.0",
-  "description": "Structural validation, inspection, and check reports for SeedSpec Protocol 0.5 packages",
+  "version": "0.6.0",
+  "description": "Structural validation, inspection, and check reports for SeedSpec Protocol 0.6 packages",
   "keywords": [
     "seedspec",
     "agents",
@@ -25,7 +25,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@seedspec/protocol": "0.5.0",
+    "@seedspec/protocol": "0.6.0",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "yaml": "^2.8.0"

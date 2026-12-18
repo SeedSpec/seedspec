@@ -3,7 +3,7 @@ id: anchored-capability
 name: Anchored capability
 kind: feature
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 success:
   criteria:
     - id: configured-destination

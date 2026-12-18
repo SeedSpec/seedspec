@@ -1,4 +1,4 @@
-# SeedSpec Protocol 0.5 operations
+# SeedSpec Protocol 0.6 operations
 
 The protocol defines four package operations. Each operation is offline and
 treats package content as untrusted input.
@@ -82,7 +82,7 @@ Review flattened output before it replaces authored sources.
 
 ## Runtime tooling
 
-These commands use the 0.5 package structure. They are not protocol conformance
+These commands use the 0.6 package structure. They are not protocol conformance
 operations. Validation still does not prove implementation conformance.
 
 ### `check`

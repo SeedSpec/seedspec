@@ -1,0 +1,8 @@
+{
+  "color": {
+    "$type": "color",
+    "accent": {
+      "$value": { "colorSpace": "srgb", "components": [0.722, 0.259, 0.18], "hex": "#b8422e" }
+    }
+  }
+}

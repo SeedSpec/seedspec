@@ -2,7 +2,7 @@ id: merged-sections
 name: Base name
 kind: workflow
 version: "1.2.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 success:
   criteria:
     - id: complete

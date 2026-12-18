@@ -1,6 +1,6 @@
 # `@seedspec/cli`
 
-Reference command-line interface for the SeedSpec Protocol 0.5 structural core.
+Reference command-line interface for the SeedSpec Protocol 0.6 structural core.
 `seedspec --help` is the live command list if this page drifts.
 
 ```bash

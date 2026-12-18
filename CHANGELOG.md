@@ -5,6 +5,37 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
+## 0.6.0 — Unreleased
+
+| Surface | Version |
+| --- | --- |
+| Protocol family | `0.6` |
+| Exact protocol release / `@seedspec/protocol` | `0.6.0` |
+| Conformance suite | `0.6.0` |
+| `@seedspec/runtime` | `0.6.0` |
+| `@seedspec/cli` | `0.6.0` |
+
+Experimental. Protocol 0.6 adds a `design` context-module type and states how
+consumers handle module types, precedence, and package integrity.
+
+### Context modules
+
+- Add the `design` context-module type for named design values. Design modules
+  use a `DESIGN.md` entrypoint; token files sit beside it.
+- State that the type tells a consumer how to handle a module, and that an
+  unhandled type or unknown format remains readable Markdown with nothing
+  enforced.
+- State that the implementing agent reads module content for itself and that
+  declaring a module, format, script, check, or URL never installs, executes,
+  or fetches anything.
+
+### Precedence and integrity
+
+- Define precedence: the owner's request, then the root `SPEC.md`, then root
+  modules, then bundled packages within their scope.
+- Collect version, digest, lock, and fixed-input rules in one Integrity
+  section.
+
 ## 0.5.0 — 2026-12-12
 
 | Surface | Version |

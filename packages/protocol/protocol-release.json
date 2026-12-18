@@ -1,38 +1,38 @@
 {
   "manifest_version": "1",
-  "protocol_family": "0.5",
-  "release_id": "0.5.0",
+  "protocol_family": "0.6",
+  "release_id": "0.6.0",
   "status": "experimental",
   "schema_package": {
     "name": "@seedspec/protocol",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "schemas": [
     {
-      "path": "schemas/v0.5/conformance-report.schema.json",
-      "digest": "sha256:c20eb352ae2d5c2068ae55d77982e732d4c0acd106c6b69754c066c372af0640"
+      "path": "schemas/v0.6/conformance-report.schema.json",
+      "digest": "sha256:11ea30899aec6aac125e387d2948966aaaffe9764912793fe29d41bbc939eefd"
     },
     {
-      "path": "schemas/v0.5/conformance.schema.json",
-      "digest": "sha256:6547dce86de7448afee29216ceb5f787d2fcea8564f838866ee6ea3033af23b2"
+      "path": "schemas/v0.6/conformance.schema.json",
+      "digest": "sha256:edc2de98f49704002c2ac5a28af09a9fc6006e8737451bbc7f80565652c63a87"
     },
     {
-      "path": "schemas/v0.5/seedspec.schema.json",
-      "digest": "sha256:389f65517dc787dcabba5bd96e69e50b29eb3797b1a1972bd733ced261e5005b"
+      "path": "schemas/v0.6/seedspec.schema.json",
+      "digest": "sha256:cd40e0eddc6e780695670d81377c06c29f7fc30fa894e8b0a431c2f779e34929"
     }
   ],
   "documents": [
     {
       "path": "documents/01-language.md",
-      "digest": "sha256:ab2630cb308cbc4c00475102072f0ae47c90bf66ed28c7eb7df0f95fead6605d"
+      "digest": "sha256:e9908674987b31b0c581c6c1bccde0d7427fc3e224001ccfe16e333240d6fb10"
     },
     {
       "path": "documents/protocol.md",
-      "digest": "sha256:b9412ebe99ebdf44f512594573d13d9658c50f28de7eadbca82e114a53d2d07b"
+      "digest": "sha256:afdfbc502bbd079cda8a3c8be7cfe151a2179bd76f6edc663318d5c863009131"
     },
     {
       "path": "documents/operations.md",
-      "digest": "sha256:e5819ef3c8dfbfe55416547120576ef35db0cbaf240daf3b38dceca3b7b9b765"
+      "digest": "sha256:3d042bea68df2977848bee53aad44441d5f0c78ab9c707e08147e2ad4eac3ab8"
     }
   ],
   "operations": [
@@ -42,20 +42,20 @@
     "flatten"
   ],
   "conformance": {
-    "suite_version": "0.5.0",
+    "suite_version": "0.6.0",
     "index": "conformance/cases.yaml",
     "bundle": "conformance-bundle.json",
-    "index_digest": "sha256:c8f43978b8a5637232e3998275d5d96d2f1b5bd73990d1fb85c64ed19b20334f",
-    "bundle_digest": "sha256:7df798b9ed8a9cf15e3b9caf99ccbe85853170675ee8cbcca2da195f6310fd2b"
+    "index_digest": "sha256:d2d43f87cc160f89ed88452003e19fd012e15a10ae57247b9ca1fc8001b37d78",
+    "bundle_digest": "sha256:d75ad7cab1fb838e7466248a837fe47cc02829a8d88b41d318191f610c33dc5b"
   },
   "implementations": {
     "runtime": {
       "name": "@seedspec/runtime",
-      "version": "0.5.0"
+      "version": "0.6.0"
     },
     "cli": {
       "name": "@seedspec/cli",
-      "version": "0.5.0"
+      "version": "0.6.0"
     }
   },
   "source": {

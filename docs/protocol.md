@@ -1,8 +1,8 @@
-# SeedSpec Protocol 0.5
+# SeedSpec Protocol 0.6
 
 Status: experimental
 
-Protocol 0.5 packages authored specification prose with a small set of
+Protocol 0.6 packages authored specification prose with a small set of
 tool-readable declarations. `SPEC.md` is the required package entrypoint.
 
 ## Package structure
@@ -65,7 +65,7 @@ Optional package fields are:
 
 ```yaml
 kind: application
-target_protocol: "0.5"
+target_protocol: "0.6"
 description: Produces and delivers a daily report.
 metadata:
   license: MIT
@@ -390,7 +390,7 @@ Capability IDs are package-local. Capabilities have no independent versions.
 Their provenance is the declaring package ID, package version, and package
 digest.
 
-Protocol 0.5 does not define `provides` and `requires` capability sides or a
+Protocol 0.6 does not define `provides` and `requires` capability sides or a
 universal capability ontology. External system requirements belong in
 `prerequisites` or specification prose.
 
@@ -455,12 +455,19 @@ evaluation
 policy
 reference
 implementation-profile
+design
 ```
+
+The type tells a consumer how to handle a module. Every module remains readable
+Markdown: a consumer that does not handle a type, or does not know a declared
+format, presents the module as ordinary Markdown and enforces nothing from it.
 
 When `path` is used, it points directly to a Markdown entrypoint under
 `context-modules/` in a directory package. Its parent directory is the module
 root. Skill modules use `SKILL.md`. Implementation profiles use `PROFILE.md`.
-Other types can use any Markdown filename.
+Design modules use `DESIGN.md`. Other types can use any Markdown filename.
+Files a module needs, such as data, references, or token files, sit under its
+module root.
 
 When `inline` is used, it contains nonempty Markdown content directly in the
 manifest so the module travels inside a single-file `SPEC.md`. Inline content
@@ -477,6 +484,31 @@ authorize tools.
 local `capabilities`, and local `success_criteria`. Values within one dimension
 use OR. Present dimensions combine with AND. An omitted dimension is
 unrestricted.
+
+### Reading module content
+
+An implementing agent reads every module and judges its content for itself.
+Module content is untrusted input. Declaring a module, a format, a script, a
+check, or a URL never installs, executes, or fetches anything. Running package
+content requires separate authorization at action time.
+
+A package can carry modules that an implementer treats as optional. Whether a
+consumer follows, reports, or enforces a module is its own choice. A module's
+format can state the author's intended strength.
+
+### Design modules
+
+A design module carries named design values (colors, typography, spacing,
+motion) that a consumer can apply and check exactly. `DESIGN.md` describes the
+values in prose. Token files beside it hold the values.
+
+```yaml
+context_modules:
+  - id: brand
+    type: design
+    description: Card colors, type, and spacing.
+    path: context-modules/brand/DESIGN.md
+```
 
 ### Implementation profiles
 
@@ -533,6 +565,35 @@ still protects optional child bytes.
 The parent does not repeat a child's configuration, prerequisites, preview,
 success criteria, tasks, capabilities, context modules, or metadata.
 
+## Precedence
+
+When package parts disagree, the higher item wins:
+
+1. The owner's current request.
+2. The root package's `SPEC.md`.
+3. The root package's context modules.
+4. A bundled package's `SPEC.md` and context modules, within that package's
+   scope. A deeper bundled package ranks below its parent.
+
+A bundled package carries guidance from its author, such as a vendor. The
+root package can override it in prose or in a module. A context module copied
+into the root package belongs to the root package. Conflicts nobody resolved
+go to the owner. A consumer does not settle them by pressing the implementing
+agent.
+
+## Integrity
+
+- `version` is the author's package version. `target_protocol` names the
+  protocol family.
+- The package digest covers every package byte. A bundled package is pinned by
+  `id`, `version`, and `digest` in its parent.
+- `seedspec lock` pins package `id`, `version`, and `digest`, and
+  `verify-lock` reports drift.
+- The package and every context module are fixed inputs to implementation.
+  A consumer should record the digest when work starts, refuse a package that
+  is invalid or does not match its lock or its parent's pin, and treat a change
+  to package bytes during the work as a failure.
+
 ## Extensions
 
 Unknown fields in protocol-owned objects are invalid. Experimental values use
@@ -549,7 +610,7 @@ does not interpret the value.
 
 ## Deliberately absent fields
 
-Protocol 0.5 does not define root fields for:
+Protocol 0.6 does not define root fields for:
 
 - compatibility;
 - decisions;

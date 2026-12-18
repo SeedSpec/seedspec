@@ -2,7 +2,7 @@
 id: prerequisites-sections
 name: Prerequisites sections
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 capabilities:
   items:
     - id: release-notes

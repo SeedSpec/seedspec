@@ -28,7 +28,7 @@ Normative:
 - [Protocol](docs/protocol.md)
 - [Operations](docs/operations.md)
 - [Conformance suite](packages/protocol/conformance/cases.yaml)
-- [`seedspec.schema.json`](packages/protocol/schemas/v0.5/seedspec.schema.json)
+- [`seedspec.schema.json`](packages/protocol/schemas/v0.6/seedspec.schema.json)
 
 Informative. These explain what may enter a package. They add no
 requirements beyond the protocol.

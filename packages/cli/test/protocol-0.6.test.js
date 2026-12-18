@@ -43,12 +43,12 @@ async function writeSpec(root, body) {
 }
 
 async function minimumPackage() {
-  const root = await mkdtemp(path.join(os.tmpdir(), "seedspec-cli-0.5-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "seedspec-cli-0.6-"));
   return writeSpec(root, `---
 id: cli-example
 name: CLI example
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 ---
 # CLI
 `);
@@ -62,7 +62,7 @@ id: cli-example
 name: CLI example
 kind: application
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 success:
   criteria:
     - id: done
@@ -81,17 +81,17 @@ context_modules:
   return root;
 }
 
-test("validate and inspect use Protocol 0.5 identity", async () => {
+test("validate and inspect use Protocol 0.6 identity", async () => {
   const root = await minimumPackage();
   const validation = await execute(process.execPath, [cli.pathname, "validate", root]);
   assert.match(validation.stdout, /cli-example@1\.0\.0/u);
   assert.match(validation.stdout, /Name: CLI example/u);
   assert.doesNotMatch(validation.stdout, /Kind:/u);
-  assert.match(validation.stdout, /Protocol: 0\.5/u);
+  assert.match(validation.stdout, /Protocol: 0\.6/u);
 
   const inspection = await execute(process.execPath, [cli.pathname, "inspect", root, "--json"]);
   const parsed = JSON.parse(inspection.stdout);
-  assert.equal(parsed.protocol, "0.5");
+  assert.equal(parsed.protocol, "0.6");
   assert.equal(parsed.id, "cli-example");
   assert.equal(parsed.name, "CLI example");
 });
@@ -222,7 +222,7 @@ test("init, skill, and project are runtime tooling", async () => {
   const report = JSON.parse(project.stdout);
   assert.equal(report.status, "pass");
   assert.equal(report.file, projectFile);
-  assert.match(await readFile(projectFile, "utf8"), /project_version: "0\.5"/u);
+  assert.match(await readFile(projectFile, "utf8"), /project_version: "0\.6"/u);
 });
 
 test("project validates structured object configuration set via CLI", async () => {
@@ -231,7 +231,7 @@ test("project validates structured object configuration set via CLI", async () =
 id: structured-cli
 name: Structured CLI
 version: "1.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 configuration:
   variables:
     - id: release-window
@@ -273,7 +273,7 @@ test("validate, digest, inspect, flatten, and check accept single Markdown files
 id: example.changelog-notes
 name: Changelog notes
 version: "3.0.0"
-target_protocol: "0.5"
+target_protocol: "0.6"
 metadata:
   license: MIT
   derived_from:

@@ -206,6 +206,11 @@ async function validateLocalReferences(root, manifest) {
           code: "INVALID_CONTEXT_MODULE_PATH"
         });
       }
+      if (module.type === "design" && path.basename(module.path) !== "DESIGN.md") {
+        throw new SeedSpecError(`Design context module must use DESIGN.md: ${module.path}`, {
+          code: "INVALID_CONTEXT_MODULE_PATH"
+        });
+      }
       if (
         module.type === "implementation-profile"
         && path.basename(module.path) !== "PROFILE.md"

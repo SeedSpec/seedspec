@@ -1,5 +1,5 @@
-suite_version: "0.5.0"
-protocol_version: "0.5"
+suite_version: "0.6.0"
+protocol_version: "0.6"
 
 cases:
   - id: validate-minimum
@@ -27,6 +27,13 @@ cases:
     description: An implementation profile is a context module with a PROFILE.md entrypoint.
     operation: validate
     package: fixtures/implementation-profile
+    expect:
+      result: pass
+
+  - id: validate-design-module
+    description: A design context module uses a DESIGN.md entrypoint and may carry token files beside it.
+    operation: validate
+    package: fixtures/design-module
     expect:
       result: pass
 
@@ -59,7 +66,7 @@ cases:
       result: pass
 
   - id: reject-legacy-package
-    description: A package without SPEC.md is not a Protocol 0.5 package.
+    description: A package without SPEC.md is not a Protocol 0.6 package.
     operation: validate
     package: fixtures/legacy-package
     expect:
@@ -144,7 +151,7 @@ cases:
     package: fixtures/portable-bundle/portable.spec.md
     expect:
       result: pass
-      digest: sha256:c8e83bd451833eb16cb0b4491cb19e893ebd69862aedccdedafc2e208925435c
+      digest: sha256:1d1af1c95e196083d98f1242eb73c0d3cd1f28a4f111612252d05aa10afedbfd
 
   - id: inspect-merged-sections
     description: Inspection reports resolved declarations and authored provenance.
@@ -158,7 +165,7 @@ cases:
           name: Resolved name
           kind: workflow
           version: "1.2.0"
-          target_protocol: "0.5"
+          target_protocol: "0.6"
           success:
             criteria:
               - id: complete
@@ -233,7 +240,7 @@ cases:
           id: prerequisites-sections
           name: Prerequisites sections
           version: "1.0.0"
-          target_protocol: "0.5"
+          target_protocol: "0.6"
           capabilities:
             items:
               - id: release-notes
@@ -274,7 +281,7 @@ cases:
           id: portable-bundle
           name: Portable bundle
           version: "1.0.0"
-          target_protocol: "0.5"
+          target_protocol: "0.6"
           metadata:
             license: MIT
             derived_from:
@@ -350,3 +357,11 @@ cases:
     expect:
       result: pass
       preserves: [resolved-manifest, markdown-body, source-digest-comment]
+
+  - id: reject-design-entrypoint
+    description: A design context module must use DESIGN.md.
+    operation: validate
+    package: fixtures/invalid-design-entrypoint
+    expect:
+      result: fail
+      code: INVALID_CONTEXT_MODULE_PATH
