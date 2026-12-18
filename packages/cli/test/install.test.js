@@ -420,7 +420,7 @@ test("owner and vendor package: validate, lock, install, and verify", async (t) 
   assert.notEqual((await failing(project, "verify-lock", "seedspec.lock.json")).code, 0);
 });
 
-test("owner-vendor conformance fixture installs, verifies, and reports vendor drift", async (t) => {
+test("owner-vendor conformance fixture: owner overrides skip vendor modules, then install verify", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "seedspec-install-fixture-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const fixture = fileURLToPath(new URL("../../protocol/conformance/fixtures/owner-vendor", import.meta.url));
@@ -431,25 +431,30 @@ test("owner-vendor conformance fixture installs, verifies, and reports vendor dr
 
   const { stdout } = await seedspec(project, "install", "../owner-vendor", "--harness", "claude-code", "--harness", "codex");
   assert.match(stdout, /answers-upright \[behavior, generated\] added/u);
-  assert.match(stdout, /print-kit-bleed-margins \[behavior, generated from print-kit\] added/u);
+  assert.match(stdout, /study-cards-decisions \[intent, generated\] added/u);
   assert.match(stdout, /print-kit-print-pdf \[skill, copied from print-kit\] added/u);
   assert.match(stdout, /print-kit-paper-sizes \[reference, generated from print-kit\] added/u);
-  assert.match(stdout, /study-cards-decisions \[intent, generated\] added/u);
-  assert.match(stdout, /warning: print-kit-bleed-margins is a must behavior/u);
-  assert.doesNotMatch(stdout, /warning: answers-upright/u);
+  assert.match(stdout, /not installed: bleed-margins \[behavior from print-kit\] overridden by the owner: /u);
+  assert.doesNotMatch(stdout, /warning:/u);
 
   for (const base of [".claude/skills", ".agents/skills"]) {
-    const bleed = await readSkill(project, base, "print-kit-bleed-margins");
-    assert.match(bleed, /> From .*print-kit@1\.2\.0.*The owner's decisions in the `study-cards-decisions` skill, request, SPEC\.md, and modules take precedence over it\./u);
-    assert.match(await readSkill(project, base, "study-cards-decisions"), /Cards are cut by hand from plain A4/u);
-    assert.match(bleed, /## Common mistakes\n\nAdding the bleed to the trim size twice/u);
-    assert.doesNotMatch(bleed, /## Judge|Not a section/u);
+    await assert.rejects(stat(path.join(project, base, "print-kit-bleed-margins")));
+    const decisions = await readSkill(project, base, "study-cards-decisions");
+    assert.match(decisions, /Cards are cut by hand from plain A4/u);
+    assert.match(decisions, /## Vendor rules the owner overrides\n\n- `print-kit\/bleed-margins`: /u);
+    assert.match(await readSkill(project, base, "print-kit-paper-sizes"),
+      /The owner's decisions in the `study-cards-decisions` skill, request, SPEC\.md, and modules take precedence over it\./u);
     assert.match(await readSkill(project, base, "print-kit-print-pdf"), /^---\nname: print-kit-print-pdf\n/u);
   }
   const lock = JSON.parse(await readFile(path.join(project, ".seedspec/install-lock.json"), "utf8"));
   const entry = lock.packages["study-cards"];
   assert.deepEqual(entry.bundled.map(({ id, version }) => `${id}@${version}`), ["print-kit@1.2.0"]);
   assert.equal(entry.skills["print-kit-paper-sizes"].package, "print-kit");
+  assert.equal(entry.skills["print-kit-bleed-margins"], undefined);
+  const overridden = entry.skipped.find(({ module }) => module === "bleed-margins");
+  assert.equal(overridden.package, "print-kit");
+  assert.equal(overridden.overridden, true);
+  assert.match(overridden.reason, /^overridden by the owner: /u);
   assert.match((await seedspec(project, "install", "verify")).stdout, /Install verification: pass/u);
 
   await appendFile(path.join(owner, "bundled-packages/print-kit/context-modules/paper-sizes/SIZES.md"), "\nA5 too.\n");
