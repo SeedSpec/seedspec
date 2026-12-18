@@ -39,8 +39,8 @@ consumers handle module types, precedence, and package integrity.
 - Define precedence: the owner's request, then the root `SPEC.md`, then root
   modules, then bundled packages within their scope. Owner facts outrank
   vendor rules, including required ones and conflicts the owner never named.
-  Applicability is decided per clause. Overriding a vendor `must` needs an
-  owner decision recorded in the root package.
+  Applicability is decided per clause. An owner overrides a bundled module,
+  `must` included, only with an `overrides` entry in a root intent module.
 - Collect version, digest, lock, and fixed-input rules in one Integrity
   section.
 

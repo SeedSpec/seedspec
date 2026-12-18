@@ -31,6 +31,9 @@ no records shows a dash" must not replace a percentage the owner asked for,
 even if the owner never mentions the rule. Check what the owner asked for
 first, then apply vendor rules clause by clause where their conditions hold.
 
+To set a vendor module aside entirely, list it in an owner intent module's
+`overrides` with a one-line reason. That is the only way to override one.
+
 Semantic composition questions stay review. Do not fail resolution
 because a vocabulary word is missing from another package's YAML.
 
