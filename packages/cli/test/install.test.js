@@ -434,13 +434,14 @@ test("owner-vendor conformance fixture installs, verifies, and reports vendor dr
   assert.match(stdout, /print-kit-bleed-margins \[behavior, generated from print-kit\] added/u);
   assert.match(stdout, /print-kit-print-pdf \[skill, copied from print-kit\] added/u);
   assert.match(stdout, /print-kit-paper-sizes \[reference, generated from print-kit\] added/u);
-  assert.match(stdout, /not installed: decisions \[intent\]/u);
+  assert.match(stdout, /study-cards-decisions \[intent, generated\] added/u);
   assert.match(stdout, /warning: print-kit-bleed-margins is a must behavior/u);
   assert.doesNotMatch(stdout, /warning: answers-upright/u);
 
   for (const base of [".claude/skills", ".agents/skills"]) {
     const bleed = await readSkill(project, base, "print-kit-bleed-margins");
-    assert.match(bleed, /> From .*print-kit@1\.2\.0.*The owner's request, SPEC\.md, and modules take precedence over it\./u);
+    assert.match(bleed, /> From .*print-kit@1\.2\.0.*The owner's decisions in the `study-cards-decisions` skill, request, SPEC\.md, and modules take precedence over it\./u);
+    assert.match(await readSkill(project, base, "study-cards-decisions"), /Cards are cut by hand from plain A4/u);
     assert.match(bleed, /## Common mistakes\n\nAdding the bleed to the trim size twice/u);
     assert.doesNotMatch(bleed, /## Judge|Not a section/u);
     assert.match(await readSkill(project, base, "print-kit-print-pdf"), /^---\nname: print-kit-print-pdf\n/u);

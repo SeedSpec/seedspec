@@ -175,6 +175,47 @@ test("bundled packages install with their id as a prefix; optional ones only whe
   assert.deepEqual(enabled.skills.map(({ name }) => name), ["print-kit-bleed", "extras-glossary"]);
 });
 
+test("owner intent becomes a decisions skill and its overrides skip vendor modules", async (t) => {
+  const owner = await packageRecord(t, [{
+    id: "decisions",
+    type: "intent",
+    description: "Owner decisions.",
+    inline: "---\nname: decisions\ndescription: Owner decisions.\nformat: dev.seedspec.intent/0.2\noverrides:\n"
+      + "  - module: print-kit/bleed\n    reason: Cards are cut by hand, so there is no bleed.\n"
+      + "  - module: print-kit/missing\n    reason: Not shipped.\n---\n# Decisions\n\n- Cards are cut by hand.\n"
+  }, {
+    id: "voice",
+    type: "intent",
+    description: "Voice decisions.",
+    inline: "# Voice\n\n## Words\n\nPlain words only.\n"
+  }], {});
+  const vendor = await packageRecord(t, [
+    { id: "bleed", type: "behavior", description: "Keep a bleed.", inline: "# Bleed\n\n## Outcome\n\n- 3 mm bleed.\n\n## Recovery\n\nAdd only the bleed.\n" },
+    { id: "paper", type: "reference", description: "Use when choosing paper.", inline: "# Paper\n" },
+    { id: "house", type: "intent", description: "Vendor intent.", inline: "# House\n" }
+  ], {});
+  vendor.manifest.id = "print-kit";
+  vendor.manifest.name = "Print kit";
+  owner.bundledPackages = [{ declaration: { id: "print-kit" }, record: vendor }];
+
+  const plan = await planInstall(owner);
+  assert.deepEqual(plan.skills.map(({ name }) => name), ["plan-example-decisions", "print-kit-paper"]);
+  const decisions = plan.skills[0].files[0].content.toString("utf8");
+  assert.match(decisions, /^---\nname: plan-example-decisions\ndescription: The owner's decisions for Plan example\. Read before using any other skill/u);
+  assert.match(decisions, /## Decisions\n\n- Cards are cut by hand\.\n\n## Voice\n\n### Words\n\nPlain words only\./u);
+  assert.match(decisions, /## Vendor rules the owner overrides\n\n- `print-kit\/bleed`: Cards are cut by hand, so there is no bleed\./u);
+  assert.match(plan.skills[1].files[0].content.toString("utf8"), /The owner's decisions in the `plan-example-decisions` skill/u);
+  assert.deepEqual(plan.skipped.find(({ module }) => module === "bleed"), {
+    module: "bleed",
+    type: "behavior",
+    package: "print-kit",
+    overridden: true,
+    reason: "overridden by the owner: Cards are cut by hand, so there is no bleed."
+  });
+  assert.match(plan.skipped.find(({ module }) => module === "house").reason, /owner's decisions take precedence/u);
+  assert.ok(plan.warnings.includes("the owner overrides print-kit/missing, but no installed bundled package has that module"));
+});
+
 test("two modules that produce the same skill name are refused", async (t) => {
   const record = await packageRecord(t, [
     { id: "tone", type: "reference", description: "Tone notes.", inline: "# Tone\n" },

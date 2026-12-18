@@ -57,14 +57,17 @@ installable module into the project (`--dir`, default the current directory):
 | `behavior` | A generated rules skill from `name`, `description`, `strength`, `applies-when`, Outcome (the checks), Recovery, and Known failures (common mistakes), with a look-before-delivering step. A `## Judge` section is never copied. Installing a `must` behavior prints a warning that the bridge cannot judge it. |
 | `reference` | A generated on-demand skill. Its description is the reference's `description`, which should say when to open it. Data files beside the entrypoint are copied. |
 | `design` | A generated `design-<name>` skill that tells the builder to compile the values into its theme, with the `DESIGN.md` prose and values table and every token file beside it. The table is copied, not regenerated. |
-| `intent`, `evaluation`, `policy`, `implementation-profile` | Not installed; the output lists them with the reason. |
+| `intent` | The owner's intent modules become one `<package>-decisions` skill, read before any other skill. Its `overrides` list (`<bundled-package>/<module>` with a reason) keeps those vendor modules from being installed. A bundled package's intent is not installed. |
+| `evaluation`, `policy`, `implementation-profile` | Not installed; the output lists them with the reason. |
 
 Modules whose `applies_to.stages` names neither `implementation` nor
 `verification` are not installed.
 
 Modules from bundled packages are installed too, with the bundled package id
-as a name prefix (`print-kit-bleed`) and a line saying the owner's request,
-`SPEC.md`, and modules take precedence. An optional bundled package is
+as a name prefix (`print-kit-bleed`) and a line saying the owner's decisions
+skill, request, `SPEC.md`, and modules take precedence. A vendor module the
+owner overrides is not installed; the lock and the output record it as
+overridden with the owner's reason. An optional bundled package is
 installed only when `optional_packages` in the project's
 `.seedspec/project.yaml` enables it.
 
@@ -83,8 +86,9 @@ What the bridge loses compared with a harness that supports SeedSpec:
   and `strength` is only words.
 - Precedence between owner and vendor modules is one sentence in each vendor
   skill; nothing enforces it.
-- `intent`, `policy`, `evaluation`, and the selected implementation profile
-  are not installed.
+- Owner decisions are a skill the model has to open, not always-on context;
+  `policy`, `evaluation`, and the selected implementation profile are not
+  installed.
 - A reference is framed as a skill; that it is not normative is one sentence.
 - A design module gives the builder values to compile; nothing compiles the
   theme or checks the rendered values.

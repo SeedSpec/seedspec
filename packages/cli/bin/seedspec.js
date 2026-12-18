@@ -86,8 +86,10 @@ outside the package so it cannot change the package digest.
 install validates a package and writes its context modules as Agent Skills
 where existing harnesses look (--harness claude-code: .claude/skills; codex or
 agents: .agents/skills; default agents). Skill modules are copied as-is;
-behavior, reference, and design modules become generated skills. Bundled
-packages' modules are installed with the package id as a prefix. It records
+behavior, reference, and design modules become generated skills, and the
+owner's intent becomes a <package>-decisions skill. Bundled packages' modules
+are installed with the package id as a prefix unless the owner overrides
+them. It records
 package and skill digests in .seedspec/install-lock.json; install verify reports drift
 and install sync reinstalls from the recorded sources. It never runs package
 content.

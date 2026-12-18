@@ -29,7 +29,7 @@ const STRENGTH_LINES = {
   may: "**Strength:** may. Optional guidance."
 };
 const NOT_INSTALLED = {
-  intent: "intent is always-on context; this bridge installs skills only",
+  intent: "a bundled package's intent is not installed; the owner's decisions take precedence",
   evaluation: "evaluation checks belong to an independent runner, not the builder",
   policy: "policy needs always-on rules or OS controls, not an on-demand skill",
   "implementation-profile": "implementation profiles are selected as project state"
@@ -145,9 +145,86 @@ function provenance(context, module, type) {
 
 function vendorLine(context) {
   if (!context.owner) return null;
-  const { record, owner } = context;
+  const { record, owner, decisions } = context;
+  const precedence = decisions
+    ? `The owner's decisions in the \`${decisions}\` skill, request, SPEC.md, and modules take precedence over it.`
+    : "The owner's request, SPEC.md, and modules take precedence over it.";
   return `> From ${record.manifest.name} (${record.manifest.id}@${record.manifest.version}), a package bundled in `
-    + `${owner.manifest.name}. The owner's request, SPEC.md, and modules take precedence over it.`;
+    + `${owner.manifest.name}. ${precedence}`;
+}
+
+function demoteHeadings(markdown) {
+  let fence = null;
+  return markdown.split("\n").map((line) => {
+    const marker = /^\s*(```|~~~)/u.exec(line);
+    if (marker) fence = fence === null ? marker[1] : (fence === marker[1] ? null : fence);
+    return fence === null && /^#{1,5}\s/u.test(line) ? `#${line}` : line;
+  }).join("\n");
+}
+
+function overridesFrom(frontmatter, label) {
+  const overrides = frontmatter?.overrides ?? [];
+  if (!Array.isArray(overrides) || overrides.some((entry) => typeof entry?.module !== "string")) {
+    throw installError(`${label} overrides must list { module, reason } entries`, "INVALID_MODULE_FRONTMATTER");
+  }
+  return overrides.map((entry) => ({ module: entry.module, reason: String(entry.reason ?? "").trim() }));
+}
+
+async function buildDecisionsSkill(context, modules) {
+  const { record } = context;
+  const loaded = [];
+  for (const module of modules) {
+    const label = moduleLabel(module);
+    const { frontmatter, body } = splitFrontmatter((await loadModule(record, module)).text, label);
+    const sections = markdownSections(body);
+    loaded.push({
+      module,
+      title: sections.title ?? frontmatter?.name ?? module.id,
+      body: (sections.title ? body.replace(/^#\s+.+$/mu, "") : body).trim(),
+      overrides: overridesFrom(frontmatter, label)
+    });
+  }
+  const name = skillNameFor(`${record.manifest.id}-decisions`, `Package ${record.manifest.id}`);
+  const lines = [
+    `# ${record.manifest.name}: owner decisions`,
+    "",
+    `> From the ${record.manifest.name} SeedSpec (${record.manifest.id}@${record.manifest.version}). `
+      + "These are the owner's decisions. They take precedence over every skill installed from a bundled package.",
+    ""
+  ];
+  for (const entry of loaded) {
+    if (loaded.length > 1) lines.push(`## ${entry.title}`, "", demoteHeadings(entry.body), "");
+    else lines.push(entry.body, "");
+  }
+  const overrides = loaded.flatMap((entry) => entry.overrides);
+  if (overrides.length > 0) {
+    lines.push("## Vendor rules the owner overrides", "");
+    for (const override of overrides) lines.push(`- \`${override.module}\`${override.reason ? `: ${override.reason}` : ""}`);
+    lines.push("");
+  }
+  const description = `The owner's decisions for ${record.manifest.name}. Read before using any other skill in this project; `
+    + "they take precedence over skills from bundled packages.";
+  const skillFrontmatter = {
+    name,
+    description,
+    metadata: {
+      "seedspec-package": `${record.manifest.id}@${record.manifest.version}`,
+      "seedspec-module": modules.map((module) => module.id).join(","),
+      "seedspec-type": "intent"
+    }
+  };
+  assertSkillFrontmatter(skillFrontmatter, `Package ${record.manifest.id} decisions`);
+  return {
+    skill: {
+      name,
+      module: modules.map((module) => module.id).join(","),
+      type: "intent",
+      kind: "generated",
+      notes: [],
+      files: [skillFile(skillFrontmatter, lines.join("\n"))]
+    },
+    overrides
+  };
 }
 
 async function collectModuleFiles(root, current = root, files = []) {
@@ -397,41 +474,74 @@ const BUILDERS = {
   design: buildDesignSkill
 };
 
-function packageContext(record, owner, prefix) {
+function packageContext(record, owner, prefix, decisions = null) {
   return {
     record,
     owner,
+    decisions,
     name: (base) => (prefix ? skillNameFor(`${prefix}-${base}`, `Bundled package ${record.manifest.id}`) : base)
   };
+}
+
+function excludedReason(module, build) {
+  const stages = module.applies_to?.stages;
+  if (stages && !stages.some((stage) => BUILDER_STAGES.has(stage))) return `applies only to ${stages.join(", ")}`;
+  if (!build) return NOT_INSTALLED[module.type] ?? `no skill mapping for type ${module.type}`;
+  return null;
 }
 
 export async function planInstall(record, { optionalPackages = [] } = {}) {
   const skills = [];
   const skipped = [];
   const bundled = [];
+  const warnings = [];
+  const overridden = new Map();
+  const add = (built, vendorId) => {
+    const clash = skills.find((skill) => skill.name === built.name);
+    if (clash) {
+      throw installError(
+        `Context modules ${clash.module} and ${built.module} both install the skill ${built.name}`,
+        "SKILL_NAME_COLLISION"
+      );
+    }
+    if (vendorId) built.package = vendorId;
+    built.digest = computeFileSetDigest(built.files);
+    skills.push(built);
+  };
   const visit = async (context) => {
     const vendorId = context.owner ? context.record.manifest.id : undefined;
+    const ownerIntents = [];
     for (const module of context.record.manifest.context_modules ?? []) {
-      const stages = module.applies_to?.stages;
+      const override = vendorId ? overridden.get(`${vendorId}/${module.id}`) : undefined;
+      if (override) {
+        override.used = true;
+        skipped.push({
+          module: module.id,
+          type: module.type,
+          package: vendorId,
+          overridden: true,
+          reason: `overridden by the owner${override.reason ? `: ${override.reason}` : ""}`
+        });
+        continue;
+      }
+      if (!vendorId && module.type === "intent" && !excludedReason(module, buildDecisionsSkill)) {
+        ownerIntents.push(module);
+        continue;
+      }
       const build = BUILDERS[module.type];
-      let reason = null;
-      if (stages && !stages.some((stage) => BUILDER_STAGES.has(stage))) reason = `applies only to ${stages.join(", ")}`;
-      else if (!build) reason = NOT_INSTALLED[module.type] ?? `no skill mapping for type ${module.type}`;
+      const reason = excludedReason(module, build);
       if (reason) {
         skipped.push({ module: module.id, type: module.type, reason, ...(vendorId ? { package: vendorId } : {}) });
         continue;
       }
-      const built = await build(context, module);
-      const clash = skills.find((skill) => skill.name === built.name);
-      if (clash) {
-        throw installError(
-          `Context modules ${clash.module} and ${built.module} both install the skill ${built.name}`,
-          "SKILL_NAME_COLLISION"
-        );
-      }
-      if (vendorId) built.package = vendorId;
-      built.digest = computeFileSetDigest(built.files);
-      skills.push(built);
+      add(await build(context, module), vendorId);
+    }
+    let decisions = context.decisions;
+    if (ownerIntents.length > 0) {
+      const built = await buildDecisionsSkill(context, ownerIntents);
+      add(built.skill);
+      decisions = built.skill.name;
+      for (const override of built.overrides) overridden.set(override.module, { ...override, used: false });
     }
     for (const { declaration, record: child } of context.record.bundledPackages ?? []) {
       if (declaration.optional && !optionalPackages.includes(declaration.id)) {
@@ -443,10 +553,13 @@ export async function planInstall(record, { optionalPackages = [] } = {}) {
         continue;
       }
       bundled.push({ id: child.manifest.id, version: child.manifest.version, digest: child.digest });
-      await visit(packageContext(child, record, slug(child.manifest.id)));
+      await visit(packageContext(child, record, slug(child.manifest.id), decisions));
     }
   };
   await visit(packageContext(record, null, null));
+  for (const [module, override] of overridden) {
+    if (!override.used) warnings.push(`the owner overrides ${module}, but no installed bundled package has that module`);
+  }
   return {
     package: {
       id: record.manifest.id,
@@ -457,7 +570,7 @@ export async function planInstall(record, { optionalPackages = [] } = {}) {
     bundled,
     skills,
     skipped,
-    warnings: skills.flatMap((skill) => skill.warnings ?? [])
+    warnings: [...skills.flatMap((skill) => skill.warnings ?? []), ...warnings]
   };
 }
 

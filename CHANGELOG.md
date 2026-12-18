@@ -99,10 +99,14 @@ consumers handle module types, precedence, and package integrity.
   `design-<name>` theme skill for each `design` module, with its `DESIGN.md`
   values table and token files copied as written.
 - Install modules from bundled packages with the package id as a skill-name
-  prefix and a line saying the owner's modules take precedence. Optional
-  bundled packages are installed only when `.seedspec/project.yaml` enables
-  them. `intent`, `evaluation`, `policy`, and `implementation-profile`
-  modules are not installed; the output lists them with the reason.
+  prefix and a line saying the owner's decisions and modules take precedence.
+  Optional bundled packages are installed only when `.seedspec/project.yaml`
+  enables them.
+- Install the owner's `intent` modules as one `<package>-decisions` skill. A
+  vendor module named in an intent `overrides` entry is not installed and is
+  recorded as overridden with the owner's reason. `evaluation`, `policy`, and
+  `implementation-profile` modules are not installed; the output lists them
+  with the reason.
 - Record the package digest, installed bundled packages, harnesses, and each
   installed skill's digest and source package in
   `.seedspec/install-lock.json`. `seedspec install verify` reports a changed
