@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-behavior.schema.json",
   "title": "SeedSpec judged behavior frontmatter (format seedspec.behavior, versions 0.2 and 0.3)",
-  "description": "One judged behavior per BEHAVIOR.md. 0.3 = 0.2 plus optional strength and applies-when. Body rules (sections Outcome, Recovery required; Known failures, Revisions, Judge optional; at most one ```judge block, validated by behavior-judge.schema.json) are checked by the validator, not by this schema.",
+  "description": "One judged behavior per BEHAVIOR.md. 0.3 = 0.2 plus optional strength, applicability, guard, and source. Body rules (sections Outcome, Recovery required; Known failures, Revisions, Judge optional; at most one ```judge block, validated by behavior-judge.schema.json; applicability and guard name facts in that block) are checked by the validator, not by this schema.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -34,15 +34,45 @@
         "should",
         "may"
       ],
-      "description": "must: a gating harness blocks delivery while false (after its feedback rounds). should: judged and reported, at most one feedback send, never blocks. may: guidance; not judged unless the harness chooses to report it.",
-      "default": "must"
+      "default": "must",
+      "description": "What failure does in a judging harness. must: gated; Recovery is sent, at most 2 feedback loops; only a fix or an accepted owner override closes it. should: one message, apply it or say why not; a valid reason line makes it justified, not failed. may: offered only, never judged."
     },
     "applies-when": {
       "type": "string",
-      "minLength": 10,
+      "minLength": 1,
       "maxLength": 500,
-      "description": "One yes/no question about the request or the delivered work. When the judge answers no, the verdict is not-applicable. Absent = always applies (within the manifest's applies_to).",
-      "pattern": "\\?$"
+      "description": "The condition, in words, under which the behavior applies. Absent = always applies (within the manifest's applies_to). Applicability is decided per clause: a clause with its own condition belongs in its own behavior or states that condition in its text."
+    },
+    "not-when": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "The condition, in words, under which the behavior does not apply."
+    },
+    "applicability": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      },
+      "description": "Judge fact ids that must all be true for the behavior to apply; [] = always. If they cannot be decided, a must is reported as undetermined, and a should or may counts as not applicable."
+    },
+    "guard": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      },
+      "description": "Judge fact ids checked only when the behavior does not apply, to catch the behavior applied where its condition is false. A failing guard gets one 'remove it' message; reasons are not accepted."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "The guidance item this behavior carries, e.g. dashboard-guidance#BW-28. Delivery notes cite it as '<item>: owner: \"<quote>\"'."
     },
     "gate": {
       "type": "array",
@@ -93,6 +123,26 @@
             {
               "required": [
                 "applies-when"
+              ]
+            },
+            {
+              "required": [
+                "not-when"
+              ]
+            },
+            {
+              "required": [
+                "applicability"
+              ]
+            },
+            {
+              "required": [
+                "guard"
+              ]
+            },
+            {
+              "required": [
+                "source"
               ]
             }
           ]

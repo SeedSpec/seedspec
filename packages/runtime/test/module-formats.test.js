@@ -83,7 +83,7 @@ test("unregistered formats and modules without a format stay readable", async ()
   );
 });
 
-test("behavior strength and applies-when are validated", async () => {
+test("behavior strength, applicability, and guard are validated", async () => {
   const root = await copyFixture();
   await edit(root, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
     source.replace("strength: should", "strength: always")
@@ -93,11 +93,40 @@ test("behavior strength and applies-when are validated", async () => {
     && error.details.some((detail) => detail.includes("strength"))
   ));
 
-  const other = await copyFixture();
-  await edit(other, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
-    source.replace(/applies-when: .*\n/u, "applies-when: Long text wraps.\n")
+  const unknownFact = await copyFixture();
+  await edit(unknownFact, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.replace("applicability: [long-text]", "applicability: [long-text]\nguard: [no-shrunk-text]")
   ));
-  await assert.rejects(validatePackage(other), { code: "MODULE_FORMAT_INVALID" });
+  await assert.rejects(validatePackage(unknownFact), (error) => (
+    error.details.includes("guard names no-shrunk-text, which is not a judge fact")
+  ));
+
+  const noJudge = await copyFixture();
+  await edit(noJudge, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.slice(0, source.indexOf("## Judge"))
+  ));
+  await assert.rejects(validatePackage(noJudge), (error) => (
+    error.details.includes("applicability and guard name judge facts, so they need a judge block")
+  ));
+
+  const older = await copyFixture();
+  await edit(older, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.replace("format: seedspec.behavior/0.3", "format: seedspec.behavior/0.2")
+  ));
+  await edit(older, "SPEC.md", (source) => source.replace(
+    "card-text-fits/BEHAVIOR.md, format: { id: seedspec.behavior, version: \"0.3\" }",
+    "card-text-fits/BEHAVIOR.md, format: { id: seedspec.behavior, version: \"0.2\" }"
+  ));
+  await assert.rejects(validatePackage(older), { code: "MODULE_FORMAT_INVALID" });
+
+  const may = await copyFixture();
+  await edit(may, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.replace("strength: should", "strength: may")
+  ));
+  assert.match(
+    moduleStatus(await validatePackage(may), "card-text-fits").warnings.join("\n"),
+    /never judged/u
+  );
 });
 
 test("a behavior judge block must name its behavior and keep targets out of feedback", async () => {
@@ -122,7 +151,9 @@ test("a behavior judge block must name its behavior and keep targets out of feed
 test("a behavior without a judge block is valid with a warning", async () => {
   const root = await copyFixture();
   await edit(root, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
-    source.slice(0, source.indexOf("## Judge")).replace("strength: should", "strength: must")
+    source.slice(0, source.indexOf("## Judge"))
+      .replace("strength: should", "strength: must")
+      .replace("applicability: [long-text]\n", "")
   ));
   const record = await validatePackage(root);
   const status = moduleStatus(record, "card-text-fits");

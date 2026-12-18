@@ -3,7 +3,8 @@ name: card-text-fits
 description: When a card's text is longer than one line, it wraps inside its card at 11 pt or larger. Judged on the delivered PDF.
 format: seedspec.behavior/0.3
 strength: should
-applies-when: Does any prompt or answer in the person's list have more than 40 characters?
+applies-when: A prompt or answer in the person's list has more than 40 characters.
+applicability: [long-text]
 gate: [content]
 ---
 # Card text fits
@@ -25,6 +26,7 @@ behavior: card-text-fits
 threshold: 0.5
 inputs:
   pdf: { kind: delivered-pdf }
+  list: { kind: owner-file, path: studio.csv }
 evidence:
   page1: { kind: pdf-page, of: pdf, page: 1, dpi: 100, gray: true }
 requests:
@@ -36,6 +38,14 @@ requests:
         "true": "All text stays inside its card."
         "false": "Some text crosses a card edge."
 facts:
+  - id: long-text
+    item: the list
+    decision: "Some prompt or answer in the list has more than 40 characters."
+    aspect: content
+    by: code
+    gate: false
+    check: { max_cell_length: { of: list, greater_than: 40 } }
+    feedback: "The list has no prompt or answer longer than 40 characters."
   - id: page1.wraps
     item: page 1
     decision: "All text on page 1 stays inside its card."

@@ -98,12 +98,23 @@ function checkBehavior(ajv, judgeSchema, frontmatter, body, errors, warnings) {
       if (judge?.behavior !== frontmatter.name) {
         errors.push("judge behavior must equal the frontmatter name");
       }
+      const factIds = new Set((judge?.facts ?? []).map((fact) => fact?.id));
+      for (const key of ["applicability", "guard"]) {
+        for (const id of frontmatter[key] ?? []) {
+          if (!factIds.has(id)) errors.push(`${key} names ${id}, which is not a judge fact`);
+        }
+      }
+      if (frontmatter.strength === "may") {
+        warnings.push("strength may is never judged, so the judge block is unused");
+      }
       for (const fact of judge?.facts ?? []) {
         if (/\b(should|expected)\b/iu.test(fact?.feedback ?? "")) {
           errors.push(`judge feedback for ${fact.id} states a target`);
         }
       }
     }
+  } else if (frontmatter.applicability?.length || frontmatter.guard?.length) {
+    errors.push("applicability and guard name judge facts, so they need a judge block");
   } else if ((frontmatter.strength ?? "must") === "must") {
     warnings.push("strength must without a judge block: a judge can only derive questions from Outcome");
   }

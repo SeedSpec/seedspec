@@ -38,7 +38,9 @@ consumers handle module types, precedence, and package integrity.
   `org.w3c.design-tokens/2025.10` (DTCG token files, one per mode, with
   optional `dev.seedspec.binding` extensions), plus the behavior judge block.
   Register Google's `DESIGN.md` as `com.google.design-md/alpha`.
-- Add `strength` (`must`, `should`, `may`) and `applies-when` to behaviors.
+- Add `strength` (`must`, `should`, `may`), `applies-when`, `not-when`,
+  `applicability`, `guard`, and `source` to behaviors, and define how a judging
+  harness applies them, including the `<item>: owner: "<quote>"` reason line.
 - `validate` checks module content against a declared registered format,
   rejects a format declared for the wrong type (`MODULE_FORMAT_TYPE_MISMATCH`)
   or content that does not match (`MODULE_FORMAT_INVALID`), and lists each

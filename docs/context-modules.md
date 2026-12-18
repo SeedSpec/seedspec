@@ -57,7 +57,7 @@ name: card-text-fits
 description: Long card text wraps inside its card at 11 pt or larger.
 format: seedspec.behavior/0.3
 strength: should
-applies-when: Does any prompt in the list have more than 40 characters?
+applies-when: A prompt in the list has more than 40 characters.
 ---
 # Card text fits
 
@@ -71,10 +71,18 @@ Name the card whose text does not fit. Change only that card, then render the
 page again and look at it.
 ```
 
-- `strength` (`must`, `should`, `may`) states the author's intent. The
-  consumer decides what it enforces.
-- `applies-when` is one yes/no question. A no means the behavior does not
-  apply.
+- `strength` says what failure does in a judging harness. `must` is gated,
+  with Recovery sent for at most two loops. `should` gets one "apply it or
+  say why not". `may` is never judged.
+- `applies-when` states the condition in words. `applicability` and `guard`
+  name judge facts that decide it, and a guard catches the behavior applied
+  where it does not fit. Its only fix is removal.
+- Give each clause with its own condition its own behavior, or state the
+  condition in the clause ("shows a dash only when the denominator is zero").
+  Otherwise a clause rides along when its sibling applies.
+- The owner wins over vendor behaviors, including `must`s and conflicts the
+  owner never named. Implementers cite the owner in delivery notes as
+  `BW-29: owner: "each rep's percentage of quota"`.
 - A behavior can carry one `judge` block under `## Judge`: the evidence to
   collect and one-fact questions for a decision model. Feedback names what is
   wrong, never the expected value.

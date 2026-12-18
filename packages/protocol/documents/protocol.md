@@ -541,11 +541,42 @@ Markdown and enforces nothing from it. A consumer that checks design values
 reports a binding role it does not know as not checkable; it never maps it to a
 similar role.
 
-`seedspec.behavior/0.3` adds two optional fields. `strength` is `must`,
-`should`, or `may` (default `must`). It states how strongly the author intends
-the module to bind; the consumer decides what it enforces. `applies-when` is one
-yes/no question, ending in `?`, about the request or the delivered work. When
-the answer is no, the behavior does not apply.
+`seedspec.behavior/0.3` adds optional frontmatter. Without it, a behavior is
+judged as in 0.2.
+
+- `strength`: `must`, `should`, or `may` (default `must`).
+- `applies-when` and `not-when`: the condition, in words.
+- `applicability`: judge fact IDs that must all be true for the behavior to
+  apply. `[]` means always.
+- `guard`: judge fact IDs checked only when the behavior does not apply, to
+  catch it applied where its condition is false.
+- `source`: the guidance item the behavior carries, such as
+  `dashboard-guidance#BW-28`.
+
+Whether a consumer judges or enforces a behavior is its own choice. A harness
+that judges behaviors applies them in this order and with these meanings:
+
+1. Applicability. If the applicability facts cannot be decided, a `must` is
+   reported as undetermined, and a `should` or `may` counts as not applicable.
+   Applicability is decided per clause (see Precedence).
+2. Owner override. A behavior that conflicts with the owner's spec is
+   overridden, including a `must`, when the owner's words are quoted verbatim.
+   It is recorded as overridden and neither judged nor sent back.
+3. Judgment by strength:
+   - `must`: gated. Feedback sends the failed facts and Recovery, for at most
+     two loops. Only a fix or an accepted owner override closes it.
+   - `should`: one message, "apply it or say why not". The verdict is pass,
+     justified (a valid reason line), or fail.
+   - `may`: offered to the implementer, never judged.
+   - A failing guard gets one message to remove the behavior. Reasons are not
+     accepted, only removal or an owner quote that asks for it.
+
+An implementer gives reasons in its delivery notes, one line per item:
+`<item>: owner: "<quote from the owner's spec>"`, or `<item>: conflict: <reason>`
+or `<item>: cost: <reason>` for a `should`. `<item>` is the behavior's `source`
+item or name. A harness checks a line's form, never its merit: an `owner` quote
+must appear verbatim in the owner's spec, `conflict` names an item or quotes
+the owner, and `cost` names a concrete effect on the reader.
 
 ### Reading module content
 

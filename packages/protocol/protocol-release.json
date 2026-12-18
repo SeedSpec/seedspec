@@ -30,7 +30,7 @@
     },
     {
       "path": "schemas/v0.6/module-behavior.schema.json",
-      "digest": "sha256:fd266c23dc0b673c280f8ff13b0f2d7a73adcd89f6e479ce7ea6e162585c021b"
+      "digest": "sha256:8d809dd16329ed7cdeff0a477fb1ae9b00109220ad452b2d6ee8530856ca7ad9"
     },
     {
       "path": "schemas/v0.6/module-design.schema.json",
@@ -76,7 +76,7 @@
     },
     {
       "path": "documents/protocol.md",
-      "digest": "sha256:43c3b28057df3ea8002029d49a8fb734f094db0137aabf157b350a078e9e6c3a"
+      "digest": "sha256:870a7ac5e2c84d24259db1d9495841c9f93464cdb14d7f837d7d87fccc0f7598"
     },
     {
       "path": "documents/operations.md",
@@ -94,7 +94,7 @@
     "index": "conformance/cases.yaml",
     "bundle": "conformance-bundle.json",
     "index_digest": "sha256:93eee8ce1b745330bf40456ede66d7698d4ae6c8a37692cd167c9ac969a2f4fd",
-    "bundle_digest": "sha256:64f892564cb1ba7cbf336f890bcc1f317b79427e1dbb2c8f48225e29f2e5012d"
+    "bundle_digest": "sha256:3deb87f95d6b57205953b1f08ba06627d613f1dc7a9bd4b031e59d804d6dd20b"
   },
   "implementations": {
     "runtime": {
