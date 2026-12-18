@@ -73,16 +73,24 @@ consumers handle module types, precedence, and package integrity.
 - Target harnesses with repeatable `--harness`: `claude-code` writes
   `.claude/skills/`, and `codex` and `agents` write `.agents/skills/`. The
   default is `agents`.
-- Copy `skill` modules as-is, with their scripts and resources. Generate a
-  rules skill for each `behavior` module (Outcome as the checks, a
-  look-before-delivering step with how to cite the rule, Recovery, and Known
-  failures, with `strength`, `applies-when`, and `not-when` stated; never the
-  judge block or wording that names the judge), an on-demand skill for each
-  `reference` module, and a `design-<name>` theme skill for each `design`
-  module with its `DESIGN.md` values table and token files, copied as
-  written. Other module types and modules inside bundled packages are not
-  installed; the output lists them with the reason.
-- Record the package digest, harnesses, and each installed skill's digest in
+- Copy `skill` modules with their scripts and resources. Skills that
+  validation accepts leniently are normalized (name slugged, a flat
+  `SKILL.md` copied alone) rather than refused.
+- Generate a rules skill for each `behavior` module from `name`,
+  `description`, `strength`, `applies-when`, Outcome, Recovery, and Known
+  failures, with a look-before-delivering step. A `## Judge` section is never
+  copied. Installing a `must` behavior prints a warning that the bridge cannot
+  judge it.
+- Generate an on-demand skill for each `reference` module and a
+  `design-<name>` theme skill for each `design` module, with its `DESIGN.md`
+  values table and token files copied as written.
+- Install modules from bundled packages with the package id as a skill-name
+  prefix and a line saying the owner's modules take precedence. Optional
+  bundled packages are installed only when `.seedspec/project.yaml` enables
+  them. `intent`, `evaluation`, `policy`, and `implementation-profile`
+  modules are not installed; the output lists them with the reason.
+- Record the package digest, installed bundled packages, harnesses, and each
+  installed skill's digest and source package in
   `.seedspec/install-lock.json`. `seedspec install verify` reports a changed
   package and modified or missing skills; `seedspec install sync` reinstalls
   from the recorded sources and removes skills a package no longer produces.

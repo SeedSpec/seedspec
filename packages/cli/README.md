@@ -53,19 +53,24 @@ installable module into the project (`--dir`, default the current directory):
 
 | Module type | Installed as |
 | --- | --- |
-| `skill` | The module folder, copied as-is. A `SKILL.md` without frontmatter gets `name` and `description` from the module declaration. |
-| `behavior` | A generated rules skill: Outcome as the checks, a look-before-delivering step, Recovery, and Known failures as common mistakes. `strength`, `applies-when`, and `not-when` are stated in the body, with how to cite the rule (`source` or the behavior name) in delivery notes. The judge block is never copied, and a module whose generated skill would still contain a judge block or name the judge (Clef, noul, decision model) is not installed. |
+| `skill` | The module folder, copied as-is. Skills that validation accepts leniently are normalized instead of refused: an invalid `name` is slugged (`Print-Cards` → `print-cards`), a missing description comes from the module declaration, invalid `compatibility` or `metadata` is dropped or stringified, and a `SKILL.md` that is not in its own folder is copied alone. |
+| `behavior` | A generated rules skill from `name`, `description`, `strength`, `applies-when`, Outcome (the checks), Recovery, and Known failures (common mistakes), with a look-before-delivering step. A `## Judge` section is never copied. Installing a `must` behavior prints a warning that the bridge cannot judge it. |
 | `reference` | A generated on-demand skill. Its description is the reference's `description`, which should say when to open it. Data files beside the entrypoint are copied. |
 | `design` | A generated `design-<name>` skill that tells the builder to compile the values into its theme, with the `DESIGN.md` prose and values table and every token file beside it. The table is copied, not regenerated. |
 | `intent`, `evaluation`, `policy`, `implementation-profile` | Not installed; the output lists them with the reason. |
 
 Modules whose `applies_to.stages` names neither `implementation` nor
-`verification` are not installed. Only the package's own modules are
-installed; modules inside bundled packages are not.
+`verification` are not installed.
+
+Modules from bundled packages are installed too, with the bundled package id
+as a name prefix (`print-kit-bleed`) and a line saying the owner's request,
+`SPEC.md`, and modules take precedence. An optional bundled package is
+installed only when `optional_packages` in the project's
+`.seedspec/project.yaml` enables it.
 
 `.seedspec/install-lock.json` records each package's source (relative to the
-project directory), digest, harnesses, and the digest of every installed skill
-folder. `install verify` exits nonzero when the
+project directory), digest, installed bundled packages, harnesses, and the
+digest and source package of every installed skill folder. `install verify` exits nonzero when the
 package changed or an installed skill was modified or removed. `install sync`
 reinstalls every recorded package from its source, restores modified skills,
 and removes skills a package no longer produces. `install` refuses to replace a
@@ -76,6 +81,10 @@ What the bridge loses compared with a harness that supports SeedSpec:
 - No independent judge. A behavior becomes instructions the builder checks
   against its own work; its report is not evidence, there is no feedback loop,
   and `strength` is only words.
+- Precedence between owner and vendor modules is one sentence in each vendor
+  skill; nothing enforces it.
+- `intent`, `policy`, `evaluation`, and the selected implementation profile
+  are not installed.
 - A reference is framed as a skill; that it is not normative is one sentence.
 - A design module gives the builder values to compile; nothing compiles the
   theme or checks the rendered values.

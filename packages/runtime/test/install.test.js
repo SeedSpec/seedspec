@@ -90,55 +90,89 @@ test("design modules become a design-<name> theme skill with the table and every
   assert.match(skill.digest, /^sha256:[0-9a-f]{64}$/u);
 });
 
-test("a behavior whose generated skill would expose judge configuration is not installed", async (t) => {
+test("behaviors keep their own words, never the Judge section, and warn when they are must", async (t) => {
   const record = await packageRecord(t, [{
-    id: "badge-colour",
+    id: "score-sheet",
     type: "behavior",
-    description: "The badge uses the accent colour.",
-    inline: "# Badge colour\n\n## Outcome\n\n- Clef answers yes to the badge colour question.\n\n## Recovery\n\nChange only the badge.\n"
-  }], {});
-  const plan = await planInstall(record);
-  assert.deepEqual(plan.skills, []);
-  assert.equal(plan.skipped[0].module, "badge-colour");
-  assert.match(plan.skipped[0].reason, /judge configuration/u);
-});
-
-test("behavior wording that only resembles judge terms is installed", async (t) => {
-  const record = await packageRecord(t, [{
-    id: "door-plan",
+    description: "Use when engraving the score.",
+    inline: "# Score sheet\n\n## Outcome\n\n- The clef on every staff matches the instrument.\n\n## Recovery\n\n"
+      + "Change only the wrong clefs.\n\n## Judge\n\nThe decision model reads each staff crop.\n"
+  }, {
+    id: "tidy",
     type: "behavior",
-    description: "Use when drawing the floor plan.",
-    inline: "# Door plan\n\n## Outcome\n\n- Every door threshold is drawn on the floor plan.\n\n## Recovery\n\n"
-      + "Redraw only the missing thresholds. ```judge blocks belong to the judge, not here.\n"
+    description: "Use when naming files.",
+    inline: "---\nname: tidy\ndescription: Use when naming files.\nformat: dev.seedspec.behavior/0.3\nstrength: may\n---\n"
+      + "# Tidy\n\n## Outcome\n\n- File names are lowercase.\n\n## Recovery\n\nRename only the others.\n"
   }], {});
   const plan = await planInstall(record);
   assert.deepEqual(plan.skipped, []);
-  assert.match(plan.skills[0].files[0].content.toString("utf8"), /Every door threshold is drawn on the floor plan\./u);
+  const markdown = plan.skills[0].files[0].content.toString("utf8");
+  assert.match(markdown, /- The clef on every staff matches the instrument\./u);
+  assert.doesNotMatch(markdown, /## Judge|decision model reads/u);
+  assert.deepEqual(plan.warnings, [
+    "score-sheet is a must behavior: the bridge cannot judge it, so nothing checks it after delivery"
+  ]);
+  assert.match(plan.skills[1].files[0].content.toString("utf8"), /\*\*Strength:\*\* may\./u);
 });
 
-test("a behavior body that carries a judge block is not installed", async (t) => {
+test("a behavior without Outcome and Recovery keeps its body but drops the Judge section", async (t) => {
   const record = await packageRecord(t, [{
     id: "raw-rules",
     type: "behavior",
     description: "Raw rules.",
-    inline: "# Raw rules\n\nKeep it short.\n\n```judge\nfacts: []\n```\n"
-  }], {});
-  const plan = await planInstall(record);
-  assert.deepEqual(plan.skills, []);
-  assert.match(plan.skipped[0].reason, /judge configuration/u);
-});
-
-test("a behavior without Outcome and Recovery sections keeps its whole body as the rules", async (t) => {
-  const record = await packageRecord(t, [{
-    id: "plain-tone",
-    type: "behavior",
-    description: "Use when writing user-facing text.",
-    inline: "# Plain tone\n\nUse short sentences.\n"
+    inline: "# Raw rules\n\nKeep it short.\n\n## Judge\n\n```judge\nfacts: []\n```\n\n## Notes\n\nNo jargon.\n"
   }], {});
   const [skill] = (await planInstall(record)).skills;
   const markdown = skill.files[0].content.toString("utf8");
-  assert.match(markdown, /## What must be true\n\nUse short sentences\.\n\n## Before you deliver/u);
-  assert.doesNotMatch(markdown, /## If something is wrong/u);
+  assert.match(markdown, /## What must be true\n\nKeep it short\.\n\n## Notes\n\nNo jargon\.\n\n## Before you deliver/u);
+  assert.doesNotMatch(markdown, /judge|## If something is wrong/iu);
+});
+
+test("lenient skills are normalized instead of refused", async (t) => {
+  const record = await packageRecord(t, [{
+    id: "print-cards",
+    type: "skill",
+    description: "Print the cards.",
+    path: "context-modules/SKILL.md"
+  }], {
+    "context-modules/SKILL.md": "---\nname: Print-Cards\ndescription: Use when printing cards.\nmetadata:\n  pages: 2\n---\n# Print cards\n",
+    "context-modules/notes.md": "# Not part of the skill\n"
+  });
+  const [skill] = (await planInstall(record)).skills;
+  assert.equal(skill.name, "print-cards");
+  assert.deepEqual(skill.files.map((file) => file.relativePath), ["SKILL.md"]);
+  assert.match(skill.files[0].content.toString("utf8"), /^---\nname: print-cards\ndescription: Use when printing cards\.\nmetadata:\n {2}pages: "2"\n---\n\n# Print cards\n$/u);
+  assert.deepEqual(skill.notes, [
+    "SKILL.md is not in its own folder; it was copied without the files beside it",
+    "name \"Print-Cards\" normalized to print-cards",
+    "metadata values converted to strings"
+  ]);
+});
+
+test("bundled packages install with their id as a prefix; optional ones only when enabled", async (t) => {
+  const owner = await packageRecord(t, [], {});
+  const vendor = await packageRecord(t, [{
+    id: "bleed",
+    type: "behavior",
+    description: "Every page keeps a bleed.",
+    inline: "# Bleed\n\n## Outcome\n\n- Every page has a 3 mm bleed.\n\n## Recovery\n\nAdd only the bleed.\n"
+  }], {});
+  vendor.manifest.id = "print-kit";
+  vendor.manifest.name = "Print kit";
+  const extras = await packageRecord(t, [{ id: "glossary", type: "reference", description: "Terms.", inline: "# Glossary\n" }], {});
+  extras.manifest.id = "extras";
+  owner.bundledPackages = [
+    { declaration: { id: "print-kit" }, record: vendor },
+    { declaration: { id: "extras", optional: true }, record: extras }
+  ];
+  const plan = await planInstall(owner);
+  assert.deepEqual(plan.skills.map(({ name, package: vendorId }) => [name, vendorId]), [["print-kit-bleed", "print-kit"]]);
+  assert.deepEqual(plan.bundled.map(({ id }) => id), ["print-kit"]);
+  assert.deepEqual(plan.skipped.map(({ package: id, type }) => [id, type]), [["extras", "bundled-package"]]);
+  assert.match(plan.skills[0].files[0].content.toString("utf8"), /> From Print kit \(print-kit@1\.0\.0\), a package bundled in Plan example\./u);
+
+  const enabled = await planInstall(owner, { optionalPackages: ["extras"] });
+  assert.deepEqual(enabled.skills.map(({ name }) => name), ["print-kit-bleed", "extras-glossary"]);
 });
 
 test("two modules that produce the same skill name are refused", async (t) => {
@@ -149,20 +183,14 @@ test("two modules that produce the same skill name are refused", async (t) => {
   await assert.rejects(planInstall(record), { code: "SKILL_NAME_COLLISION" });
 });
 
-test("skill modules must be valid Agent Skills and live in their own folder", async (t) => {
-  const invalid = await packageRecord(t, [{
+test("invalid optional skill fields are dropped, not fatal", async (t) => {
+  const record = await packageRecord(t, [{
     id: "loud",
     type: "skill",
     description: "Loud.",
-    inline: "---\nname: Loud_Skill\ndescription: Loud.\n---\n# Loud\n"
+    inline: "---\nname: Loud\ndescription: Loud.\ncompatibility: \"\"\n---\n# Loud\n"
   }], {});
-  await assert.rejects(planInstall(invalid), { code: "INVALID_SKILL" });
-
-  const flat = await packageRecord(t, [{
-    id: "flat",
-    type: "skill",
-    description: "Flat.",
-    path: "context-modules/SKILL.md"
-  }], { "context-modules/SKILL.md": "---\nname: flat\ndescription: Flat.\n---\n" });
-  await assert.rejects(planInstall(flat), { code: "INVALID_CONTEXT_MODULE_PATH" });
+  const [skill] = (await planInstall(record)).skills;
+  assert.equal(skill.name, "loud");
+  assert.ok(skill.notes.includes("compatibility dropped: it must be 1-500 characters"));
 });

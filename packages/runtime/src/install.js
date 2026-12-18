@@ -4,6 +4,7 @@ import YAML from "yaml";
 import { SeedSpecError } from "./errors.js";
 import { pathExists } from "./files.js";
 import { computeFileSetDigest, lexicalCompare } from "./integrity.js";
+import { DEFAULT_PROJECT_FILE, loadProject } from "./project.js";
 import { validatePackage } from "./validate.js";
 
 export const INSTALL_LOCK_FILE = ".seedspec/install-lock.json";
@@ -19,7 +20,6 @@ const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const SKILL_NAME_MAX = 64;
 const SKILL_DESCRIPTION_MAX = 1024;
 const SKILL_COMPATIBILITY_MAX = 500;
-const JUDGE_CONFIGURATION = /\b(?:clef|noul|decision model)\b|^\s*(?:```|~~~)\s*(?:clef-)?judge\b/imu;
 const BUILDER_STAGES = new Set(["implementation", "verification"]);
 const BEFORE_YOU_DELIVER = "Produce the deliverable, then look at the result itself (render it, open it, run it) "
   + "and check each item above against what you see. Do not report a check you did not do.";
@@ -74,6 +74,12 @@ function markdownSections(body) {
   const title = /^#\s+(.+?)\s*$/mu.exec(preamble.join("\n"))?.[1] ?? null;
   return {
     title,
+    without: (names) => {
+      const excluded = new Set(names.map((name) => name.toLowerCase()));
+      const kept = sections.filter((section) => !excluded.has(section.name.toLowerCase()))
+        .map((section) => [`## ${section.name}`, ...section.lines].join("\n"));
+      return [preamble.join("\n").replace(/^#\s+.+$/mu, ""), ...kept].join("\n").trim();
+    },
     get: (name) => sections.find((section) => section.name.toLowerCase() === name.toLowerCase())
       ?.lines.join("\n").trim() ?? ""
   };
@@ -89,8 +95,12 @@ function skillNameProblems(name) {
   return problems;
 }
 
+function slug(value) {
+  return String(value).toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
+}
+
 function skillNameFor(value, label) {
-  const name = String(value).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
+  const name = slug(value);
   const problems = skillNameProblems(name);
   if (problems.length > 0) {
     throw installError(`${label} cannot become a skill name: ${problems.join("; ")}`, "INVALID_SKILL_NAME");
@@ -125,12 +135,19 @@ function skillMarkdown(frontmatter, body) {
   return `---\n${YAML.stringify(frontmatter, { lineWidth: 0 })}---\n\n${body.trim()}\n`;
 }
 
-function provenance(record, module, type) {
+function provenance(context, module, type) {
   return {
-    "seedspec-package": `${record.manifest.id}@${record.manifest.version}`,
+    "seedspec-package": `${context.record.manifest.id}@${context.record.manifest.version}`,
     "seedspec-module": module.id,
     "seedspec-type": type
   };
+}
+
+function vendorLine(context) {
+  if (!context.owner) return null;
+  const { record, owner } = context;
+  return `> From ${record.manifest.name} (${record.manifest.id}@${record.manifest.version}), a package bundled in `
+    + `${owner.manifest.name}. The owner's request, SPEC.md, and modules take precedence over it.`;
 }
 
 async function collectModuleFiles(root, current = root, files = []) {
@@ -172,83 +189,125 @@ function moduleLabel(module) {
   return `Context module ${module.id} (${module.type})`;
 }
 
-async function buildSkillModule(record, module) {
+function validSkillName(value) {
+  return typeof value === "string" && skillNameProblems(value).length === 0;
+}
+
+function skillFile(frontmatter, body) {
+  return { relativePath: "SKILL.md", content: Buffer.from(skillMarkdown(frontmatter, body), "utf8"), mode: 0o644 };
+}
+
+function descriptionFor(value, notes) {
+  const description = String(value).trim();
+  if (description.length <= SKILL_DESCRIPTION_MAX) return description;
+  notes.push(`description shortened to ${SKILL_DESCRIPTION_MAX} characters`);
+  return description.slice(0, SKILL_DESCRIPTION_MAX);
+}
+
+async function buildSkillModule(context, module) {
   const label = moduleLabel(module);
-  const loaded = await loadModule(record, module);
-  if (!loaded.ownFolder && loaded.entryName !== null) {
-    throw installError(`${label} must live in its own folder under context-modules/`, "INVALID_CONTEXT_MODULE_PATH");
-  }
+  const loaded = await loadModule(context.record, module);
   const notes = [];
-  let { frontmatter } = splitFrontmatter(loaded.text, label);
-  let text = loaded.text;
+  if (!loaded.ownFolder && loaded.entryName !== null) {
+    notes.push("SKILL.md is not in its own folder; it was copied without the files beside it");
+  }
+  const { frontmatter, body } = splitFrontmatter(loaded.text, label);
+  const normalized = { ...(frontmatter ?? {}) };
   if (frontmatter === null) {
-    frontmatter = { name: skillNameFor(module.id, label), description: module.description };
-    text = skillMarkdown(frontmatter, loaded.text);
     notes.push("SKILL.md had no frontmatter; name and description come from the module declaration");
   }
-  assertSkillFrontmatter(frontmatter, label);
+  let base = normalized.name;
+  if (!validSkillName(base)) {
+    base = typeof base === "string" && validSkillName(slug(base)) ? slug(base) : skillNameFor(module.id, label);
+    if (normalized.name !== undefined) notes.push(`name ${JSON.stringify(normalized.name)} normalized to ${base}`);
+  }
+  normalized.name = context.name(base);
+  if (typeof normalized.description !== "string" || normalized.description.trim() === "") {
+    if (frontmatter !== null) notes.push("description comes from the module declaration");
+    normalized.description = module.description;
+  }
+  normalized.description = descriptionFor(normalized.description, notes);
+  const { compatibility } = normalized;
+  if (compatibility !== undefined && (typeof compatibility !== "string"
+    || compatibility.length === 0 || compatibility.length > SKILL_COMPATIBILITY_MAX)) {
+    delete normalized.compatibility;
+    notes.push("compatibility dropped: it must be 1-500 characters");
+  }
+  const { metadata } = normalized;
+  if (metadata !== undefined) {
+    if (metadata === null || typeof metadata !== "object" || Array.isArray(metadata)) {
+      delete normalized.metadata;
+      notes.push("metadata dropped: it must be a mapping");
+    } else if (Object.values(metadata).some((value) => typeof value !== "string")) {
+      normalized.metadata = Object.fromEntries(Object.entries(metadata).map(([key, value]) => [
+        key,
+        typeof value === "string" ? value : JSON.stringify(value)
+      ]));
+      notes.push("metadata values converted to strings");
+    }
+  }
+  if (normalized.name !== base) notes.push(`installed as ${normalized.name} (bundled package prefix)`);
+  assertSkillFrontmatter(normalized, label);
+  const unchanged = frontmatter !== null && notes.every((note) => note.startsWith("SKILL.md is not in its own folder"));
   return {
-    name: frontmatter.name,
+    name: normalized.name,
     module: module.id,
     type: "skill",
     kind: "copied",
     notes,
-    files: [{ relativePath: "SKILL.md", content: Buffer.from(text, "utf8"), mode: 0o644 }, ...loaded.companions]
+    files: [
+      unchanged
+        ? { relativePath: "SKILL.md", content: Buffer.from(loaded.text, "utf8"), mode: 0o644 }
+        : skillFile(normalized, body),
+      ...loaded.companions
+    ]
   };
 }
 
-async function buildBehaviorSkill(record, module) {
-  const label = moduleLabel(module);
-  const loaded = await loadModule(record, module);
-  const { frontmatter, body } = splitFrontmatter(loaded.text, label);
-  const metadata = frontmatter ?? {};
-  const name = typeof metadata.name === "string" && skillNameProblems(metadata.name).length === 0
-    ? metadata.name
-    : skillNameFor(module.id, label);
-  const description = String(metadata["skill-description"] ?? metadata.description ?? module.description).trim();
-  const sections = markdownSections(body);
+function behaviorRules(sections) {
   const outcome = sections.get("Outcome");
   const recovery = sections.get("Recovery");
-  const structured = outcome.length > 0 && recovery.length > 0;
-  const strength = metadata.strength ?? "must";
+  if (outcome && recovery) return { outcome, recovery, structured: true };
+  return { outcome: sections.without(["Judge"]), recovery: "", structured: false };
+}
+
+async function buildBehaviorSkill(context, module) {
+  const label = moduleLabel(module);
+  const loaded = await loadModule(context.record, module);
+  const { frontmatter, body } = splitFrontmatter(loaded.text, label);
+  const metadata = frontmatter ?? {};
+  const notes = [];
+  const name = context.name(validSkillName(metadata.name) ? metadata.name : skillNameFor(module.id, label));
+  const description = descriptionFor(metadata.description ?? module.description, notes);
+  const sections = markdownSections(body);
+  const { outcome, recovery, structured } = behaviorRules(sections);
+  const strength = Object.hasOwn(STRENGTH_LINES, metadata.strength) ? metadata.strength : "must";
   const lines = [`# ${sections.title ?? metadata.name ?? module.id}`, ""];
-  const appliesWhen = metadata["applies-when"] ? String(metadata["applies-when"]).trim() : "";
-  const notWhen = metadata["not-when"] ? String(metadata["not-when"]).trim() : "";
-  if (appliesWhen) lines.push(`**Applies when:** ${appliesWhen}`, "");
-  if (notWhen) lines.push(`**Not when:** ${notWhen}`, "");
-  if (appliesWhen || notWhen) lines.push("If the task does not match, this skill does not apply.", "");
-  if (STRENGTH_LINES[strength]) lines.push(STRENGTH_LINES[strength], "");
-  lines.push("## What must be true", "", structured ? outcome : body.replace(/^#\s+.+\n/mu, "").trim(), "");
-  lines.push("## Before you deliver", "", BEFORE_YOU_DELIVER, "");
-  const citation = typeof metadata.source === "string" && metadata.source.trim() ? metadata.source.trim() : name;
-  lines.push(
-    `When your delivery notes give a reason that comes from this rule, cite it as \`${citation}: owner: "<quote>"\`, `
-      + "quoting the words above.",
-    ""
-  );
-  if (structured) lines.push("## If something is wrong", "", recovery, "");
-  const knownFailures = sections.get("Known failures");
-  if (knownFailures) lines.push("## Common mistakes", "", knownFailures, "");
-  const generated = lines.join("\n");
-  if (JUDGE_CONFIGURATION.test(generated) || JUDGE_CONFIGURATION.test(description)) {
-    return {
-      skipped: {
-        module: module.id,
-        type: module.type,
-        reason: "generated skill would expose judge configuration; keep judge wording in the Judge section"
-      }
-    };
+  const vendor = vendorLine(context);
+  if (vendor) lines.push(vendor, "");
+  if (metadata["applies-when"]) {
+    lines.push(`**Applies when:** ${String(metadata["applies-when"]).trim()} Otherwise this skill does not apply.`, "");
   }
-  const notes = structured ? [] : ["no ## Outcome and ## Recovery sections; the whole body is used as the rules"];
-  const skillFrontmatter = { name, description, metadata: provenance(record, module, "behavior") };
+  lines.push(STRENGTH_LINES[strength], "");
+  lines.push("## What must be true", "", outcome, "");
+  lines.push("## Before you deliver", "", BEFORE_YOU_DELIVER, "");
+  if (recovery) lines.push("## If something is wrong", "", recovery, "");
+  const knownFailures = structured ? sections.get("Known failures") : "";
+  if (knownFailures) lines.push("## Common mistakes", "", knownFailures, "");
+  if (!structured) notes.push("no ## Outcome and ## Recovery sections; the body without ## Judge is used as the rules");
+  const skillFrontmatter = { name, description, metadata: provenance(context, module, "behavior") };
   assertSkillFrontmatter(skillFrontmatter, label);
   return {
     name,
     module: module.id,
     type: "behavior",
     kind: "generated",
+    strength,
     notes,
-    files: [{ relativePath: "SKILL.md", content: Buffer.from(skillMarkdown(skillFrontmatter, generated), "utf8"), mode: 0o644 }]
+    warnings: strength === "must"
+      ? [`${name} is a must behavior: the bridge cannot judge it, so nothing checks it after delivery`]
+      : [],
+    files: [skillFile(skillFrontmatter, lines.join("\n"))]
   };
 }
 
@@ -259,43 +318,49 @@ function companionsWithoutSkill(companions, label) {
   return companions;
 }
 
-async function buildReferenceSkill(record, module) {
+async function buildReferenceSkill(context, module) {
   const label = moduleLabel(module);
+  const { record } = context;
   const loaded = await loadModule(record, module);
   const { frontmatter, body } = splitFrontmatter(loaded.text, label);
   const metadata = frontmatter ?? {};
-  const name = skillNameFor(module.id, label);
-  const description = String(metadata.description ?? module.description).trim();
-  const header = `> Reference from the ${record.manifest.name} SeedSpec (${record.manifest.id}@${record.manifest.version}). `
-    + "Use it for facts and examples. When it conflicts with the current request or SPEC.md, follow those.";
-  const skillFrontmatter = { name, description, metadata: provenance(record, module, "reference") };
+  const notes = [];
+  const name = context.name(skillNameFor(module.id, label));
+  const description = descriptionFor(metadata.description ?? module.description, notes);
+  const header = vendorLine(context)
+    ?? `> Reference from the ${record.manifest.name} SeedSpec (${record.manifest.id}@${record.manifest.version}). `
+      + "Use it for facts and examples. When it conflicts with the current request or SPEC.md, follow those.";
+  const skillFrontmatter = { name, description, metadata: provenance(context, module, "reference") };
   assertSkillFrontmatter(skillFrontmatter, label);
   return {
     name,
     module: module.id,
     type: "reference",
     kind: "generated",
-    notes: [],
+    notes,
     files: [
-      { relativePath: "SKILL.md", content: Buffer.from(skillMarkdown(skillFrontmatter, `${header}\n\n${body.trim()}`), "utf8"), mode: 0o644 },
+      skillFile(skillFrontmatter, `${header}\n\n${body.trim()}`),
       ...companionsWithoutSkill(loaded.companions, label)
     ]
   };
 }
 
-async function buildDesignSkill(record, module) {
+async function buildDesignSkill(context, module) {
   const label = moduleLabel(module);
+  const { record } = context;
   const loaded = await loadModule(record, module);
   const { frontmatter, body } = splitFrontmatter(loaded.text, label);
   const metadata = frontmatter ?? {};
-  const name = skillNameFor(`design-${metadata.name ?? module.id}`, label);
+  const notes = [];
+  const name = context.name(skillNameFor(`design-${metadata.name ?? module.id}`, label));
   const sections = markdownSections(body);
   const content = body.trim();
   const tokenFiles = loaded.companions.some((file) => file.relativePath.endsWith(".tokens.json"));
   const lines = [
     `# ${sections.title ?? metadata.name ?? module.id} design values`,
     "",
-    `> Design values from the ${record.manifest.name} SeedSpec (${record.manifest.id}@${record.manifest.version}).`,
+    vendorLine(context)
+      ?? `> Design values from the ${record.manifest.name} SeedSpec (${record.manifest.id}@${record.manifest.version}).`,
     "",
     "Compile these values into the project's theme (for example CSS custom properties, a Tailwind theme, "
       + "or the platform's theme file) and use the theme everywhere. Use each value exactly; "
@@ -306,59 +371,82 @@ async function buildDesignSkill(record, module) {
     "",
     sections.title ? content.replace(/^#\s+.+$/mu, "").trim() : content
   ];
-  const description = String(metadata.description ?? module.description).trim()
-    + " Use before writing or changing styles, themes, or UI.";
-  const skillFrontmatter = { name, description, metadata: provenance(record, module, "design") };
+  const description = descriptionFor(
+    `${String(metadata.description ?? module.description).trim()} Use before writing or changing styles, themes, or UI.`,
+    notes
+  );
+  const skillFrontmatter = { name, description, metadata: provenance(context, module, "design") };
   assertSkillFrontmatter(skillFrontmatter, label);
   return {
     name,
     module: module.id,
     type: "design",
     kind: "generated",
-    notes: [],
+    notes,
     files: [
-      { relativePath: "SKILL.md", content: Buffer.from(skillMarkdown(skillFrontmatter, lines.join("\n")), "utf8"), mode: 0o644 },
+      skillFile(skillFrontmatter, lines.join("\n")),
       ...companionsWithoutSkill(loaded.companions, label)
     ]
   };
 }
 
-export async function planInstall(record) {
+const BUILDERS = {
+  skill: buildSkillModule,
+  behavior: buildBehaviorSkill,
+  reference: buildReferenceSkill,
+  design: buildDesignSkill
+};
+
+function packageContext(record, owner, prefix) {
+  return {
+    record,
+    owner,
+    name: (base) => (prefix ? skillNameFor(`${prefix}-${base}`, `Bundled package ${record.manifest.id}`) : base)
+  };
+}
+
+export async function planInstall(record, { optionalPackages = [] } = {}) {
   const skills = [];
   const skipped = [];
-  for (const module of record.manifest.context_modules ?? []) {
-    const stages = module.applies_to?.stages;
-    if (stages && !stages.some((stage) => BUILDER_STAGES.has(stage))) {
-      skipped.push({ module: module.id, type: module.type, reason: `applies only to ${stages.join(", ")}` });
-      continue;
+  const bundled = [];
+  const visit = async (context) => {
+    const vendorId = context.owner ? context.record.manifest.id : undefined;
+    for (const module of context.record.manifest.context_modules ?? []) {
+      const stages = module.applies_to?.stages;
+      const build = BUILDERS[module.type];
+      let reason = null;
+      if (stages && !stages.some((stage) => BUILDER_STAGES.has(stage))) reason = `applies only to ${stages.join(", ")}`;
+      else if (!build) reason = NOT_INSTALLED[module.type] ?? `no skill mapping for type ${module.type}`;
+      if (reason) {
+        skipped.push({ module: module.id, type: module.type, reason, ...(vendorId ? { package: vendorId } : {}) });
+        continue;
+      }
+      const built = await build(context, module);
+      const clash = skills.find((skill) => skill.name === built.name);
+      if (clash) {
+        throw installError(
+          `Context modules ${clash.module} and ${built.module} both install the skill ${built.name}`,
+          "SKILL_NAME_COLLISION"
+        );
+      }
+      if (vendorId) built.package = vendorId;
+      built.digest = computeFileSetDigest(built.files);
+      skills.push(built);
     }
-    let built;
-    if (module.type === "skill") built = await buildSkillModule(record, module);
-    else if (module.type === "design") built = await buildDesignSkill(record, module);
-    else if (module.type === "behavior") built = await buildBehaviorSkill(record, module);
-    else if (module.type === "reference") built = await buildReferenceSkill(record, module);
-    else {
-      skipped.push({
-        module: module.id,
-        type: module.type,
-        reason: NOT_INSTALLED[module.type] ?? `no skill mapping for type ${module.type}`
-      });
-      continue;
+    for (const { declaration, record: child } of context.record.bundledPackages ?? []) {
+      if (declaration.optional && !optionalPackages.includes(declaration.id)) {
+        skipped.push({
+          package: declaration.id,
+          type: "bundled-package",
+          reason: `optional bundled package not enabled in ${DEFAULT_PROJECT_FILE}`
+        });
+        continue;
+      }
+      bundled.push({ id: child.manifest.id, version: child.manifest.version, digest: child.digest });
+      await visit(packageContext(child, record, slug(child.manifest.id)));
     }
-    if (built.skipped) {
-      skipped.push(built.skipped);
-      continue;
-    }
-    const clash = skills.find((skill) => skill.name === built.name);
-    if (clash) {
-      throw installError(
-        `Context modules ${clash.module} and ${built.module} both install the skill ${built.name}`,
-        "SKILL_NAME_COLLISION"
-      );
-    }
-    built.digest = computeFileSetDigest(built.files);
-    skills.push(built);
-  }
+  };
+  await visit(packageContext(record, null, null));
   return {
     package: {
       id: record.manifest.id,
@@ -366,8 +454,10 @@ export async function planInstall(record) {
       version: record.manifest.version,
       digest: record.digest
     },
+    bundled,
     skills,
-    skipped
+    skipped,
+    warnings: skills.flatMap((skill) => skill.warnings ?? [])
   };
 }
 
@@ -434,6 +524,12 @@ function sourceFor(directory, input) {
   return relative === "" ? "." : relative;
 }
 
+async function enabledOptionalPackages(projectDirectory) {
+  const file = path.join(projectDirectory, DEFAULT_PROJECT_FILE);
+  if (!(await pathExists(file))) return [];
+  return (await loadProject(file)).optional_packages;
+}
+
 export async function installPackage(input, {
   directory = process.cwd(),
   harnesses = [],
@@ -446,7 +542,7 @@ export async function installPackage(input, {
   const projectDirectory = path.resolve(directory);
   const lock = await readInstallLock(projectDirectory);
   const record = await validatePackage(input);
-  const plan = await planInstall(record);
+  const plan = await planInstall(record, { optionalPackages: await enabledOptionalPackages(projectDirectory) });
   const previous = lock.packages[plan.package.id];
   const selected = harnesses.length > 0
     ? harnesses
@@ -492,8 +588,18 @@ export async function installPackage(input, {
     directories,
     lock: path.join(projectDirectory, INSTALL_LOCK_FILE),
     dry_run: dryRun,
-    skills: plan.skills.map(({ name, module, type, kind, digest, notes }) => ({ name, module, type, kind, digest, notes })),
+    bundled: plan.bundled,
+    skills: plan.skills.map(({ name, module, type, kind, digest, notes, package: vendor }) => ({
+      name,
+      module,
+      type,
+      kind,
+      digest,
+      notes,
+      ...(vendor ? { package: vendor } : {})
+    })),
     skipped: plan.skipped,
+    warnings: plan.warnings,
     changes
   };
   if (dryRun) return result;
@@ -507,11 +613,13 @@ export async function installPackage(input, {
     digest: plan.package.digest,
     source: result.package.source,
     harnesses: harnessList,
+    bundled: plan.bundled,
     skills: Object.fromEntries(plan.skills.map((skill) => [skill.name, {
       module: skill.module,
       type: skill.type,
       kind: skill.kind,
-      digest: skill.digest
+      digest: skill.digest,
+      ...(skill.package ? { package: skill.package } : {})
     }])),
     skipped: plan.skipped
   };
@@ -586,13 +694,18 @@ export function formatInstall(result) {
   ];
   for (const skill of result.skills) {
     const change = result.changes.find((entry) => entry.name === skill.name)?.change;
-    lines.push(`  ${skill.name} [${skill.type}, ${skill.kind}] ${change}`);
+    const vendor = skill.package ? ` from ${skill.package}` : "";
+    lines.push(`  ${skill.name} [${skill.type}, ${skill.kind}${vendor}] ${change}`);
     for (const note of skill.notes) lines.push(`    note: ${note}`);
   }
   for (const entry of result.changes.filter((change) => change.change === "removed")) {
     lines.push(`  ${entry.name} removed`);
   }
-  for (const entry of result.skipped) lines.push(`  not installed: ${entry.module} [${entry.type}] ${entry.reason}`);
+  for (const entry of result.skipped) {
+    const subject = entry.module ? `${entry.module} [${entry.type}${entry.package ? ` from ${entry.package}` : ""}]` : `${entry.package} [${entry.type}]`;
+    lines.push(`  not installed: ${subject} ${entry.reason}`);
+  }
+  for (const warning of result.warnings ?? []) lines.push(`  warning: ${warning}`);
   if (!result.dry_run) lines.push(`Lock: ${result.lock}`);
   return lines.join("\n");
 }

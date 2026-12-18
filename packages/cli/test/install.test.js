@@ -10,7 +10,6 @@ import { protocolVersion } from "@seedspec/runtime";
 
 const execute = promisify(execFile);
 const cli = fileURLToPath(new URL("../bin/seedspec.js", import.meta.url));
-const fence = "```";
 
 const spec = `---
 id: install-example
@@ -57,13 +56,10 @@ Make duplex study cards.
 
 const behavior = `---
 name: card-backs
-description: When the deliverable is a duplex card PDF, every back sits behind its front.
+description: Use when building or fixing a duplex study-card PDF; says where each card back must sit.
 format: dev.seedspec.behavior/0.3
 strength: should
 applies-when: The deliverable is a duplex card PDF.
-not-when: Single-sided handouts.
-source: card-guidance#CB-3
-skill-description: Use when building or fixing a duplex study-card PDF; says where each card back must sit.
 ---
 # Card backs line up with their fronts
 
@@ -82,13 +78,7 @@ Backs mirrored on the long edge.
 
 ## Judge
 
-${fence}judge
-format: dev.seedspec.judge/0.3
-behavior: card-backs
-model: "@cf/cloudflare/clef-2"
-threshold: 0.5
-facts: []
-${fence}
+The print harness renders both pages and asks the decision model where each answer sits.
 `;
 
 async function write(root, relativePath, content) {
@@ -173,14 +163,13 @@ test("behavior becomes a rules skill with plain checks and Recovery, never the j
   const skill = await readSkill(project, ".claude/skills", "card-backs");
   assert.match(skill, /^---\nname: card-backs\ndescription: Use when building or fixing a duplex study-card PDF/u);
   assert.match(skill, /seedspec-type: behavior/u);
-  assert.match(skill, /\*\*Applies when:\*\* The deliverable is a duplex card PDF\.\n\n\*\*Not when:\*\* Single-sided handouts\.\n\nIf the task does not match, this skill does not apply\./u);
-  assert.ok(skill.includes('cite it as `card-guidance#CB-3: owner: "<quote>"`'));
+  assert.match(skill, /\*\*Applies when:\*\* The deliverable is a duplex card PDF\. Otherwise this skill does not apply\./u);
   assert.match(skill, /\*\*Strength:\*\* should\./u);
   assert.match(skill, /## What must be true\n\n- Each back page holds the answers/u);
   assert.match(skill, /## Before you deliver\n\nProduce the deliverable, then look at the result itself/u);
   assert.match(skill, /## If something is wrong\n\nSay which card is out of place, move only that card/u);
   assert.match(skill, /## Common mistakes\n\nBacks mirrored on the long edge\./u);
-  assert.doesNotMatch(skill, /judge|clef|threshold/iu);
+  assert.doesNotMatch(skill, /## Judge|print harness|decision model/u);
 });
 
 test("reference becomes an on-demand skill described by when to open it", async (t) => {
@@ -291,12 +280,12 @@ context_modules:
 Write the welcome page.
 `);
   await mkdir(path.join(root, "project"));
-  await seedspec(root, "install", "portable.md", "--dir", "project", "--harness", "claude-code");
+  const { stdout } = await seedspec(root, "install", "portable.md", "--dir", "project", "--harness", "claude-code");
+  assert.match(stdout, /warning: tone is a must behavior: the bridge cannot judge it/u);
   const skill = await readSkill(path.join(root, "project"), ".claude/skills", "tone");
   assert.match(skill, /description: Use when writing any user-facing text; keep it plain\./u);
   assert.match(skill, /\*\*Strength:\*\* must\./u);
   assert.doesNotMatch(skill, /Applies when/u);
-  assert.ok(skill.includes('cite it as `tone: owner: "<quote>"`'));
   assert.match(skill, /## What must be true\n\n- Every sentence is under 25 words\./u);
   const lock = JSON.parse(await readFile(path.join(root, "project/.seedspec/install-lock.json"), "utf8"));
   assert.equal(lock.packages.portable.source, "../portable.md");
@@ -306,4 +295,127 @@ test("install rejects stdin and unknown harnesses", async (t) => {
   const { project } = await workspace(t);
   assert.match((await failing(project, "install", "-")).stderr, /requires a filesystem path/u);
   assert.match((await failing(project, "install", "../pkg", "--harness", "cursor")).stderr, /\[UNKNOWN_HARNESS\]/u);
+});
+
+async function ownerWithVendor(t) {
+  const root = await mkdtemp(path.join(os.tmpdir(), "seedspec-install-vendor-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const owner = path.join(root, "owner");
+  const vendor = path.join(owner, "bundled-packages/print-kit");
+  const extras = path.join(owner, "bundled-packages/extras");
+  await write(vendor, "SPEC.md", `---
+id: print-kit
+name: Print kit
+version: "2.1.0"
+target_protocol: "${protocolVersion}"
+context_modules:
+  - id: bleed
+    type: behavior
+    description: Every printed page keeps a 3 mm bleed.
+    path: context-modules/bleed/BEHAVIOR.md
+  - id: imposition
+    type: skill
+    description: Lay out pages for duplex printing.
+    path: context-modules/imposition/SKILL.md
+---
+# Print kit
+
+Print rules for card decks.
+`);
+  await write(vendor, "context-modules/bleed/BEHAVIOR.md",
+    "# Bleed\n\n## Outcome\n\n- Every page has a 3 mm bleed on all sides.\n\n## Recovery\n\nAdd only the missing bleed.\n");
+  await write(vendor, "context-modules/imposition/SKILL.md",
+    "---\nname: Imposition\ndescription: Use when laying out pages for duplex printing.\n---\n# Imposition\n");
+  await write(extras, "SPEC.md", `---
+id: extras
+name: Extras
+version: "0.1.0"
+target_protocol: "${protocolVersion}"
+context_modules:
+  - id: glossary
+    type: reference
+    description: Use when a print term is unclear.
+    inline: "# Glossary\\n\\nBleed: ink past the trim line.\\n"
+---
+# Extras
+
+Optional print notes.
+`);
+  const digestOf = async (dir) => (await seedspec(root, "digest", dir)).stdout.trim();
+  await write(owner, "SPEC.md", `---
+id: study-cards
+name: Study cards
+version: "1.0.0"
+target_protocol: "${protocolVersion}"
+context_modules:
+  - id: tone
+    type: behavior
+    description: Use when writing card text; keep it plain.
+    inline: |
+      # Plain tone
+
+      ## Outcome
+
+      - Every card sentence is under 20 words.
+
+      ## Recovery
+
+      Shorten only the long sentences.
+bundled_packages:
+  - id: print-kit
+    version: "2.1.0"
+    digest: ${await digestOf(vendor)}
+    path: bundled-packages/print-kit/SPEC.md
+  - id: extras
+    version: "0.1.0"
+    digest: ${await digestOf(extras)}
+    path: bundled-packages/extras/SPEC.md
+    optional: true
+---
+# Study cards
+
+Make duplex study cards.
+`);
+  const project = path.join(root, "project");
+  await mkdir(project);
+  return { root, owner, vendor, project };
+}
+
+test("owner and vendor package: validate, lock, install, and verify", async (t) => {
+  const { vendor, project } = await ownerWithVendor(t);
+  await seedspec(project, "validate", "../owner");
+  await seedspec(project, "lock", "../owner", "--output", "seedspec.lock.json");
+  assert.match((await seedspec(project, "verify-lock", "seedspec.lock.json")).stdout, /pass/iu);
+
+  const { stdout } = await seedspec(project, "install", "../owner", "--harness", "claude-code");
+  assert.match(stdout, /print-kit-bleed \[behavior, generated from print-kit\] added/u);
+  assert.match(stdout, /print-kit-imposition \[skill, copied from print-kit\] added/u);
+  assert.match(stdout, /name "Imposition" normalized to imposition/u);
+  assert.match(stdout, /not installed: extras \[bundled-package\] optional bundled package not enabled/u);
+  assert.match(stdout, /warning: tone is a must behavior/u);
+  assert.match(stdout, /warning: print-kit-bleed is a must behavior/u);
+
+  const bleed = await readSkill(project, ".claude/skills", "print-kit-bleed");
+  assert.match(bleed, /^---\nname: print-kit-bleed\n/u);
+  assert.match(bleed, /seedspec-package: print-kit@2\.1\.0/u);
+  assert.match(bleed, /> From Print kit \(print-kit@2\.1\.0\), a package bundled in Study cards\. The owner's request, SPEC\.md, and modules take precedence over it\./u);
+  assert.match(await readSkill(project, ".claude/skills", "print-kit-imposition"),
+    /^---\nname: print-kit-imposition\ndescription: Use when laying out pages for duplex printing\.\n---/u);
+
+  const lock = JSON.parse(await readFile(path.join(project, ".seedspec/install-lock.json"), "utf8"));
+  const entry = lock.packages["study-cards"];
+  assert.deepEqual(entry.bundled.map(({ id, version }) => `${id}@${version}`), ["print-kit@2.1.0"]);
+  assert.equal(entry.skills["print-kit-bleed"].package, "print-kit");
+  assert.equal(entry.skills.tone.package, undefined);
+  assert.match((await seedspec(project, "install", "verify")).stdout, /Install verification: pass/u);
+
+  await write(project, ".seedspec/project.yaml", "package:\n  path: ../owner\noptional_packages: [extras]\n");
+  const enabled = await seedspec(project, "install", "sync");
+  assert.match(enabled.stdout, /extras-glossary \[reference, generated from extras\] added/u);
+  assert.match((await seedspec(project, "install", "verify")).stdout, /Install verification: pass/u);
+
+  await appendFile(path.join(vendor, "context-modules/bleed/BEHAVIOR.md"), "\nAlso trim marks.\n");
+  const failed = await failing(project, "install", "verify");
+  assert.match(failed.stdout, /no longer validates/u);
+  assert.notEqual((await failing(project, "verify-lock", "seedspec.lock.json")).code, 0);
 });
