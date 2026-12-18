@@ -1,0 +1,73 @@
+{
+  "color": {
+    "$type": "color",
+    "ink": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.102,
+          0.11,
+          0.118
+        ],
+        "hex": "#1a1c1e"
+      },
+      "$description": "Card text"
+    },
+    "paper": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          1,
+          1,
+          1
+        ],
+        "hex": "#ffffff"
+      },
+      "$description": "Card background"
+    },
+    "accent": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.722,
+          0.259,
+          0.18
+        ],
+        "hex": "#b8422e"
+      },
+      "$description": "Card number badge"
+    },
+    "rule": {
+      "$value": "{color.accent}",
+      "$description": "Cut guide lines"
+    }
+  },
+  "font": {
+    "body": {
+      "$type": "fontFamily",
+      "$value": [
+        "Public Sans",
+        "sans-serif"
+      ],
+      "$description": "All card text"
+    },
+    "size-min": {
+      "$type": "dimension",
+      "$value": {
+        "value": 11,
+        "unit": "px"
+      },
+      "$description": "Smallest text size (pt rendered at 1px = 1pt)"
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "card-padding": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      },
+      "$description": "Inner card padding"
+    }
+  }
+}

@@ -112,7 +112,7 @@ const schemaDirectory = path.join(
   `schemas/v${releaseContract.protocol_family}`
 );
 const schemaNames = (await readdir(schemaDirectory))
-  .filter((name) => name.endsWith(".schema.json"))
+  .filter((name) => name.endsWith(".json"))
   .sort();
 const sourceDocumentPaths = [
   "docs/01-language.md",

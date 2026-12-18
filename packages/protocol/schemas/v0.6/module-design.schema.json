@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-design.schema.json",
+  "title": "SeedSpec design module frontmatter (format seedspec.design, version 0.1)",
+  "description": "Named design values a harness can compile and check exactly. Values live in DTCG 2025.10 token files under tokens/ beside DESIGN.md. DESIGN.md carries the prose and a generated values table (between <!-- seedspec:design-values:begin --> and <!-- seedspec:design-values:end -->) that must match the token files. Prose headings follow the Google DESIGN.md section order where they apply.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "tokens"
+  ],
+  "properties": {
+    "format": {
+      "const": "seedspec.design/0.1"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "standard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "const": "org.designtokens.format"
+        },
+        "version": {
+          "const": "2025.10"
+        }
+      }
+    },
+    "tokens": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^tokens/[A-Za-z0-9._/-]+\\.tokens(\\.json)?$"
+      }
+    },
+    "usage": {
+      "type": "object",
+      "description": "Optional usage map (named usage, not components, so Google DESIGN.md tools do not read it as their own token references), with Google DESIGN.md component property names: <component>: {<property>: \"{token.path}\" | literal}. A harness turns each entry into an exact check on the rendered component.",
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "propertyNames": {
+          "enum": [
+            "backgroundColor",
+            "textColor",
+            "typography",
+            "rounded",
+            "padding",
+            "size",
+            "height",
+            "width"
+          ]
+        },
+        "additionalProperties": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "strength": {
+      "enum": [
+        "must",
+        "should",
+        "may"
+      ],
+      "description": "must: values are binding and checked exactly. should: checked and reported. may: a palette to draw from.",
+      "default": "must"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

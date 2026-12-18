@@ -29,6 +29,22 @@ consumers handle module types, precedence, and package integrity.
   declaring a module, format, script, check, or URL never installs, executes,
   or fetches anything.
 
+### Module formats
+
+- Ship a module format registry (`module-formats.json`) and JSON Schemas for
+  `seedspec.intent/0.2`, `io.agentskills.skill/1`, `seedspec.behavior/0.3`
+  (`0.2` still valid), `seedspec.evaluation/0.2`, `seedspec.policy/0.3`,
+  `seedspec.reference/0.2`, `seedspec.implementation-profile/0.2`, and
+  `seedspec.design/0.1`, plus the behavior judge block and DTCG 2025.10 token
+  files. Register Google's `DESIGN.md` as `com.google.design-md/alpha`.
+- Add `strength` (`must`, `should`, `may`) and `applies-when` to behaviors.
+- `validate` checks module content against a declared registered format,
+  rejects a format declared for the wrong type (`MODULE_FORMAT_TYPE_MISMATCH`)
+  or content that does not match (`MODULE_FORMAT_INVALID`), and lists each
+  formatted module's status. Unregistered formats are listed and not checked.
+- Add `seedspec design-table <DESIGN.md> [--write]` to generate the design
+  values table from token files.
+
 ### Precedence and integrity
 
 - Define precedence: the owner's request, then the root `SPEC.md`, then root

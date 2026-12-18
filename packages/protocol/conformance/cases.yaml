@@ -37,6 +37,13 @@ cases:
     expect:
       result: pass
 
+  - id: validate-module-formats
+    description: Context modules that declare registered formats validate against those formats, one module per type.
+    operation: validate
+    package: fixtures/module-formats
+    expect:
+      result: pass
+
   - id: validate-prerequisites-sections
     description: Prerequisites expand inline and external sections and resolve capability references.
     operation: validate
@@ -365,3 +372,27 @@ cases:
     expect:
       result: fail
       code: INVALID_CONTEXT_MODULE_PATH
+
+  - id: reject-behavior-format
+    description: A seedspec.behavior module must have Outcome and Recovery sections.
+    operation: validate
+    package: fixtures/invalid-behavior-format
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-stale-design-table
+    description: A seedspec.design values table must match its token files.
+    operation: validate
+    package: fixtures/invalid-design-table
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-format-type-mismatch
+    description: A registered format may only be declared for the module types it lists.
+    operation: validate
+    package: fixtures/invalid-format-type
+    expect:
+      result: fail
+      code: MODULE_FORMAT_TYPE_MISMATCH

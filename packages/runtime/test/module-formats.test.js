@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import { cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import {
+  formatModuleFormats,
+  loadModuleFormatRegistry,
+  updateDesignTable,
+  validatePackage
+} from "../src/index.js";
+
+const fixture = fileURLToPath(
+  new URL("../../protocol/conformance/fixtures/module-formats/", import.meta.url)
+);
+const TYPES = [
+  "intent",
+  "skill",
+  "behavior",
+  "evaluation",
+  "policy",
+  "reference",
+  "implementation-profile",
+  "design"
+];
+
+async function copyFixture() {
+  const root = path.join(await mkdtemp(path.join(os.tmpdir(), "seedspec-formats-")), "package");
+  await cp(fixture, root, { recursive: true });
+  return root;
+}
+
+async function edit(root, relativePath, change) {
+  const target = path.join(root, relativePath);
+  await writeFile(target, change(await readFile(target, "utf8")), "utf8");
+}
+
+function moduleStatus(record, id) {
+  return record.moduleFormats.find((result) => result.id === id);
+}
+
+test("the format registry lists a format for every module type", async () => {
+  const registry = await loadModuleFormatRegistry();
+  const covered = new Set(registry.formats.flatMap(({ types }) => types));
+  assert.deepEqual(TYPES.filter((type) => !covered.has(type)), []);
+  const design = registry.formats.find(({ id }) => id === "seedspec.design");
+  assert.deepEqual(design.types, ["design"]);
+});
+
+test("every module in the fixture validates against its declared format", async () => {
+  const record = await validatePackage(fixture);
+  assert.deepEqual(
+    record.moduleFormats.map(({ type, status }) => [type, status]),
+    [
+      ["intent", "valid"],
+      ["policy", "valid"],
+      ["skill", "valid"],
+      ["behavior", "valid"],
+      ["behavior", "valid"],
+      ["evaluation", "valid"],
+      ["reference", "valid"],
+      ["implementation-profile", "valid"],
+      ["design", "valid"]
+    ]
+  );
+  assert.equal(moduleStatus(record, "short-edge-study-card-backs").format, "seedspec.behavior/0.2");
+  assert.match(formatModuleFormats(record.moduleFormats).join("\n"), /Module brand: seedspec\.design\/0\.1 \(valid\)/u);
+});
+
+test("unregistered formats and modules without a format stay readable", async () => {
+  const root = await copyFixture();
+  await edit(root, "SPEC.md", (source) => source.replace(
+    "format: { id: seedspec.reference, version: \"0.2\" }",
+    "format: { id: com.example.notes, version: \"3\" }"
+  ).replace(", format: { id: seedspec.intent, version: \"0.2\" }", ""));
+  const record = await validatePackage(root);
+  assert.equal(moduleStatus(record, "printer-notes").status, "unregistered");
+  assert.equal(moduleStatus(record, "decisions").status, "unformatted");
+  assert.match(
+    formatModuleFormats(record.moduleFormats).join("\n"),
+    /printer-notes: com\.example\.notes\/3 \(unregistered; read as Markdown\)/u
+  );
+});
+
+test("behavior strength and applies-when are validated", async () => {
+  const root = await copyFixture();
+  await edit(root, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.replace("strength: should", "strength: always")
+  ));
+  await assert.rejects(validatePackage(root), (error) => (
+    error.code === "MODULE_FORMAT_INVALID"
+    && error.details.some((detail) => detail.includes("strength"))
+  ));
+
+  const other = await copyFixture();
+  await edit(other, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.replace(/applies-when: .*\n/u, "applies-when: Long text wraps.\n")
+  ));
+  await assert.rejects(validatePackage(other), { code: "MODULE_FORMAT_INVALID" });
+});
+
+test("a behavior judge block must name its behavior and keep targets out of feedback", async () => {
+  const root = await copyFixture();
+  await edit(root, "context-modules/card-text-fits/BEHAVIOR.md", (source) => source.replace(
+    "what is wrong is that some text crosses its card edge.",
+    "text should stay inside the card."
+  ));
+  await assert.rejects(validatePackage(root), (error) => (
+    error.details.some((detail) => detail.includes("states a target"))
+  ));
+
+  const renamed = await copyFixture();
+  await edit(renamed, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.replace("behavior: card-text-fits", "behavior: other-behavior")
+  ));
+  await assert.rejects(validatePackage(renamed), (error) => (
+    error.details.some((detail) => detail.includes("judge behavior must equal"))
+  ));
+});
+
+test("a behavior without a judge block is valid with a warning", async () => {
+  const root = await copyFixture();
+  await edit(root, "context-modules/card-text-fits/BEHAVIOR.md", (source) => (
+    source.slice(0, source.indexOf("## Judge")).replace("strength: should", "strength: must")
+  ));
+  const record = await validatePackage(root);
+  const status = moduleStatus(record, "card-text-fits");
+  assert.equal(status.status, "valid");
+  assert.match(status.warnings.join("\n"), /without a judge block/u);
+});
+
+test("Agent Skills cosmetic errors are lenient and a missing description is not", async () => {
+  const root = await copyFixture();
+  await edit(root, "context-modules/print-cards/SKILL.md", (source) => (
+    source.replace("name: print-cards", "name: print-cards\ncolor: blue")
+  ));
+  const record = await validatePackage(root);
+  assert.equal(moduleStatus(record, "print-cards").status, "lenient");
+
+  const missing = await copyFixture();
+  await edit(missing, "context-modules/print-cards/SKILL.md", (source) => (
+    source.replace(/description: .*\n/u, "")
+  ));
+  await assert.rejects(validatePackage(missing), { code: "MODULE_FORMAT_INVALID" });
+});
+
+test("design tokens follow DTCG 2025.10 and drive the values table", async () => {
+  const root = await copyFixture();
+  const designPath = path.join(root, "context-modules/brand/DESIGN.md");
+  const { table } = await updateDesignTable(designPath);
+  assert.match(table, /\| `color\.rule` \| color \| #b8422e \| Cut guide lines \|/u);
+  assert.match(table, /\| `font\.size-min` \| dimension \| 11px \|/u);
+
+  await edit(root, "context-modules/brand/tokens/brand.tokens.json", (source) => (
+    source.replace("\"hex\": \"#b8422e\"", "\"hex\": \"#a8422e\"")
+  ));
+  await assert.rejects(validatePackage(root), (error) => (
+    error.details.some((detail) => detail.includes("does not match the token files"))
+  ));
+  assert.equal((await updateDesignTable(designPath, { write: true })).changed, true);
+  assert.equal(moduleStatus(await validatePackage(root), "brand").status, "valid");
+});
+
+test("design tokens reject broken aliases, unknown usage tokens, and escaping paths", async () => {
+  const alias = await copyFixture();
+  await edit(alias, "context-modules/brand/tokens/brand.tokens.json", (source) => (
+    source.replace("\"{color.accent}\"", "\"{color.missing}\"")
+  ));
+  await assert.rejects(validatePackage(alias), (error) => (
+    error.details.some((detail) => detail.includes("unresolved alias {color.missing}"))
+  ));
+
+  const usage = await copyFixture();
+  await edit(usage, "context-modules/brand/DESIGN.md", (source) => (
+    source.replace("textColor: \"{color.paper}\"", "textColor: \"{color.white}\"")
+  ));
+  await assert.rejects(validatePackage(usage), (error) => (
+    error.details.some((detail) => detail.includes("unknown token {color.white}"))
+  ));
+
+  const escaping = await copyFixture();
+  await edit(escaping, "context-modules/brand/DESIGN.md", (source) => (
+    source.replace("tokens: [tokens/brand.tokens.json]", "tokens: [tokens/../../../outside.tokens.json]")
+  ));
+  await assert.rejects(validatePackage(escaping), (error) => (
+    error.details.some((detail) => detail.includes("escapes the module root"))
+  ));
+});
+
+test("a format may only be declared for the types it lists", async () => {
+  const root = await copyFixture();
+  await edit(root, "SPEC.md", (source) => source.replace(
+    "format: { id: seedspec.intent, version: \"0.2\" }",
+    "format: { id: seedspec.policy, version: \"0.3\" }"
+  ));
+  await assert.rejects(validatePackage(root), { code: "MODULE_FORMAT_TYPE_MISMATCH" });
+
+  const alias = await copyFixture();
+  await edit(alias, "SPEC.md", (source) => source.replace(
+    "type: design, description: Card colours",
+    "type: reference, description: Card colours"
+  ));
+  await assert.rejects(validatePackage(alias), { code: "MODULE_FORMAT_TYPE_MISMATCH" });
+});

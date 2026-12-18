@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-evaluation.schema.json",
+  "title": "SeedSpec evaluation module frontmatter (format seedspec.evaluation, version 0.2)",
+  "description": "Deterministic checks bound to success criteria. A harness runs command checks itself, outside the builder's reach, on a read-only copy of the delivery, and only with operator authorization (package commands are untrusted content). Self-attested items are not a check kind: a builder's statement is never evidence. Judged facts belong in behavior modules.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "checks"
+  ],
+  "properties": {
+    "format": {
+      "const": "seedspec.evaluation/0.2"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*$"
+          },
+          "criterion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*$"
+          },
+          "kind": {
+            "enum": [
+              "command",
+              "observe"
+            ],
+            "description": "command: the harness runs argv and reads the result. observe: recorded for a person; never passes or fails automatically."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "strength": {
+            "enum": [
+              "must",
+              "should",
+              "may"
+            ],
+            "description": "must: a gating harness blocks delivery while false (after its feedback rounds). should: judged and reported, at most one feedback send, never blocks. may: guidance; not judged unless the harness chooses to report it.",
+            "default": "must"
+          },
+          "run": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "argv"
+            ],
+            "properties": {
+              "argv": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "cwd": {
+                "type": "string"
+              },
+              "timeout_seconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 600
+              },
+              "report": {
+                "enum": [
+                  "exit-code",
+                  "junit-xml",
+                  "tap"
+                ],
+                "default": "exit-code",
+                "description": "How to read the result: exit code 0 = pass, or a JUnit XML / TAP report the command writes to stdout."
+              }
+            }
+          },
+          "on_fail": {
+            "type": "string",
+            "minLength": 10,
+            "description": "Feedback line for the builder. Names what failed and where; never the expected value."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "command"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "run"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "observe"
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "run"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    "feedback": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_rounds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "default": 2
+        },
+        "reveal": {
+          "enum": [
+            "ids",
+            "descriptions",
+            "on-fail"
+          ],
+          "default": "on-fail"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

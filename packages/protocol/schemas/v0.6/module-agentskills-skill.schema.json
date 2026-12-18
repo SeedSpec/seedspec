@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-agentskills-skill.schema.json",
+  "title": "Agent Skills SKILL.md frontmatter, pinned wrapper (format io.agentskills.skill, version 1)",
+  "description": "Transcribes the frontmatter constraints of the Agent Skills specification at a pinned commit. SeedSpec does not vendor the upstream text; the registry records its URL, commit, path and SHA-256.",
+  "$comment": "Source: https://github.com/agentskills/agentskills/blob/83021e2be457a9b6679148719c1f6074f0ad975e/docs/specification.mdx (sha256 b9079c0c10b7930e8c6a20ff2bc10cda2a3343c55185120e3f1116a1a529b220). Field set mirrors skills-ref ALLOWED_FIELDS. The upstream name rule allows Unicode lowercase alphanumerics; this wrapper accepts ASCII only, matching SeedSpec identifiers. Directory-name match is a validator rule, not expressible here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "description"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1
+    },
+    "compatibility": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "allowed-tools": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

@@ -476,14 +476,66 @@ or flattening.
 
 `format` is optional. When present, it requires an identifier and can include a
 version, local documentation under `formats/` (directory packages only), and an
-HTTPS documentation URL. Format IDs are dispatch hints, not URLs. Tools must
-never fetch a format URL automatically. Declaring a format does not install or
-authorize tools.
+HTTPS documentation URL. The type decides how a consumer handles a module; the
+format only decides how its content is parsed and validated. Format IDs are
+names, not URLs. Tools must never fetch a format URL automatically. Declaring a
+format does not install or authorize tools.
 
 `applies_to` is optional. Its supported dimensions are lifecycle `stages`,
 local `capabilities`, and local `success_criteria`. Values within one dimension
 use OR. Present dimensions combine with AND. An omitted dimension is
 unrestricted.
+
+### Registered module formats
+
+The protocol release ships a module format registry, `module-formats.json`, and
+one JSON Schema per registered format. A format that is not in the registry is
+unregistered: validation does not check its content, and the module stays
+readable Markdown handled by its type.
+
+| Format `id` | Versions | Type | Entrypoint |
+| --- | --- | --- | --- |
+| `seedspec.intent` | `0.2` | `intent` | any Markdown |
+| `io.agentskills.skill` | `1` | `skill` | `SKILL.md` |
+| `seedspec.behavior` | `0.3`, `0.2` | `behavior` | `BEHAVIOR.md` |
+| `seedspec.evaluation` | `0.2` | `evaluation` | any Markdown |
+| `seedspec.policy` | `0.3` | `policy` | any Markdown |
+| `seedspec.reference` | `0.2` | `reference` | any Markdown |
+| `seedspec.implementation-profile` | `0.2` | `implementation-profile` | `PROFILE.md` |
+| `seedspec.design` | `0.1` | `design` | `DESIGN.md` |
+| `com.google.design-md` | `alpha` | `design` | `DESIGN.md` |
+
+When a module declares a registered format, validation applies these rules:
+
+- The module type must be one the format lists.
+- An omitted `format.version` means the first listed version.
+- Entrypoint frontmatter must match the format's schema. SeedSpec formats also
+  require frontmatter `format: <id>/<version>`. Agent Skills carry no `format`
+  key, and their `name` must equal the module directory name.
+- `seedspec.behavior` content has `## Outcome` and `## Recovery` sections and
+  may have `## Known failures`, `## Revisions`, and `## Judge`. It has at most
+  one fenced `judge` block, which must match `behavior-judge.schema.json`, name
+  the behavior, and keep expected values out of feedback.
+- `seedspec.design` lists token files under `tokens/` in the module root. Each
+  file is a Design Tokens Community Group 2025.10 token file. Aliases must
+  resolve, and `usage` may only name existing tokens. `DESIGN.md` carries a
+  values table, generated from the tokens, between
+  `<!-- seedspec:design-values:begin -->` and
+  `<!-- seedspec:design-values:end -->`. A table that does not match the token
+  files is invalid.
+- `com.google.design-md` is checked only for its entrypoint. Its own linter
+  validates the content.
+
+Content that fails these rules is invalid, except that an Agent Skill with a
+nonempty `description` is accepted with warnings, as the Agent Skills client
+guidance allows. A consumer that reads an invalid module shows it as readable
+Markdown and enforces nothing from it.
+
+`seedspec.behavior/0.3` adds two optional fields. `strength` is `must`,
+`should`, or `may` (default `must`). It states how strongly the author intends
+the module to bind; the consumer decides what it enforces. `applies-when` is one
+yes/no question, ending in `?`, about the request or the delivered work. When
+the answer is no, the behavior does not apply.
 
 ### Reading module content
 

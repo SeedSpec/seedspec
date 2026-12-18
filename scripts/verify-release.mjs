@@ -83,7 +83,7 @@ const packageSchemaPrefix = `schemas/v${release.protocol_family}/`;
 const repositorySchemaPrefix = `packages/protocol/${packageSchemaPrefix}`;
 const exactSchemaPrefix = release.schema_urls.exact;
 const schemaNames = (await readdir(path.join(root, repositorySchemaPrefix)))
-  .filter((name) => name.endsWith(".schema.json"))
+  .filter((name) => name.endsWith(".json"))
   .sort();
 const releasedSchemaNames = manifest.schemas
   .map(({ path: filePath }) => path.basename(filePath))

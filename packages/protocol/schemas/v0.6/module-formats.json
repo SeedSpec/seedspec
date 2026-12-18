@@ -1,0 +1,142 @@
+{
+  "$schema": "https://seedspec.dev/releases/0.6.0/schemas/module-format-registry.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-formats.json",
+  "registry_version": "0.6.0",
+  "description": "Content formats a SeedSpec tool can validate offline, keyed by context_modules[].format.id + format.version. The module TYPE decides how a harness handles a module; the format only decides how its content is parsed and validated. Unknown formats stay readable Markdown handled by type. Tools never fetch format URLs.",
+  "formats": [
+    {
+      "id": "seedspec.intent",
+      "versions": [
+        "0.2"
+      ],
+      "types": [
+        "intent"
+      ],
+      "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-intent.schema.json",
+      "frontmatter_format": "seedspec.intent/{version}",
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "io.agentskills.skill",
+      "versions": [
+        "1"
+      ],
+      "types": [
+        "skill"
+      ],
+      "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-agentskills-skill.schema.json",
+      "entrypoint": "SKILL.md",
+      "name_matches_directory": true,
+      "standard": {
+        "name": "Agent Skills",
+        "url": "https://agentskills.io/specification",
+        "pinned": {
+          "repository": "https://github.com/agentskills/agentskills",
+          "commit": "83021e2be457a9b6679148719c1f6074f0ad975e",
+          "path": "docs/specification.mdx",
+          "sha256": "b9079c0c10b7930e8c6a20ff2bc10cda2a3343c55185120e3f1116a1a529b220"
+        }
+      },
+      "invalid_policy": "lenient"
+    },
+    {
+      "id": "seedspec.behavior",
+      "versions": [
+        "0.3",
+        "0.2"
+      ],
+      "types": [
+        "behavior"
+      ],
+      "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-behavior.schema.json",
+      "body_schema": "https://seedspec.dev/releases/0.6.0/schemas/behavior-judge.schema.json",
+      "entrypoint": "BEHAVIOR.md",
+      "name_matches_directory": true,
+      "frontmatter_format": "seedspec.behavior/{version}",
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "seedspec.evaluation",
+      "versions": [
+        "0.2"
+      ],
+      "types": [
+        "evaluation"
+      ],
+      "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-evaluation.schema.json",
+      "frontmatter_format": "seedspec.evaluation/{version}",
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "seedspec.policy",
+      "versions": [
+        "0.3"
+      ],
+      "types": [
+        "policy"
+      ],
+      "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-policy.schema.json",
+      "frontmatter_format": "seedspec.policy/{version}",
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "seedspec.reference",
+      "versions": [
+        "0.2"
+      ],
+      "types": [
+        "reference"
+      ],
+      "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-reference.schema.json",
+      "frontmatter_format": "seedspec.reference/{version}",
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "seedspec.implementation-profile",
+      "versions": [
+        "0.2"
+      ],
+      "types": [
+        "implementation-profile"
+      ],
+      "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-implementation-profile.schema.json",
+      "entrypoint": "PROFILE.md",
+      "frontmatter_format": "seedspec.implementation-profile/{version}",
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "seedspec.design",
+      "versions": [
+        "0.1"
+      ],
+      "types": [
+        "design"
+      ],
+      "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-design.schema.json",
+      "data_schema": "https://seedspec.dev/releases/0.6.0/schemas/design-tokens-dtcg-2025.10.schema.json",
+      "entrypoint": "DESIGN.md",
+      "frontmatter_format": "seedspec.design/{version}",
+      "standard": {
+        "name": "Design Tokens Format Module 2025.10 (W3C Design Tokens Community Group)",
+        "url": "https://www.designtokens.org/tr/2025.10/format/"
+      },
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "com.google.design-md",
+      "versions": [
+        "alpha"
+      ],
+      "types": [
+        "design"
+      ],
+      "entrypoint": "DESIGN.md",
+      "external_validator": "@google/design.md lint (npm, Apache-2.0); export --format dtcg gives DTCG tokens",
+      "standard": {
+        "name": "DESIGN.md (Google Labs)",
+        "url": "https://github.com/google-labs-code/design.md"
+      },
+      "invalid_policy": "read-only"
+    }
+  ]
+}

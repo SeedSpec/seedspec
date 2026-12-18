@@ -14,8 +14,9 @@ section files, context entrypoints, format documentation, and bundled children.
 For a single-file package, read only that file or stream and reject external
 file references. Resolve and validate the package, its configuration schemas,
 its synthetic `preview` configuration bindings, its success anchors, its local
-structured references, and its bundled children. Write nothing. Return stable
-diagnostics on failure.
+structured references, context module content against any registered format it
+declares, and its bundled children. Write nothing. Return stable diagnostics on
+failure.
 
 Validation never executes scripts, fetches URLs, or connects to external
 systems.

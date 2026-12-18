@@ -36,7 +36,81 @@ the module as Markdown.
 | `implementation-profile` | One way to build the destination | Selected profile shown during implementation |
 | `design` | Named design values to apply and check exactly | Values compiled to a theme and checked |
 
-## Authority
+## Formats
+
+The protocol registers one format per type, plus Google's `DESIGN.md` as a
+second design format. Declare one to have `seedspec validate` check the
+content:
+
+```yaml
+context_modules:
+  - id: card-text-fits
+    type: behavior
+    description: Long text wraps inside its card.
+    path: context-modules/card-text-fits/BEHAVIOR.md
+    format: { id: seedspec.behavior, version: "0.3" }
+```
+
+```markdown
+---
+name: card-text-fits
+description: Long card text wraps inside its card at 11 pt or larger.
+format: seedspec.behavior/0.3
+strength: should
+applies-when: Does any prompt in the list have more than 40 characters?
+---
+# Card text fits
+
+## Outcome
+
+- Every long prompt wraps onto several lines inside its own card.
+
+## Recovery
+
+Name the card whose text does not fit. Change only that card, then render the
+page again and look at it.
+```
+
+- `strength` (`must`, `should`, `may`) states the author's intent. The
+  consumer decides what it enforces.
+- `applies-when` is one yes/no question. A no means the behavior does not
+  apply.
+- A behavior can carry one `judge` block under `## Judge`: the evidence to
+  collect and one-fact questions for a decision model. Feedback names what is
+  wrong, never the expected value.
+- A design module lists DTCG 2025.10 token files under `tokens:`. Run
+  `seedspec design-table <DESIGN.md> --write` after editing tokens; validation
+  fails when the table in `DESIGN.md` is stale. `usage` maps component
+  properties to tokens.
+
+An unregistered format is listed as such and read as Markdown.
+`packages/protocol/conformance/fixtures/module-formats` has one valid module
+of each type.
+
+## Judging behaviors
+
+A behavior is judged after delivery by a harness, not by the builder:
+
+- Judge with a model independent of the builder, through a pluggable adapter.
+  A builder can misreport its own work, and the same model judging itself can
+  repeat its own mistake.
+- Use only evidence the harness collects itself, such as rendered pages, never
+  the builder's account of them.
+- Let code decide exact facts, and ask the model one-fact questions.
+- The judge enforces the module as written. Check a behavior against known
+  good and bad deliveries, or have someone other than its author review it,
+  before it gates work.
+
+## Without native support
+
+An installer can turn behaviors, references, and design modules into Agent
+Skills for an agent that has no SeedSpec harness. The agent then sees the
+outcome, the recovery steps, and the design values, but:
+
+- nothing judges the delivery independently, so the agent checks its own work;
+- `strength` and `applies-when` become plain advice;
+- judge blocks are left out, and policy patterns are not enforced.
+
 
 The implementing agent reads module content and judges it for itself.
 Visibility is not mutation, installation, or execution. Non-primary

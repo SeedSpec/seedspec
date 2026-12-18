@@ -4,6 +4,7 @@ import {
   validateConfigurationValue
 } from "./configuration.js";
 import { SeedSpecError } from "./errors.js";
+import { validateModuleFormats } from "./formats.js";
 import { resolvePackageLocation } from "./files.js";
 import { computePackageDigest, computeSingleFileDigest } from "./integrity.js";
 import {
@@ -300,6 +301,7 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
   const successAnchors = collectSuccessAnchors(authored.body);
   validateSemanticReferences(expanded.manifest, successAnchors);
   await validateLocalReferences(root, expanded.manifest);
+  const moduleFormats = await validateModuleFormats(root, expanded.manifest, label);
 
   const bundledPackages = [];
   for (const declaration of expanded.manifest.bundled_packages ?? []) {
@@ -358,7 +360,8 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
       sections: expanded.sections,
       success_anchors: successAnchors
     },
-    bundledPackages
+    bundledPackages,
+    moduleFormats
   };
   assertIdentity(record, state.packages);
   return record;

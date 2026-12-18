@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-format-registry.schema.json",
+  "title": "SeedSpec module format registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "registry_version",
+    "formats"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "$id": {
+      "type": "string",
+      "format": "uri"
+    },
+    "registry_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "formats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "versions",
+          "types",
+          "invalid_policy"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*$"
+          },
+          "versions": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "types": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "intent",
+                "skill",
+                "behavior",
+                "evaluation",
+                "policy",
+                "reference",
+                "implementation-profile",
+                "design"
+              ]
+            }
+          },
+          "schema": {
+            "type": "string",
+            "format": "uri",
+            "description": "Schema for the entrypoint frontmatter."
+          },
+          "body_schema": {
+            "type": "string",
+            "format": "uri"
+          },
+          "data_schema": {
+            "type": "string",
+            "format": "uri"
+          },
+          "external_validator": {
+            "type": "string"
+          },
+          "entrypoint": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+\\.md$"
+          },
+          "name_matches_directory": {
+            "type": "boolean"
+          },
+          "frontmatter_format": {
+            "type": "string",
+            "description": "Value the entrypoint frontmatter `format` key must carry, with {version}."
+          },
+          "standard": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "url"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://"
+              },
+              "pinned": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "repository",
+                  "commit",
+                  "path",
+                  "sha256"
+                ],
+                "properties": {
+                  "repository": {
+                    "type": "string",
+                    "pattern": "^https://"
+                  },
+                  "commit": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{40}$"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
+            }
+          },
+          "invalid_policy": {
+            "enum": [
+              "lenient",
+              "read-only"
+            ],
+            "description": "lenient: load with warnings unless unusable (Agent Skills client guide). read-only: an invalid module gets no type-specific handling and is shown as readable Markdown with a diagnostic; it is never enforced."
+          }
+        }
+      }
+    }
+  }
+}

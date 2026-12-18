@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-behavior.schema.json",
+  "title": "SeedSpec judged behavior frontmatter (format seedspec.behavior, versions 0.2 and 0.3)",
+  "description": "One judged behavior per BEHAVIOR.md. 0.3 = 0.2 plus optional strength and applies-when. Body rules (sections Outcome, Recovery required; Known failures, Revisions, Judge optional; at most one ```judge block, validated by behavior-judge.schema.json) are checked by the validator, not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "description",
+    "format"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "format": {
+      "enum": [
+        "seedspec.behavior/0.3",
+        "seedspec.behavior/0.2"
+      ]
+    },
+    "strength": {
+      "enum": [
+        "must",
+        "should",
+        "may"
+      ],
+      "description": "must: a gating harness blocks delivery while false (after its feedback rounds). should: judged and reported, at most one feedback send, never blocks. may: guidance; not judged unless the harness chooses to report it.",
+      "default": "must"
+    },
+    "applies-when": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 500,
+      "description": "One yes/no question about the request or the delivered work. When the judge answers no, the verdict is not-applicable. Absent = always applies (within the manifest's applies_to).",
+      "pattern": "\\?$"
+    },
+    "gate": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.-]+$"
+      },
+      "description": "Aspects or fact ids that decide the verdict; other facts are logged only."
+    },
+    "skill-description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "format": {
+            "const": "seedspec.behavior/0.2"
+          }
+        },
+        "required": [
+          "format"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "strength"
+              ]
+            },
+            {
+              "required": [
+                "applies-when"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
