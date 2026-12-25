@@ -1,4 +1,4 @@
-suite_version: "0.6.0"
+suite_version: "0.6.1"
 protocol_version: "0.6"
 
 cases:
@@ -111,6 +111,21 @@ cases:
     expect:
       result: fail
       code: INVALID_SUCCESS_ANCHOR
+
+  - id: reject-pathological-identifier
+    description: A 160-character identifier with an invalid final character is rejected in linear time.
+    operation: validate
+    package: fixtures/invalid-pathological-id
+    expect:
+      result: fail
+      code: INVALID_MANIFEST
+
+  - id: ignore-pathological-anchor-text
+    description: Anchor-like text whose criterion ID is invalid is prose, not an anchor, and is scanned in linear time.
+    operation: validate
+    package: fixtures/pathological-anchor-text
+    expect:
+      result: pass
 
   - id: reject-unknown-prerequisite-capability
     description: Prerequisite capability references must resolve locally.

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/seedspec.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.1/schemas/seedspec.schema.json",
   "title": "SeedSpec Protocol 0.6 package manifest",
   "type": "object",
   "additionalProperties": false,
@@ -81,13 +81,13 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 160,
-      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*$"
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
     },
     "namespacedIdentifier": {
       "type": "string",
       "minLength": 3,
       "maxLength": 160,
-      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\.[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*$"
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\.[a-z0-9]+(?:[.-][a-z0-9]+)*$"
     },
     "semver": {
       "type": "string",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-evaluation.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.1/schemas/module-evaluation.schema.json",
   "title": "SeedSpec evaluation module frontmatter (format dev.seedspec.evaluation, version 0.2)",
   "description": "Deterministic command checks bound to success criteria. A consumer runs them itself, outside the implementer's reach, on a read-only copy of the delivery, and only with operator authorization: package commands are untrusted content. A builder's statement is never a check.",
   "type": "object",
@@ -43,13 +43,13 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 160,
-            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*$"
+            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
           },
           "criterion": {
             "type": "string",
             "minLength": 1,
             "maxLength": 160,
-            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*$"
+            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
           },
           "kind": {
             "const": "command",

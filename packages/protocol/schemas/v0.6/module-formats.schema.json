@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-formats.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.1/schemas/module-formats.schema.json",
   "title": "SeedSpec built-in module formats",
   "type": "object",
   "additionalProperties": false,
@@ -39,7 +39,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 160,
-            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*$"
+            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
           },
           "versions": {
             "type": "array",

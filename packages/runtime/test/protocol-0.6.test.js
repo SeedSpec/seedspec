@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { performance } from "node:perf_hooks";
 import test from "node:test";
 import {
   applyProjectUpdates,
@@ -281,6 +282,66 @@ ${minimumFrontmatter("unknown-anchor")}
 # Invalid [success:missing]
 `);
   await assert.rejects(validatePackage(invalid), { code: "INVALID_SUCCESS_ANCHOR" });
+});
+
+test("long invalid identifiers and anchor-like text are rejected in linear time", async () => {
+  const invalid = `a.${"a".repeat(157)}!`;
+  const elapsed = async (run) => {
+    const started = performance.now();
+    await run();
+    return performance.now() - started;
+  };
+
+  const warm = await workspace();
+  await put(warm, "SPEC.md", `---
+${minimumFrontmatter("warm")}
+---
+# Warm
+`);
+  await validatePackage(warm);
+
+  const packageId = await workspace();
+  await put(packageId, "SPEC.md", `---
+${minimumFrontmatter(JSON.stringify(invalid))}
+---
+# Invalid identifier
+`);
+  const criterionId = await workspace();
+  await put(criterionId, "SPEC.md", `---
+${minimumFrontmatter("criterion-id")}
+success:
+  criteria:
+    - id: "${invalid}"
+      description: The criterion ID is invalid.
+---
+# Invalid criterion
+`);
+  const extensionKey = await workspace();
+  await put(extensionKey, "SPEC.md", `---
+${minimumFrontmatter("extension-key")}
+extensions:
+  "acme.a.${"a".repeat(152)}!": {}
+---
+# Invalid extension key
+`);
+  for (const root of [packageId, criterionId, extensionKey]) {
+    const duration = await elapsed(() => assert.rejects(validatePackage(root), { code: "INVALID_MANIFEST" }));
+    assert.ok(duration < 1000, `rejection took ${duration.toFixed(0)} ms`);
+  }
+
+  const prose = await workspace();
+  await put(prose, "SPEC.md", `---
+${minimumFrontmatter("anchor-text")}
+---
+# Anchor-like text
+
+This text is not an anchor: [success:${invalid}]
+`);
+  const duration = await elapsed(async () => {
+    const inspection = await inspectPackage(prose);
+    assert.deepEqual(inspection.success_anchors, []);
+  });
+  assert.ok(duration < 1000, `anchor scan took ${duration.toFixed(0)} ms`);
 });
 
 test("context modules use direct entrypoints, optional formats, and local applicability", async () => {

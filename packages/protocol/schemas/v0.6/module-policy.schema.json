@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-policy.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.1/schemas/module-policy.schema.json",
   "title": "SeedSpec policy module frontmatter (format dev.seedspec.policy, version 0.3)",
   "description": "Rules about what is required, permitted or forbidden while the work happens. Rule text is always shown to the implementer. enforce primitives tell a consumer what it can compile: OS-level primitives (protect, network, confine_writes) are enforceable; pattern primitives (deny_exec, deny_content) are advisory and must never be reported as enforced on their own.",
   "type": "object",
@@ -47,7 +47,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 160,
-            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*$"
+            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
           },
           "strength": {
             "enum": [
