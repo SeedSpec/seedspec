@@ -543,7 +543,10 @@ schema and applies these rules:
 - A package cannot override a built-in format. A schema bundled at
   `format.path` for a built-in format ID and version must be byte-identical to
   the built-in schema (`FORMAT_SCHEMA_MISMATCH`). `module-formats.json` records
-  the `sha256:` digest of every built-in schema.
+  the `sha256:` digest of every built-in schema. A byte-identical copy of the
+  same format version's schema from an earlier exact release of the same
+  family, listed in `previous_schemas`, is also accepted. Validation still
+  uses the current built-in schema.
 - A built-in format is pinned by its ID and version. `format.digest` is for
   bring-your-own schemas; declaring it for a built-in format is an error
   (`FORMAT_DIGEST_MISMATCH`).

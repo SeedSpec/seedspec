@@ -39,9 +39,11 @@ version changes.
 - Exact schemas are identified under
   `https://seedspec.dev/releases/0.6.1/schemas/`. Every schema's `$id`
   changes, so every built-in schema digest in `module-formats.json` changes.
-  A package that bundles a byte-identical copy of a 0.6.0 built-in schema at
-  `format.path` fails with `FORMAT_SCHEMA_MISMATCH` under 0.6.1; replace the
-  copy with the 0.6.1 schema or remove `format.path`.
+- A package that bundles a byte-identical copy of a 0.6.0 built-in schema at
+  `format.path` still validates. Each built-in format records the 0.6.0
+  schema's `$id` and digest in `previous_schemas`, and validation accepts a
+  copy that matches one. Validation still uses the 0.6.1 built-in schema.
+  Conformance case `validate-previous-builtin-format-copy` covers this.
 
 ## 0.6.0 — 2026-12-18
 

@@ -116,6 +116,13 @@ for (const entry of builtInFormats.formats) {
     assert(await digest(`${repositorySchemaPrefix}${path.basename(entry[role])}`) === entry[`${role}_digest`],
       `Built-in format ${entry.id} records a stale ${role} digest`);
   }
+  for (const previous of entry.previous_schemas ?? []) {
+    assert(previous.release !== release.release_version
+      && previous.release.startsWith(`${release.protocol_family}.`),
+    `Built-in format ${entry.id} lists ${previous.release}, which is not an earlier release of this family`);
+    assert(previous.schema === `https://seedspec.dev/releases/${previous.release}/schemas/${path.basename(entry.schema)}`,
+      `Built-in format ${entry.id} lists a previous schema outside its exact release: ${previous.schema}`);
+  }
 }
 
 for (const entry of manifest.documents) {

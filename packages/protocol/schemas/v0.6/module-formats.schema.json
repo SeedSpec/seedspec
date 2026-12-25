@@ -77,6 +77,36 @@
             "pattern": "^sha256:[a-f0-9]{64}$",
             "description": "sha256 of the built-in schema file bytes."
           },
+          "previous_schemas": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The same format version's schema as an earlier exact release of this protocol family shipped it. A bundled copy byte-identical to one of these is accepted as the built-in schema, so packages that bundled it keep validating after a patch release. Validation still uses the current built-in schema.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "release",
+                "schema",
+                "digest"
+              ],
+              "properties": {
+                "release": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+                },
+                "schema": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "The $id of the earlier release's schema."
+                },
+                "digest": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$",
+                  "description": "sha256 of the earlier release's schema file bytes."
+                }
+              }
+            }
+          },
           "data_schema": {
             "type": "string",
             "format": "uri"
@@ -133,6 +163,9 @@
           "schema": [
             "schema_digest"
           ],
+          "previous_schemas": [
+            "schema"
+          ],
           "data_schema": [
             "data_schema_digest"
           ]
@@ -140,5 +173,5 @@
       }
     }
   },
-  "description": "The module formats a SeedSpec tool ships and validates offline, one per module type. Every format id that starts with dev.seedspec. is reserved for them. A package cannot override a built-in format: a bundled schema for a built-in format ID and version must be byte-identical to the built-in schema, whose digest is recorded here."
+  "description": "The module formats a SeedSpec tool ships and validates offline, one per module type. Every format id that starts with dev.seedspec. is reserved for them. A package cannot override a built-in format: a bundled schema for a built-in format ID and version must be byte-identical to the built-in schema, whose digest is recorded here, or to the same format version's schema from an earlier exact release of this family listed in previous_schemas."
 }

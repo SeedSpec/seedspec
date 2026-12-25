@@ -2,7 +2,7 @@
   "$schema": "https://seedspec.dev/releases/0.6.1/schemas/module-formats.schema.json",
   "$id": "https://seedspec.dev/releases/0.6.1/schemas/module-formats.json",
   "formats_version": "0.6.1",
-  "description": "The standard module formats this protocol release ships: one per module type, the expected default for authors. Every format id that starts with dev.seedspec. is reserved: an id or version not listed here is an error. dev.seedspec.skill is a strict profile of Agent Skills 1 and accepts its upstream id as an alias, with a warning. The module TYPE picks a consumer's handler and the Markdown fallback; a known, valid format unlocks compilation or enforcement. A package cannot override a built-in format: a schema bundled at format.path for a built-in format must match the digest recorded here. A package can bring its own format with a schema at format.path; it is reported as self-declared, and validation checks only what that schema covers. Validation never uses the network; format URLs are documentation.",
+  "description": "The standard module formats this protocol release ships: one per module type, the expected default for authors. Every format id that starts with dev.seedspec. is reserved: an id or version not listed here is an error. dev.seedspec.skill is a strict profile of Agent Skills 1 and accepts its upstream id as an alias, with a warning. The module TYPE picks a consumer's handler and the Markdown fallback; a known, valid format unlocks compilation or enforcement. A package cannot override a built-in format: a schema bundled at format.path for a built-in format must match the digest recorded here, or a previous_schemas digest of the same format version from an earlier exact release of this family. A package can bring its own format with a schema at format.path; it is reported as self-declared, and validation checks only what that schema covers. Validation never uses the network; format URLs are documentation.",
   "formats": [
     {
       "id": "dev.seedspec.intent",
@@ -14,6 +14,13 @@
       ],
       "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-intent.schema.json",
       "schema_digest": "sha256:a1e073eaef03ff564d10840d977fbec1ba65a78e3be1f596650f865ef679c9e4",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-intent.schema.json",
+          "digest": "sha256:d174f3dfe3a3a1e9d0743f3089641ba8adca27d889e6a3eb7043da05f5916e3c"
+        }
+      ],
       "format_key": true,
       "invalid_policy": "read-only"
     },
@@ -27,6 +34,13 @@
       ],
       "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-skill.schema.json",
       "schema_digest": "sha256:3193568ddda37af2f12ebab4a12607b0b668f1fb0ab7fa6e04b0de0f11701d50",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-skill.schema.json",
+          "digest": "sha256:451d3d5def79fe3f9bcccf9fcc4640c4df9baa4c36755a0236c1288402bc54e7"
+        }
+      ],
       "entrypoint": "SKILL.md",
       "name_matches_directory": true,
       "format_key": false,
@@ -48,6 +62,13 @@
       ],
       "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-behavior.schema.json",
       "schema_digest": "sha256:e1df727f69945d98bea39324c07f4e8076f4fc52d1ab7dc18d04ab0995ed43cd",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-behavior.schema.json",
+          "digest": "sha256:c65b3ae2b62e9fc20f3f22e264c8d52b9d2274e38376acf87ccc6c9267b15165"
+        }
+      ],
       "entrypoint": "BEHAVIOR.md",
       "name_matches_directory": true,
       "format_key": true,
@@ -63,6 +84,13 @@
       ],
       "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-evaluation.schema.json",
       "schema_digest": "sha256:c6d5eb83ad597e84f60d2c2656d2424b8c72e72beb16de30ac4949d3581baa6f",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-evaluation.schema.json",
+          "digest": "sha256:c6bb5af5c4e76d55136b4b8bbd2385c65f4777d9fdd287012d9211a2308eecbb"
+        }
+      ],
       "format_key": true,
       "invalid_policy": "read-only"
     },
@@ -76,6 +104,13 @@
       ],
       "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-policy.schema.json",
       "schema_digest": "sha256:62804b5757dd1f1e961f4bc97e4f6f8be6f92153691aac5a23e3fd68b5f41300",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-policy.schema.json",
+          "digest": "sha256:0eaaa3a8c65e5b3da4eff4257ced06feea647ae9748b61ab219362855cd38d25"
+        }
+      ],
       "format_key": true,
       "invalid_policy": "read-only"
     },
@@ -89,6 +124,13 @@
       ],
       "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-reference.schema.json",
       "schema_digest": "sha256:75333066f1dd1c4ffa6a4385fb8517bc52359e0d80a5a91407892df9be47d71b",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-reference.schema.json",
+          "digest": "sha256:c0b3dfec0ce9038ea6fd60aac797484eb23ce5bb3d047c1eb42d1886753c4439"
+        }
+      ],
       "format_key": true,
       "invalid_policy": "read-only"
     },
@@ -102,6 +144,13 @@
       ],
       "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-implementation-profile.schema.json",
       "schema_digest": "sha256:14cd96ee8c2acdba33fc3d79bd3772fea569b5339814d75481a93e690264cc4b",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-implementation-profile.schema.json",
+          "digest": "sha256:952121d625ab7db4d397e8e77b229de12e14f8f799c25b7b1f252b6c14247c17"
+        }
+      ],
       "entrypoint": "PROFILE.md",
       "format_key": true,
       "invalid_policy": "read-only"
@@ -116,6 +165,13 @@
       ],
       "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-design.schema.json",
       "schema_digest": "sha256:ef9ffc85c3dd075e0f8a746d97ab6466111864f7c60209f80405fd1eb1187472",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-design.schema.json",
+          "digest": "sha256:4eba41fa8993955f5ffe34a26a9f8af110f7d5085fea3bed886f41aea36ef65b"
+        }
+      ],
       "data_schema": "https://seedspec.dev/releases/0.6.1/schemas/design-tokens-dtcg-2025.10.schema.json",
       "data_schema_digest": "sha256:7ae79c1ed25f10b600f8ea1fa3eb35e3b2d9a67dd3219dfd5aedfef6527d7530",
       "entrypoint": "DESIGN.md",

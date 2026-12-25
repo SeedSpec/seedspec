@@ -433,6 +433,13 @@ cases:
     expect:
       result: pass
 
+  - id: validate-previous-builtin-format-copy
+    description: A package may bundle a byte-identical copy of a built-in format schema from an earlier exact release of the same family.
+    operation: validate
+    package: fixtures/previous-builtin-format-copy
+    expect:
+      result: pass
+
   - id: reject-builtin-format-override
     description: A bundled schema for a built-in format ID and version must match the built-in schema.
     operation: validate
