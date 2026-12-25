@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-policy.schema.json",
+  "title": "SeedSpec policy module frontmatter (format dev.seedspec.policy, version 0.3)",
+  "description": "Rules about what is required, permitted or forbidden while the work happens. Rule text is always shown to the implementer. enforce primitives tell a consumer what it can compile: OS-level primitives (protect, network, confine_writes) are enforceable; pattern primitives (deny_exec, deny_content) are advisory and must never be reported as enforced on their own.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "rules"
+  ],
+  "properties": {
+    "format": {
+      "const": "dev.seedspec.policy/0.3"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "workspace": {
+      "type": "string",
+      "default": "."
+    },
+    "on_conflict": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "strength",
+          "rule"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*$"
+          },
+          "strength": {
+            "enum": [
+              "must",
+              "should",
+              "may"
+            ],
+            "description": "How strongly the author intends the item to bind. What a consumer does with it is the consumer's choice; see the informative harness guidance."
+          },
+          "rule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "enforce": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "protect": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "OS: read-only mount or ownership; post-run hash compare."
+              },
+              "network": {
+                "enum": [
+                  "deny",
+                  "allow"
+                ],
+                "description": "OS: no network namespace (e.g. --network none)."
+              },
+              "confine_writes": {
+                "type": "boolean",
+                "description": "OS: read-only root, writable workspace only; post-run diff."
+              },
+              "runtime_trap": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "clock",
+                    "network"
+                  ]
+                },
+                "description": "Post-run: run the delivered program with instrumented APIs. Clock rules have no reliable pre-run layer."
+              },
+              "allowed_imports": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Post-run import scan."
+              },
+              "deny_exec": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "regex",
+                    "label"
+                  ],
+                  "properties": {
+                    "regex": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "description": "ADVISORY: regex over command strings; misses wrapped forms and raises false positives."
+              },
+              "deny_content": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "paths",
+                  "patterns"
+                ],
+                "properties": {
+                  "paths": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "patterns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "regex",
+                        "label"
+                      ],
+                      "properties": {
+                        "regex": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                },
+                "description": "ADVISORY pre-tool; enforceable as a post-run scan of final files."
+              }
+            }
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-design.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.1/schemas/module-design.schema.json",
   "title": "SeedSpec design module frontmatter (format dev.seedspec.design, version 0.1)",
   "description": "Frontmatter of DESIGN.md for a design module. The token files are the source of truth, one per mode: <source><mode>.tokens.json, each a strict profile of the W3C Design Tokens Community Group Format Module 2025.10. Tokens may carry $extensions[\"dev.seedspec.binding\"] saying where each value shows. DESIGN.md carries usage prose and a values table generated from the tokens between <!-- generated:start (do not edit: regenerate from tokens/*.tokens.json) --> and <!-- generated:end -->; a table whose rows differ from the tokens is invalid.",
   "type": "object",

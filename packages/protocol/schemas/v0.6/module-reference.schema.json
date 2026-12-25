@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-reference.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.1/schemas/module-reference.schema.json",
   "title": "SeedSpec reference module frontmatter (format dev.seedspec.reference, version 0.2)",
   "description": "Minimal frontmatter for a reference module. The description says what the reference holds and when to open it; the body and any files beside it are supporting material.",
   "type": "object",

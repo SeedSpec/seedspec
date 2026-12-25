@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-behavior.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.1/schemas/module-behavior.schema.json",
   "title": "SeedSpec behavior frontmatter (format dev.seedspec.behavior, version 0.3)",
   "description": "A package's own copy of the behavior schema with a loosened strength. Built-in formats cannot be overridden, so this must be rejected.",
   "type": "object",
