@@ -5,6 +5,46 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
+## 0.6.1 — Unreleased
+
+| Surface | Version |
+| --- | --- |
+| Protocol family | `0.6` |
+| Exact protocol release / `@seedspec/protocol` | `0.6.1` |
+| Conformance suite | `0.6.1` |
+| `@seedspec/runtime` | `0.6.1` |
+| `@seedspec/cli` | `0.6.1` |
+
+Experimental. Patch release of Protocol 0.6. No field, type, or format
+version changes.
+
+### Identifier patterns
+
+- Replace the identifier pattern
+  `^[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*$` with
+  `^[a-z0-9]+(?:[.-][a-z0-9]+)*$` in `seedspec.schema.json`,
+  `module-policy.schema.json`, `module-evaluation.schema.json`, and
+  `module-formats.schema.json`, and apply the same change to the
+  namespaced-identifier tail and the runtime's `[success:<criterion-id>]`
+  scanner. The old pattern backtracked exponentially: `seedspec validate`
+  took 11.4 s to reject a 31-character invalid ID. Both patterns accept and
+  reject exactly the same strings, so every package that validated under 0.6.0
+  validates under 0.6.1 with the same result.
+- Add conformance cases for a 160-character invalid identifier
+  (`reject-pathological-identifier`) and anchor-like prose with an invalid
+  criterion ID (`ignore-pathological-anchor-text`).
+
+### Exact-release relationship
+
+- Exact schemas are identified under
+  `https://seedspec.dev/releases/0.6.1/schemas/`. Every schema's `$id`
+  changes, so every built-in schema digest in `module-formats.json` changes.
+- A package that bundles a byte-identical copy of a 0.6.0 built-in schema at
+  `format.path` still validates. Each built-in format records the 0.6.0
+  schema's `$id` and digest in `previous_schemas`, and validation accepts a
+  copy that matches one. Validation still uses the 0.6.1 built-in schema.
+  Conformance case `validate-previous-builtin-format-copy` covers this.
+
 ## 0.6.0 — 2026-12-18
 
 | Surface | Version |

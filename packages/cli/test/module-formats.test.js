@@ -61,7 +61,7 @@ test("owner and bundled vendor package: validate, lock, and verify-lock", async 
   await execute(process.execPath, [cli, "validate", root]);
   await execute(process.execPath, [cli, "lock", root, "--output", lockFile]);
   const lock = JSON.parse(await readFile(lockFile, "utf8"));
-  assert.equal(lock.protocol_release, "0.6.0");
+  assert.equal(lock.protocol_release, "0.6.1");
   assert.deepEqual(lock.packages[0].format_schemas, []);
   assert.match((await execute(process.execPath, [cli, "verify-lock", lockFile])).stdout, /PASS study-cards/u);
 

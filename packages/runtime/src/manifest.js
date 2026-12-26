@@ -434,7 +434,7 @@ export function collectSuccessAnchors(markdown) {
     }
     if (/^(?: {4}|\t)/u.test(line)) continue;
     const searchable = maskInlineCode(line);
-    const pattern = /(?<!\\)\[success:([a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*)\]/gu;
+    const pattern = /(?<!\\)\[success:([a-z0-9]+(?:[.-][a-z0-9]+)*)\]/gu;
     let match;
     while ((match = pattern.exec(searchable))) {
       const heading = /^ {0,3}#{1,6}[ \t]+(.*)$/u.exec(line);
@@ -448,7 +448,7 @@ export function collectSuccessAnchors(markdown) {
           .slice(bounds.start, bounds.end + 1)
           .join("\n")
           .replace(
-            /(?<!\\)\[success:[a-z0-9]+(?:[.-][a-z0-9]+(?:-?[a-z0-9]+)*)*\]/gu,
+            /(?<!\\)\[success:[a-z0-9]+(?:[.-][a-z0-9]+)*\]/gu,
             ""
           )
           .trim()

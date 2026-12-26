@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-implementation-profile.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.1/schemas/module-implementation-profile.schema.json",
   "title": "SeedSpec implementation profile frontmatter (format dev.seedspec.implementation-profile, version 0.2)",
   "description": "Minimal optional frontmatter for PROFILE.md: a name and description a consumer can list when offering profiles. The body stays unrestricted Markdown.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-intent.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.1/schemas/module-intent.schema.json",
   "title": "SeedSpec intent module frontmatter (format dev.seedspec.intent, version 0.2)",
   "description": "Minimal frontmatter for an intent module: the body is Markdown that extends SPEC.md, such as owner decisions. overrides is how the owner overrides a module of a bundled package, including a must.",
   "type": "object",

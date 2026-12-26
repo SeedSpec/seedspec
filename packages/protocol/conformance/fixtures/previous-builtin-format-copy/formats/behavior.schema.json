@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-behavior.schema.json",
+  "title": "SeedSpec behavior frontmatter (format dev.seedspec.behavior, version 0.3)",
+  "description": "One behavior per BEHAVIOR.md: what must be true of the delivered work, and how to recover when it is not. The body has ## Outcome and ## Recovery, and may have ## Known failures and ## Judge. Protocol 0.6 treats ## Judge as opaque; the validator checks the body sections, not this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "description",
+    "format"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "format": {
+      "const": "dev.seedspec.behavior/0.3"
+    },
+    "strength": {
+      "enum": [
+        "must",
+        "should",
+        "may"
+      ],
+      "default": "must",
+      "description": "How strongly the author intends the item to bind. What a consumer does with it is the consumer's choice; see the informative harness guidance."
+    },
+    "applies-when": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "The condition, in words, under which the behavior applies. Absent = always applies (within the manifest's applies_to). Give a clause with its own condition its own behavior, or state the condition in the clause."
+    }
+  }
+}

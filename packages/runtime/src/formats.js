@@ -594,7 +594,8 @@ export async function validateModuleFormats(root, manifest, label) {
         { code: "MODULE_FORMAT_TYPE_MISMATCH" }
       );
     }
-    if (bundled && bundled.digest !== entry.schema_digest) {
+    const knownDigests = [entry.schema_digest, ...(entry.previous_schemas ?? []).map(({ digest }) => digest)];
+    if (bundled && !knownDigests.includes(bundled.digest)) {
       throw new SeedSpecError(
         `Context module ${module.id} bundles a schema for built-in format ${key} that differs from the built-in schema`,
         {

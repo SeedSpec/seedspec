@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.0/schemas/module-behavior.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.1/schemas/module-behavior.schema.json",
   "title": "SeedSpec behavior frontmatter (format dev.seedspec.behavior, version 0.3)",
   "description": "One behavior per BEHAVIOR.md: what must be true of the delivered work, and how to recover when it is not. The body has ## Outcome and ## Recovery, and may have ## Known failures and ## Judge. Protocol 0.6 treats ## Judge as opaque; the validator checks the body sections, not this schema.",
   "type": "object",
