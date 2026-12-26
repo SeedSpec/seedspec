@@ -5,7 +5,7 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
-## 0.6.1 — Unreleased
+## 0.6.1 — 2026-12-26
 
 | Surface | Version |
 | --- | --- |
