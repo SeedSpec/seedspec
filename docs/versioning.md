@@ -16,6 +16,17 @@ A shared family does not mean two exact runtimes are interchangeable.
 While the protocol is experimental, patch releases can change accepted
 structure. Revalidate after a runtime change.
 
+## Exact release assets
+
+An exact release URL, `https://seedspec.dev/releases/<release>/`, serves the
+schema files, `protocol-release.json`, and `release.json` of one release.
+`protocol-release.json` records each schema's digest. The same files are
+attached to the GitHub release for `v<release>` with a build provenance
+attestation; check a copy with
+`gh attestation verify <file> --repo SeedSpec/seedspec`. A pass identifies
+where and how the bytes were built, not their quality. See
+[security](security.md#release-provenance).
+
 ## Compatibility policy
 
 - A runtime accepts its own family and the previous one. A 0.6 runtime
