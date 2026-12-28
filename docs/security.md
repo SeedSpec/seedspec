@@ -40,10 +40,11 @@ package provenance, which names a bundled package's id, version, and digest.
 - The `@seedspec/protocol`, `@seedspec/runtime`, and `@seedspec/cli` npm
   packages carry SLSA v1 provenance from trusted publishing. Check them with
   `npm audit signatures`.
-- The exact schema files, `module-formats.json`, `protocol-release.json`, and
-  `release.json` of each release carry a GitHub artifact attestation (SLSA v1
-  provenance) and are attached to the GitHub release for the tag. The copies
-  under `https://seedspec.dev/releases/<release>/` are the same bytes.
+- From 0.6.1, the exact schema files, `module-formats.json`,
+  `protocol-release.json`, and `release.json` of each release carry a GitHub
+  artifact attestation (SLSA v1 provenance) and are attached to the GitHub
+  release for the tag. The copies under
+  `https://seedspec.dev/releases/<release>/` are the same bytes.
 
 Verify a downloaded file with:
 

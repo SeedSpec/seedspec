@@ -148,7 +148,8 @@ produced it. It does not prove that the schema is correct, complete, or safe
 to rely on, that a package validating against it is trustworthy, or that a
 URL will keep serving those bytes. The family alias
 `https://seedspec.dev/schemas/v<family>/` serves the current release's bytes;
-a pass there shows those bytes were attested, not that the alias is immutable. See [security](docs/security.md#release-provenance).
+a pass there shows those bytes were attested, not that the alias is
+immutable. See [security](docs/security.md#release-provenance).
 
 One-time npm trusted-publisher setup and the cross-repository checklist live
 in
