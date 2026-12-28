@@ -31,3 +31,33 @@ environment policy, at action time.
 The digest detects byte substitution. It does not authenticate a
 publisher. Namespacing, when used, reduces accidental collision. It does
 not prove ownership.
+
+## Release provenance
+
+First-party release artifacts carry build provenance. It is separate from
+package provenance, which names a bundled package's id, version, and digest.
+
+- The `@seedspec/protocol`, `@seedspec/runtime`, and `@seedspec/cli` npm
+  packages carry SLSA v1 provenance from trusted publishing. Check them with
+  `npm audit signatures`.
+- From 0.6.1, the exact schema files, `module-formats.json`,
+  `protocol-release.json`, and `release.json` of each release carry a GitHub
+  artifact attestation (SLSA v1 provenance) and are attached to the GitHub
+  release for the tag. The copies under
+  `https://seedspec.dev/releases/<release>/` are the same bytes.
+
+Verify a downloaded file with:
+
+```sh
+gh attestation verify <file> --repo SeedSpec/seedspec
+```
+
+A pass establishes identity and build origin: the file's SHA-256 digest is a
+subject of a signed provenance statement from a GitHub Actions run in
+`SeedSpec/seedspec`, naming the workflow, ref, commit, and runner that
+produced it. It does not establish that the schema is correct, complete, or
+safe, that a package validating against it is trustworthy, or that a URL
+will keep serving those bytes. Attestations for releases tagged before the
+attestation workflow existed, such as 0.6.1, name the `main` commit that
+ran the workflow rather than the release commit. See
+[RELEASING](../RELEASING.md#6-attest-the-protocol-release-assets).

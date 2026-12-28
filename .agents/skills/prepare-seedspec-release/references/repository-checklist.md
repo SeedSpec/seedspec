@@ -8,6 +8,13 @@ workflow uses a GitHub-hosted runner, OIDC, and current Node and npm releases
 because staged publishing requires them. Approval remains a separate
 maintainer action with 2FA.
 
+## One-time release attestation
+
+`attest-release.yml` needs no secret or environment. The repository must stay
+public, or move to GitHub Enterprise Cloud, for artifact attestations to work.
+If immutable releases are enabled, run the workflow while the GitHub release
+is still a draft, because assets cannot be added after publication.
+
 ## Core (`seedspec`)
 
 - `release.json` is the source of truth.
@@ -42,3 +49,14 @@ maintainer action with 2FA.
 - Run `npx @seedspec/cli version` and `npx @seedspec/cli conformance`.
 - Initialize a package with `seedspec init`, validate it, and inspect it.
 - Verify exact public schema URLs after deployment.
+- Run `npm audit signatures` in a project that installs the three packages.
+
+## Release attestation
+
+- The tag and its GitHub release exist.
+- `attest-release.yml` ran on `refs/tags/v<release>` and passed.
+- The GitHub release holds every schema file, `protocol-release.json`, and
+  `release.json`, each passing
+  `gh attestation verify <file> --repo SeedSpec/seedspec`.
+- A copy downloaded from `https://seedspec.dev/releases/<release>/` passes the
+  same command.

@@ -64,6 +64,12 @@ Do not bump a release on top of residue from the last cut.
 - Tag the exact clean source revision.
 - Record package integrity, website deployment, smoke-test results, and
   intentionally limited evaluation claims in the release notes.
+- After the tag and GitHub release exist, run
+  `gh workflow run attest-release.yml --repo SeedSpec/seedspec --ref v<release> -f tag=v<release>`.
+  It attests the exact schema files, `protocol-release.json`, and
+  `release.json` from the tagged commit and attaches them to the GitHub
+  release. Never attest from a local machine. Confirm a website copy with
+  `gh attestation verify <file> --repo SeedSpec/seedspec`.
 - If any gate fails after publication, stop the rollout and document the
   partial state before changing another artifact.
 
@@ -72,6 +78,7 @@ Do not bump a release on top of residue from the last cut.
 - An exact release URL is permanent.
 - A family alias is convenient but mutable.
 - Digests bind bytes, not intent.
+- An attestation proves identity and build origin, not quality or safety.
 - Generated metadata must be reproducible from tracked sources.
 - Historical records remain historical; current distributable artifacts must
   pass the current contract.
