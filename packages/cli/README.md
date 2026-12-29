@@ -95,5 +95,6 @@ What the bridge loses compared with a harness that supports SeedSpec:
 - Opening a skill is up to the model and the harness, and `applies_to`
   scoping beyond stages is not carried.
 
-This family does not accept packages from a previous family. The CLI is
-experimental; pin exact versions.
+This family also validates packages that target the previous family,
+`target_protocol: "0.5"`, under 0.5 rules; earlier families are rejected. The
+CLI is experimental; pin exact versions.
