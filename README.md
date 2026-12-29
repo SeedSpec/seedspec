@@ -90,9 +90,11 @@ rest is first-party tooling around that contract. Repository checks are in
 
 ## Protocol families
 
-A family is an independent contract. SeedSpec does not assume backwards
-compatibility with a previous family. There is no compatibility parser or
-automatic migration. Reauthor a package against the family you are using.
+A family is an independent contract. A runtime accepts its own family and the
+previous one: a 0.6 runtime validates `target_protocol: "0.5"` packages under
+0.5 rules, and a 0.5 runtime rejects 0.6 packages. Older families must be
+reauthored. There is no automatic migration; see
+[Migrating from 0.5 to 0.6](docs/versioning.md#migrating-from-05-to-06).
 
 Optional `target_protocol` names the intended family. The installed runtime
 supplies the exact schema. While the protocol is experimental, a patch

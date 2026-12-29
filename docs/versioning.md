@@ -44,3 +44,90 @@ where and how the bytes were built, not their quality. See
 
 Do not put project state, receipts, or verification results in the
 package version. Those are different objects.
+
+## Migrating from 0.5 to 0.6
+
+Nothing forces a migration: a 0.6 runtime keeps validating unchanged 0.5
+packages under 0.5 rules. Migrate when a package needs something 0.6 adds.
+
+### What changed in the manifest
+
+The 0.6 `seedspec.schema.json` differs from 0.5 in three ways that change
+what it accepts:
+
+- `target_protocol` accepts `"0.5"` or `"0.6"`.
+- `context_modules[].type` adds `design`.
+- `context_modules[].format` adds optional `digest`, the `sha256:` of a
+  bring-your-own schema bundled at `format.path`.
+
+No field was removed or made required. The built-in `dev.seedspec.*` formats,
+precedence, and `seedspec install` add no manifest field; see the
+[changelog](../CHANGELOG.md).
+
+### Retarget
+
+1. Set `target_protocol: "0.6"`. It takes a family, never an exact release:
+   `"0.6.1"` is rejected as `INVALID_MANIFEST`.
+2. Bump `version`. Changing `target_protocol` changes the package bytes, so it
+   changes the digest. Existing pins in parent `bundled_packages`, locks, and
+   `metadata.derived_from` keep pointing at the old bytes, which remain a valid
+   0.5 package. A parent that pins the old digest fails with
+   `BUNDLED_PACKAGE_IDENTITY_MISMATCH` until it is re-pinned, and one id and
+   version with two digests in a package tree is invalid.
+3. Run `npx -y @seedspec/cli@0.6 validate <package>`.
+
+Retargeting alone keeps a valid 0.5 package valid when no module declares a
+`format` that 0.6 checks: a `dev.seedspec.*` ID, the `io.agentskills.skill`
+alias, or a schema at `format.path`. Under 0.5 rules a 0.6 runtime does not
+check module content against formats; under 0.6 rules it does, so such a
+module is checked once the package is retargeted, and can fail. Other format
+IDs are reported as unknown and not checked.
+
+### Built-in formats are a separate step
+
+`format` stays optional. Declaring a built-in format makes `validate` check the
+module's content, and content that does not match is an error
+(`MODULE_FORMAT_INVALID`). Opt in one module at a time. Frontmatter allows only
+the keys listed. Every format except `dev.seedspec.skill` requires frontmatter
+`format: <id>/<version>`, and `format.digest` is never declared for a built-in
+format.
+
+| Type | Format | Entrypoint | Content rules |
+| --- | --- | --- | --- |
+| `intent` | `dev.seedspec.intent/0.2` | any Markdown | `name`, `description`, `format`; optional `overrides` (`module: <bundled-package-id>/<module-id>`, `reason`), each target a module of a directly bundled package |
+| `skill` | `dev.seedspec.skill/1` | `SKILL.md` | Agent Skills 1: `name` (lowercase letters, digits, hyphens; equals the module directory name) and `description`; optional `license`, `compatibility`, `metadata`, `allowed-tools`; no `format` key. With a nonempty `description`, other failures are warnings |
+| `behavior` | `dev.seedspec.behavior/0.3` | `BEHAVIOR.md` | `name` (equals the module directory name), `description`, `format`; optional `strength` (`must`, `should`, `may`), `applies-when`. Body has `## Outcome` and `## Recovery`; may have `## Known failures` and `## Judge` |
+| `evaluation` | `dev.seedspec.evaluation/0.2` | any Markdown | `name`, `description`, `format`, `checks`: each `id`, `kind: command`, `description`, `run.argv`; optional `criterion`, `run.timeout_seconds` |
+| `policy` | `dev.seedspec.policy/0.3` | any Markdown | `format`, `rules`: each `id`, `strength`, `rule`, optional `enforce`; optional `name`, `description`, `workspace`, `on_conflict`, `metadata` |
+| `reference` | `dev.seedspec.reference/0.2` | any Markdown | `name`, `description`, `format` |
+| `implementation-profile` | `dev.seedspec.implementation-profile/0.2` | `PROFILE.md` | `name`, `description`, `format` |
+| `design` | `dev.seedspec.design/0.1` | `DESIGN.md` | `name`, `description`, `format`, `modes`, `source` (`tokens/` or a directory under it); optional `metadata`. One DTCG 2025.10 token file per mode at `<source><mode>.tokens.json`, and a current generated values table (`seedspec design-table <DESIGN.md> --write`) |
+
+The full rules are in [protocol](protocol.md#validating-a-built-in-format).
+
+### Mixed families
+
+- 0.6 tools validate `"0.5"` packages under 0.5 rules: no `design` type, no
+  `format.digest` (`NOT_IN_TARGET_PROTOCOL`), and no format content checks. A
+  0.6 parent can bundle an unchanged 0.5 child.
+- 0.5 tools reject 0.6 packages (`INVALID_MANIFEST`), including a 0.6 child
+  bundled in a 0.5 parent. Retarget only when every consumer that validates
+  the package runs a 0.6 runtime.
+- Without `target_protocol`, a package follows the installed runtime's family,
+  so a 0.6 runtime applies 0.6 rules.
+
+### Single-file flattening
+
+Unchanged from 0.5: `flatten --inline` refuses (`CANNOT_INLINE_MODULE`) a
+module with `format.path`, and a module whose directory under
+`context-modules/` holds any other file, including another module's entrypoint
+such as a `SKILL.md` and a `BEHAVIOR.md` side by side. Modules directly in
+`context-modules/` are not affected. Give each module that must travel inline
+its own directory with no companion files.
+
+### 0.6.1
+
+0.6.1 replaces the identifier pattern with one that accepts and rejects exactly
+the same strings. It needs no migration: a package valid under 0.6.0 is valid
+under 0.6.1, including one that bundles a byte-identical copy of a 0.6.0
+built-in schema.
