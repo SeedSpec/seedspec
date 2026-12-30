@@ -99,3 +99,23 @@ reauthored. There is no automatic migration; see
 Optional `target_protocol` names the intended family. The installed runtime
 supplies the exact schema. While the protocol is experimental, a patch
 release can change accepted structure. Revalidate after every runtime update.
+
+## Intentionality Software
+
+<a href="https://intentionality.software">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/intentionality-software-dark.png" />
+    <img src=".github/assets/intentionality-software-light.png" alt="Intentionality Software" width="200" />
+  </picture>
+</a>
+
+*Thoughtful tools for meaningful work.*
+
+- **[CanvasView](https://canvasview.dev)** — Shared canvases for teams and agents.
+- **[SeedSpec](https://seedspec.dev)** — Portable spec protocol for AI agents.
+- **[mayotray](https://mayotray.dev)** — Headless engines for apps and agents.
+- **[Bedstone](https://bedstone.dev)** — Self-hosted cryptographic artifact repositories.
+
+## License
+
+[Apache-2.0](LICENSE)
