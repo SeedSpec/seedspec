@@ -63,6 +63,7 @@ export {
   syncInstall,
   verifyInstall
 } from "./install.js";
+export { formatRepin, repinPackage } from "./repin.js";
 export { startPreviewServer } from "./preview.js";
 export { initPackage, renderInitSpec, slugIdentifier } from "./init.js";
 export {

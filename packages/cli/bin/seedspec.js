@@ -19,6 +19,7 @@ import {
   formatLockVerification,
   formatModuleFormats,
   formatProject,
+  formatRepin,
   getPackage,
   initPackage,
   inspectPackage,
@@ -28,6 +29,7 @@ import {
   protocolRelease,
   protocolReleaseDigest,
   protocolVersion,
+  repinPackage,
   runtimeVersion,
   runBundledConformanceSuite,
   runConformanceSuite,
@@ -61,6 +63,7 @@ Usage:
       [--output <file.json>]
   seedspec lock <package-path> [--output <seedspec.lock.json>] [--json]
   seedspec verify-lock <lock-file> [--json]
+  seedspec repin <package-path | SPEC.md> [--check] [--json]
   seedspec get <package-path> --digest sha256:... --output <dir>
   seedspec preview <package-path> [--port <number>]
       [--evaluate <script> --workspace <dir>]
@@ -93,9 +96,14 @@ them. It records
 package and skill digests in .seedspec/install-lock.json; install verify reports drift
 and install sync reinstalls from the recorded sources. It never runs package
 content.
+
+repin recomputes every bundled_packages digest pin from the deepest child up
+and edits only the digest scalars, in place. It never changes id or version,
+writes all pins or none, and refuses a declaration whose id or version does
+not match its child. --check writes nothing and exits nonzero on drift.
 `;
 
-const BOOLEAN_OPTIONS = new Set(["help", "json", "strict", "force", "inline", "write", "dry-run"]);
+const BOOLEAN_OPTIONS = new Set(["help", "json", "strict", "force", "inline", "write", "dry-run", "check"]);
 const VALUE_OPTIONS = new Set([
   "output",
   "evidence",
@@ -345,6 +353,15 @@ async function run() {
         ? writeJson(report)
         : `${formatLockVerification(report)}\n`);
       if (report.status !== "pass") process.exitCode = 1;
+      return;
+    }
+    case "repin": {
+      assertOptions(options, ["check", "json"]);
+      requirePositionals(positional, 1, 1, "seedspec repin <package-path | SPEC.md> [--check] [--json]");
+      assertNotStdin(positional[0], "repin");
+      const report = await repinPackage(positional[0], { check: options.has("check") });
+      process.stdout.write(options.has("json") ? writeJson(report) : `${formatRepin(report)}\n`);
+      if (report.status === "drift") process.exitCode = 1;
       return;
     }
     case "get": {

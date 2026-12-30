@@ -15,6 +15,7 @@ npx @seedspec/cli check <./package | ./SPEC.md | -> [--json] [--strict]
     [--output <file.json>]
 npx @seedspec/cli lock ./package [--output seedspec.lock.json] [--json]
 npx @seedspec/cli verify-lock seedspec.lock.json [--json]
+npx @seedspec/cli repin <./package | ./SPEC.md> [--check] [--json]
 npx @seedspec/cli get ./package --digest sha256:... --output ./copy
 npx @seedspec/cli preview ./package [--port <number>]
     [--evaluate ./evaluate.mjs --workspace ./impl]
@@ -38,6 +39,42 @@ JSON: a shaped evidence record when verification ran, or the full check report
 otherwise. `init` writes `SPEC.md` and can print the created record as JSON.
 `project` writes adopter selections outside the package. `skill` prints or
 copies the consumer implementation skill.
+
+## Re-pinning bundled packages
+
+Editing a bundled package changes its digest, so the pin in its parent's
+`bundled_packages` goes stale, and so does every pin above it. `repin` walks the
+tree depth-first, re-pins each child's own children first, then writes the new
+digest into each parent's declaration: the directory digest for a `path` child,
+the single-file digest of the inline bytes for an `inline` child.
+
+- Only the `digest:` scalar changes, in `SPEC.md` frontmatter or the root
+  `seedspec.yaml`, wherever the declarations live. Comments, quoting, and every
+  other byte stay as written. An empty `digest:` is filled.
+- `id` and `version` are never rewritten. A declaration whose `id` or `version`
+  does not match its child fails the command (`BUNDLED_PACKAGE_IDENTITY_MISMATCH`).
+- The re-pinned tree is validated before anything is written, and then every
+  changed file is written or none is.
+- A pin whose digest changes under the same version prints a notice: published
+  versions are expected to keep stable digests, so bump the version if that one
+  was published. `repin` never bumps it.
+- `--check` writes nothing, prints the drift, and exits nonzero when any pin is
+  stale, for CI. `--json` reports each pin's parent, file and line, and old and
+  new digest.
+
+```text
+$ seedspec repin ./package
+REPINNED org.example.captions@1.0.0 (path) in org.example.pipeline
+  file: /work/package/SPEC.md:286
+  old: sha256:d3e79690514e1443b19547fea66d3fe4915e2455334778e24d4beb55a8b80b12
+  new: sha256:20be30cd45d122ad48f7232a7e6b74ff16a613e15da142cfeeae5dd357f8c2bd
+OK org.example.brand-qa@1.0.0 (path) in org.example.pipeline
+
+Re-pinned 1 of 2 pin(s) in org.example.pipeline@1.0.0
+Wrote: /work/package/SPEC.md
+Digest: sha256:e5850fb2… -> sha256:c7088849…
+Notice: org.example.captions@1.0.0 has a new digest under the same version. …
+```
 
 ## Installing context modules as skills
 

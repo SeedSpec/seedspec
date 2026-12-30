@@ -769,6 +769,8 @@ pressing the implementing agent.
   `id`, `version`, and `digest` in its parent.
 - `seedspec lock` pins package `id`, `version`, and `digest`, and
   `verify-lock` reports drift.
+- `seedspec repin` recomputes the `digest` of every `bundled_packages`
+  declaration from the deepest child up; `--check` reports stale pins.
 - The package and every context module are fixed inputs to implementation.
   A consumer should record the digest when work starts, refuse a package that
   is invalid or does not match its lock or its parent's pin, and treat a change
