@@ -14,6 +14,7 @@ export const DESIGN_TABLE_BEGIN = "<!-- generated:start (do not edit: regenerate
 export const DESIGN_TABLE_END = "<!-- generated:end -->";
 const DESIGN_FORMAT = "dev.seedspec.design";
 const BEHAVIOR_FORMAT = "dev.seedspec.behavior";
+const INTENT_FORMAT = "dev.seedspec.intent";
 const PROTOCOL_ONLY_SCHEMAS = new Set(protocolSchemaNames);
 const MODULE_FORMAT_LABELS = {
   valid: "built-in, valid",
@@ -547,6 +548,37 @@ async function validateSelfDeclared(root, module, key, bundled, label) {
   };
 }
 
+// Only an intent module that declares the built-in intent format can override
+// a bundled module. An overrides key anywhere else would not apply, so it is an
+// error rather than a list the author believes is honoured.
+async function assertOverridesInIntentFormat(root, module, result, label, builtIn) {
+  const declaresIntent = result.format?.startsWith(`${INTENT_FORMAT}/`)
+    && (result.status === "valid" || result.status === "lenient");
+  if (declaresIntent) return;
+  let frontmatter;
+  try {
+    ({ frontmatter } = await readModuleSource(root, module, label));
+  } catch {
+    return;
+  }
+  if (!frontmatter || typeof frontmatter !== "object" || !Object.hasOwn(frontmatter, "overrides")) return;
+  const version = builtIn.formats.find(({ id }) => id === INTENT_FORMAT).versions[0];
+  const manifestFormat = `format: { id: ${INTENT_FORMAT}, version: "${version}" }`;
+  const frontmatterFormat = `format: ${INTENT_FORMAT}/${version}`;
+  const cause = module.type !== "intent"
+    ? `${module.id} is type ${module.type}`
+    : result.format
+      ? `${module.id} declares ${result.format}, not ${INTENT_FORMAT}`
+      : `${module.id} declares no format`;
+  const fix = module.type !== "intent"
+    ? `move the overrides to an intent module with ${manifestFormat} in its context_modules entry and ${frontmatterFormat} in its frontmatter`
+    : `add ${manifestFormat} to its context_modules entry and ${frontmatterFormat} to its frontmatter`;
+  throw new SeedSpecError(
+    `Context module ${module.id} lists overrides that would not apply: only an intent module that declares ${INTENT_FORMAT} can override a bundled module`,
+    { code: "OVERRIDES_WITHOUT_INTENT_FORMAT", details: [cause, fix] }
+  );
+}
+
 // Validates module content against the format it declares. Built-in formats
 // always use the built-in schema. Unknown formats with a bundled schema are
 // self-declared; without one they stay readable Markdown and are not checked.
@@ -646,6 +678,10 @@ export async function validateModuleFormats(root, manifest, label) {
       warnings: [...errors, ...warnings],
       ...(frontmatter.overrides ? { overrides: frontmatter.overrides } : {})
     });
+  }
+  const modules = manifest.context_modules ?? [];
+  for (const [index, result] of results.entries()) {
+    await assertOverridesInIntentFormat(root, modules[index], result, label, builtIn);
   }
   return results;
 }

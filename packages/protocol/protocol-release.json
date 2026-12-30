@@ -72,7 +72,7 @@
     },
     {
       "path": "documents/protocol.md",
-      "digest": "sha256:c6dce36f0fde79994c45c8f6e0dbe9cef54897c22205de908cce78242af745bb"
+      "digest": "sha256:b4665d1714b02ca11cd26bf042d8405d777011cb94380f2dd689b7fcd7fe13ae"
     },
     {
       "path": "documents/operations.md",
@@ -89,8 +89,8 @@
     "suite_version": "0.6.1",
     "index": "conformance/cases.yaml",
     "bundle": "conformance-bundle.json",
-    "index_digest": "sha256:cdab60c3ae9425cc035387ea06011ebc2c7102029b3ff594f5b0cc4be667e3cc",
-    "bundle_digest": "sha256:9370c7c6d142924e00377f879a80184333a7f72f73e3620c61dd184ed4e15924"
+    "index_digest": "sha256:58f8a8fe6292c5f7cb5864ee84777052b7dbbdd55ddbc8d46307756c33952cbb",
+    "bundle_digest": "sha256:9be1811a4588063a22736a4892991e68aae637d6b915982ca711db62a6d3089f"
   },
   "implementations": {
     "runtime": {

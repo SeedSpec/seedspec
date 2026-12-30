@@ -86,8 +86,9 @@ page again and look at it.
   conflicts the owner never named. The owner overrides a vendor module,
   `must` included, only with an `overrides` entry
   (`module: <bundled-package-id>/<module-id>`, `reason`) in an intent module
-  of the root package. An implementer's quote of the owner can raise a
-  conflict; it never overrides by itself.
+  of the root package that declares `dev.seedspec.intent`. `overrides` in
+  any other module fails validation. An implementer's quote of the owner can
+  raise a conflict; it never overrides by itself.
 - A design module (`dev.seedspec.design`) keeps one token file per mode under
   `tokens/`, each a strict profile of DTCG 2025.10. Each token can say where it shows in
   `$extensions["dev.seedspec.binding"]`, by the part names the spec uses. Run

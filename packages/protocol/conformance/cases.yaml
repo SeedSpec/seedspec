@@ -493,3 +493,26 @@ cases:
     expect:
       result: fail
       code: INVALID_CROSS_REFERENCE
+
+  - id: reject-overrides-without-intent-format
+    description: An overrides key applies only in an intent module that declares dev.seedspec.intent; an intent module without that format cannot carry one.
+    operation: validate
+    package: fixtures/invalid-overrides-without-format
+    expect:
+      result: fail
+      code: OVERRIDES_WITHOUT_INTENT_FORMAT
+
+  - id: reject-overrides-in-other-type
+    description: A context module of another type, inline included, cannot carry an overrides key.
+    operation: validate
+    package: fixtures/invalid-overrides-other-type
+    expect:
+      result: fail
+      code: OVERRIDES_WITHOUT_INTENT_FORMAT
+
+  - id: validate-overrides-key-in-0-5
+    description: A package that targets Protocol 0.5 keeps 0.5 rules, which do not read an overrides key.
+    operation: validate
+    package: fixtures/protocol-0.5-overrides
+    expect:
+      result: pass

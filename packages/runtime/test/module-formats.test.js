@@ -11,6 +11,7 @@ import {
   parseSpecSource,
   updateDesignTable,
   validatePackage,
+  validateSpecSource,
   verifyLock
 } from "../src/index.js";
 import { compileConfigurationSchema } from "../src/schema.js";
@@ -455,4 +456,95 @@ test("intent overrides name modules of directly bundled packages", async () => {
     source.replace(/ {4}reason: .*\n/u, "")
   ));
   await assert.rejects(validatePackage(noReason), { code: "MODULE_FORMAT_INVALID" });
+});
+
+const DECLARED_INTENT = '    path: context-modules/decisions/INTENT.md\n    format: { id: dev.seedspec.intent, version: "0.2" }\n';
+const INTENT_FIX = 'format: { id: dev.seedspec.intent, version: "0.2" } to its context_modules entry and format: dev.seedspec.intent/0.2 to its frontmatter';
+
+async function ownerVendorWithoutIntentFormat({ type = "intent" } = {}) {
+  const root = await copyOwnerVendor();
+  await edit(root, "SPEC.md", (source) => (
+    source
+      .replace(DECLARED_INTENT, "    path: context-modules/decisions/INTENT.md\n")
+      .replace("  - id: decisions\n    type: intent\n", `  - id: decisions\n    type: ${type}\n`)
+  ));
+  await edit(root, "context-modules/decisions/INTENT.md", (source) => source.replace("format: dev.seedspec.intent/0.2\n", ""));
+  return root;
+}
+
+test("overrides in an intent module that declares no format are an error", async () => {
+  await assert.rejects(validatePackage(await ownerVendorWithoutIntentFormat()), (error) => {
+    assert.equal(error.code, "OVERRIDES_WITHOUT_INTENT_FORMAT");
+    assert.equal(
+      error.message,
+      "Context module decisions lists overrides that would not apply: only an intent module that declares dev.seedspec.intent can override a bundled module"
+    );
+    assert.deepEqual(error.details, ["decisions declares no format", `add ${INTENT_FIX}`]);
+    return true;
+  });
+});
+
+test("overrides in a module of another type are an error", async () => {
+  await assert.rejects(validatePackage(await ownerVendorWithoutIntentFormat({ type: "reference" })), (error) => (
+    error.code === "OVERRIDES_WITHOUT_INTENT_FORMAT"
+    && error.details[0] === "decisions is type reference"
+    && error.details[1] === 'move the overrides to an intent module with format: { id: dev.seedspec.intent, version: "0.2" } in its context_modules entry and format: dev.seedspec.intent/0.2 in its frontmatter'
+  ));
+});
+
+test("overrides in an intent module with a format other than dev.seedspec.intent are an error", async () => {
+  const root = await ownerVendorWithoutIntentFormat();
+  await edit(root, "SPEC.md", (source) => source.replace(
+    "    path: context-modules/decisions/INTENT.md\n",
+    "    path: context-modules/decisions/INTENT.md\n    format: { id: org.example.decisions, version: \"1\" }\n"
+  ));
+  await assert.rejects(validatePackage(root), (error) => (
+    error.code === "OVERRIDES_WITHOUT_INTENT_FORMAT"
+    && error.details[0] === "decisions declares org.example.decisions/1, not dev.seedspec.intent"
+  ));
+});
+
+test("an inline module's overrides frontmatter needs the intent format too", async () => {
+  const source = (format) => `---
+id: inline-owner
+name: Inline owner
+version: "1.0.0"
+target_protocol: "${format === null ? "0.5" : "0.6"}"
+context_modules:
+  - id: decisions
+    type: ${format === null ? "reference" : "intent"}
+    description: Owner decisions.
+    inline: |
+      ---
+      name: decisions
+      description: Owner decisions.
+      overrides:
+        - module: print-kit/bleed-margins
+          reason: Cards are cut by hand.
+      ---
+      Cards have no bleed.
+---
+# Inline owner
+
+Print cards.
+`;
+  await assert.rejects(validateSpecSource(source("none")), { code: "OVERRIDES_WITHOUT_INTENT_FORMAT" });
+  const legacy = await validateSpecSource(source(null));
+  assert.equal(legacy.manifest.target_protocol, "0.5");
+});
+
+test("a declared intent format keeps its overrides", async () => {
+  const record = await validatePackage(ownerVendor);
+  assert.equal(moduleStatus(record, "decisions").status, "valid");
+  assert.equal(moduleStatus(record, "decisions").overrides.length, 1);
+});
+
+test("modules without overrides are unaffected, formatted or not", async () => {
+  const root = await ownerVendorWithoutIntentFormat();
+  await edit(root, "context-modules/decisions/INTENT.md", (source) => source.replace(/overrides:\n(?: {2}.*\n)+/u, ""));
+  assert.equal(moduleStatus(await validatePackage(root), "decisions").status, "unformatted");
+
+  const unparsed = await ownerVendorWithoutIntentFormat();
+  await edit(unparsed, "context-modules/decisions/INTENT.md", (source) => source.replace(/\n---\n# Decisions/u, "\n# Decisions"));
+  assert.equal(moduleStatus(await validatePackage(unparsed), "decisions").status, "unformatted");
 });

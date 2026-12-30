@@ -749,7 +749,11 @@ overrides:
 
 `module` is `<bundled-package-id>/<module-id>`, naming a context module of a
 package the root package bundles directly, and `reason` is one line. Validation
-fails when the target does not exist (`INVALID_CROSS_REFERENCE`). A consumer
+fails when the target does not exist (`INVALID_CROSS_REFERENCE`). `overrides`
+is valid only in the frontmatter of a module that declares
+`dev.seedspec.intent`. Validation fails when the frontmatter of any other
+context module, inline or at a path, has an `overrides` key
+(`OVERRIDES_WITHOUT_INTENT_FORMAT`). A consumer
 treats an overridden module as not applying and does not judge or install it.
 Prose in `SPEC.md` can raise a conflict, and so can an implementing agent's
 note that quotes the owner, but neither overrides a module by itself.
