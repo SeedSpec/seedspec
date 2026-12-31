@@ -5,6 +5,25 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
+## 0.6.2 — Unreleased
+
+### Overrides outside an intent module
+
+- Validation now fails with `OVERRIDES_WITHOUT_INTENT_FORMAT` when the
+  frontmatter of a context module, inline or at a path, has an `overrides`
+  key and the module does not declare the built-in `dev.seedspec.intent`
+  format. This covers a module of another type, and an intent module that
+  declares no format or another format. Before, validation read such a module
+  as plain Markdown and ignored the key, so the package validated while the
+  vendor module it named stayed in force, even for a target that does not
+  exist. The error names the module and gives the `format` declarations to
+  add.
+- `docs/protocol.md` Precedence states that `overrides` is valid only in a
+  module that declares `dev.seedspec.intent`.
+- Packages that target Protocol 0.5 keep 0.5 rules and are unaffected.
+- Add conformance cases `reject-overrides-without-intent-format`,
+  `reject-overrides-in-other-type`, and `validate-overrides-key-in-0-5`.
+
 ## 0.6.1 — 2026-12-26
 
 | Surface | Version |

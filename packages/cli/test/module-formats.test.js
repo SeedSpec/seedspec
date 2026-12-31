@@ -70,3 +70,26 @@ test("owner and bundled vendor package: validate, lock, and verify-lock", async 
   await assert.rejects(execute(process.execPath, [cli, "validate", root]), /digest/iu);
   await assert.rejects(execute(process.execPath, [cli, "verify-lock", lockFile]));
 });
+
+test("validate, inspect, and check reject overrides outside a declared intent format", async () => {
+  const root = path.join(await mkdtemp(path.join(os.tmpdir(), "seedspec-cli-overrides-")), "package");
+  await cp(ownerVendor, root, { recursive: true });
+  const spec = path.join(root, "SPEC.md");
+  await writeFile(spec, (await readFile(spec, "utf8")).replace(
+    '    path: context-modules/decisions/INTENT.md\n    format: { id: dev.seedspec.intent, version: "0.2" }\n',
+    "    path: context-modules/decisions/INTENT.md\n"
+  ));
+  const intent = path.join(root, "context-modules/decisions/INTENT.md");
+  await writeFile(intent, (await readFile(intent, "utf8"))
+    .replace("format: dev.seedspec.intent/0.2\n", "")
+    .replace("module: print-kit/bleed-margins", "module: org.example.nope/x"));
+
+  for (const command of [["validate"], ["inspect", "--json"], ["check"]]) {
+    await assert.rejects(execute(process.execPath, [cli, command[0], root, ...command.slice(1)]), (error) => {
+      assert.match(error.stderr, /\[OVERRIDES_WITHOUT_INTENT_FORMAT\] Context module decisions lists overrides that would not apply/u);
+      assert.match(error.stderr, / {2}- add format: \{ id: dev\.seedspec\.intent, version: "0\.2" \} to its context_modules entry and format: dev\.seedspec\.intent\/0\.2 to its frontmatter/u);
+      return true;
+    });
+  }
+  await execute(process.execPath, [cli, "validate", ownerVendor]);
+});
