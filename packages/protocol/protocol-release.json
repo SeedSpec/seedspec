@@ -109,7 +109,7 @@
     {
       "from_release": "0.4.2",
       "status": "unsupported",
-      "notes": "Protocol families are independent contracts. This family does not parse previous families."
+      "notes": "Protocol families are independent contracts. 0.6 tooling also validates 0.5 packages under 0.5 rules; earlier tooling does not accept 0.6 packages."
     }
   ]
 }

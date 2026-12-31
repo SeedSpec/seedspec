@@ -146,6 +146,16 @@ if (/^[a-f0-9]{40}$/u.test(process.env.SEEDSPEC_SOURCE_REVISION ?? "")) {
 }
 
 const conformanceBundleDigest = await directoryDigest("packages/protocol/conformance");
+const family = releaseContract.protocol_family;
+const rootSchema = JSON.parse(await readFile(path.join(schemaDirectory, "seedspec.schema.json"), "utf8"));
+const acceptedFamilies = rootSchema.properties.target_protocol.enum;
+if (!acceptedFamilies.includes(family)) {
+  throw new Error(`seedspec.schema.json target_protocol does not accept the release family ${family}`);
+}
+const earlierFamilies = acceptedFamilies.filter((accepted) => accepted !== family);
+const acceptedEarlier = earlierFamilies.length === 0
+  ? `${family} tooling validates only ${family} packages`
+  : `${family} tooling also validates ${earlierFamilies.join(" and ")} packages under ${earlierFamilies.join(" and ")} rules`;
 const release = {
   manifest_version: "1",
   protocol_family: releaseContract.protocol_family,
@@ -195,7 +205,7 @@ const release = {
     {
       from_release: "0.4.2",
       status: "unsupported",
-      notes: "Protocol families are independent contracts. This family does not parse previous families."
+      notes: `Protocol families are independent contracts. ${acceptedEarlier}; earlier tooling does not accept ${family} packages.`
     }
   ]
 };

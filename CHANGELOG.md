@@ -5,7 +5,7 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
-## 0.6.2 — 2026-12-30
+## 0.6.2 — 2026-12-31
 
 | Surface | Version |
 | --- | --- |
@@ -55,6 +55,11 @@ version changes.
   schema at `format.path` still validates. Each built-in format now lists its
   0.6.1 schema in `previous_schemas` beside its 0.6.0 schema. Conformance case
   `validate-0-6-1-builtin-format-copy` covers the 0.6.1 copies.
+- The `compatibility` note in `protocol-release.json` no longer says this
+  family does not parse previous families. It now says 0.6 tooling also
+  validates 0.5 packages under 0.5 rules, and is generated from the
+  `target_protocol` values `seedspec.schema.json` accepts. The
+  `@seedspec/protocol` README is corrected the same way.
 
 ## 0.6.1 — 2026-12-26
 
