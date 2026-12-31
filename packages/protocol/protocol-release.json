@@ -1,68 +1,68 @@
 {
   "manifest_version": "1",
   "protocol_family": "0.6",
-  "release_id": "0.6.1",
+  "release_id": "0.6.2",
   "status": "experimental",
   "schema_package": {
     "name": "@seedspec/protocol",
-    "version": "0.6.1"
+    "version": "0.6.2"
   },
   "schemas": [
     {
       "path": "schemas/v0.6/conformance-report.schema.json",
-      "digest": "sha256:08bda4d909d36655fa2d195608c528bc8a8e2d8c026121fc3c8d6f8c8df0f18b"
+      "digest": "sha256:e7aad44f757988c509c839979b3df5a6bda699a9ad73a521d91de57d305390d3"
     },
     {
       "path": "schemas/v0.6/conformance.schema.json",
-      "digest": "sha256:c20ccb0a6c57efb7f296744841695af964ee41e56b802bf4ebd4321002d05d85"
+      "digest": "sha256:400dbfb6dcc53f307e97b4e047e85d06157b0bdf23ac25a8a55591628aa6ba34"
     },
     {
       "path": "schemas/v0.6/design-tokens-dtcg-2025.10.schema.json",
-      "digest": "sha256:7ae79c1ed25f10b600f8ea1fa3eb35e3b2d9a67dd3219dfd5aedfef6527d7530"
+      "digest": "sha256:6b5131ae42ec49e58eb012a361463632e0fbe366fa9290b59f81ed91b9f8e565"
     },
     {
       "path": "schemas/v0.6/module-behavior.schema.json",
-      "digest": "sha256:e1df727f69945d98bea39324c07f4e8076f4fc52d1ab7dc18d04ab0995ed43cd"
+      "digest": "sha256:30532380e364175aa8af2ad53db5f3a510a7b2017416570a500f679b4adb37e6"
     },
     {
       "path": "schemas/v0.6/module-design.schema.json",
-      "digest": "sha256:ef9ffc85c3dd075e0f8a746d97ab6466111864f7c60209f80405fd1eb1187472"
+      "digest": "sha256:54337062531650cbc79b968bd3a1ad46760c80cc7c8068e1d01f4ebfbd2932f2"
     },
     {
       "path": "schemas/v0.6/module-evaluation.schema.json",
-      "digest": "sha256:c6d5eb83ad597e84f60d2c2656d2424b8c72e72beb16de30ac4949d3581baa6f"
+      "digest": "sha256:e8214506ff15d0f1587cf4d38034a420b2dacc99187737a433b0ed5ff5b3179b"
     },
     {
       "path": "schemas/v0.6/module-formats.json",
-      "digest": "sha256:65c6371f6284ac9ec3a8b07ff7475ed0e2d00f2d201a5f3c4b817a5a0dd7aa5c"
+      "digest": "sha256:4628e05b47e1487801df7df0d47f7c5e9e500671de575ca966c39ea7ed8de814"
     },
     {
       "path": "schemas/v0.6/module-formats.schema.json",
-      "digest": "sha256:3393183eed31371c53fe36287a504a489401f79fabd7287f3b4733a263c1414b"
+      "digest": "sha256:9079e7f7e552af4b87de8d4340ea29ee86cdfb02bf72ef5403630c51aa1e978e"
     },
     {
       "path": "schemas/v0.6/module-implementation-profile.schema.json",
-      "digest": "sha256:14cd96ee8c2acdba33fc3d79bd3772fea569b5339814d75481a93e690264cc4b"
+      "digest": "sha256:decc2042b7b633063cd33608bcd5346a0c668980295eaecc3c6053128a50ace9"
     },
     {
       "path": "schemas/v0.6/module-intent.schema.json",
-      "digest": "sha256:a1e073eaef03ff564d10840d977fbec1ba65a78e3be1f596650f865ef679c9e4"
+      "digest": "sha256:f57ffc321e3ab7d36ab30b8be580a3b3e5fb5086efaf0b39d2386c0a3584ab75"
     },
     {
       "path": "schemas/v0.6/module-policy.schema.json",
-      "digest": "sha256:62804b5757dd1f1e961f4bc97e4f6f8be6f92153691aac5a23e3fd68b5f41300"
+      "digest": "sha256:2030a06b497458cd1633a9a39aa12ce3d140de0442419d4212b3f293efed60cb"
     },
     {
       "path": "schemas/v0.6/module-reference.schema.json",
-      "digest": "sha256:75333066f1dd1c4ffa6a4385fb8517bc52359e0d80a5a91407892df9be47d71b"
+      "digest": "sha256:e00e4ac2369ea1caa2a381c5b0784153a658d5e2b2f299da0dc7f65d02cc0c05"
     },
     {
       "path": "schemas/v0.6/module-skill.schema.json",
-      "digest": "sha256:3193568ddda37af2f12ebab4a12607b0b668f1fb0ab7fa6e04b0de0f11701d50"
+      "digest": "sha256:3cc106e48a4c825e65d347d4904161e010946c5b9131d1a681ed84d17f316a35"
     },
     {
       "path": "schemas/v0.6/seedspec.schema.json",
-      "digest": "sha256:b7b7efb04d2ae902f8a18fce1e0b120a08edf5ae0c8e4c5bed2b718a11ad3fdb"
+      "digest": "sha256:e372ecd14a382a1edd5e5047aa03320b9ea2c3d1d82b13c56b8fe51abbb95864"
     }
   ],
   "documents": [
@@ -86,20 +86,20 @@
     "flatten"
   ],
   "conformance": {
-    "suite_version": "0.6.1",
+    "suite_version": "0.6.2",
     "index": "conformance/cases.yaml",
     "bundle": "conformance-bundle.json",
-    "index_digest": "sha256:58f8a8fe6292c5f7cb5864ee84777052b7dbbdd55ddbc8d46307756c33952cbb",
-    "bundle_digest": "sha256:9be1811a4588063a22736a4892991e68aae637d6b915982ca711db62a6d3089f"
+    "index_digest": "sha256:8055ab20bd4923963651807bcc666315dd134064262f40a205a4d973e8ff175b",
+    "bundle_digest": "sha256:9df536535f5cd858325605c1a99bda038a6e1e76a70428b7fbeb914227b76806"
   },
   "implementations": {
     "runtime": {
       "name": "@seedspec/runtime",
-      "version": "0.6.1"
+      "version": "0.6.2"
     },
     "cli": {
       "name": "@seedspec/cli",
-      "version": "0.6.1"
+      "version": "0.6.2"
     }
   },
   "source": {
@@ -109,7 +109,7 @@
     {
       "from_release": "0.4.2",
       "status": "unsupported",
-      "notes": "Protocol families are independent contracts. This family does not parse previous families."
+      "notes": "Protocol families are independent contracts. 0.6 tooling also validates 0.5 packages under 0.5 rules; earlier tooling does not accept 0.6 packages."
     }
   ]
 }

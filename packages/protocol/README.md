@@ -29,8 +29,9 @@ package. `conformanceBundlePath` is the digest-pinned suite.
 
 Protocol 0.6 requires `SPEC.md` (or a standalone single-file Markdown spec).
 Directory packages accept optional root `seedspec.yaml` as a base manifest.
-Required package fields are `id`, `name`, and `version`. `kind` is optional. It
-does not parse previous protocol families.
+Required package fields are `id`, `name`, and `version`. `kind` is optional.
+This family also validates packages that target the previous family,
+`target_protocol: "0.5"`, under 0.5 rules; earlier families are rejected.
 
 Schemas are exported under `@seedspec/protocol/schemas/v0.6/`. Normative
 documents are exported under `@seedspec/protocol/documents/`. The conformance

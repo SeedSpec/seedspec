@@ -5,7 +5,18 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
-## 0.6.2 — Unreleased
+## 0.6.2 — 2026-12-31
+
+| Surface | Version |
+| --- | --- |
+| Protocol family | `0.6` |
+| Exact protocol release / `@seedspec/protocol` | `0.6.2` |
+| Conformance suite | `0.6.2` |
+| `@seedspec/runtime` | `0.6.2` |
+| `@seedspec/cli` | `0.6.2` |
+
+Experimental. Patch release of Protocol 0.6. No field, type, or format
+version changes.
 
 ### Overrides outside an intent module
 
@@ -33,6 +44,22 @@ distinct identities but use one coordinated first-party release version; see
   its child, validates the re-pinned tree before writing, and writes every
   changed file or none. It prints a notice when a digest changes under the same
   version. `--check` writes nothing and exits nonzero on drift.
+
+### Exact-release relationship
+
+- Exact schemas are identified under
+  `https://seedspec.dev/releases/0.6.2/schemas/`. Every schema's `$id`
+  changes, so every built-in schema digest in `module-formats.json` changes.
+  No schema changes otherwise.
+- A package that bundles a byte-identical copy of a 0.6.0 or 0.6.1 built-in
+  schema at `format.path` still validates. Each built-in format now lists its
+  0.6.1 schema in `previous_schemas` beside its 0.6.0 schema. Conformance case
+  `validate-0-6-1-builtin-format-copy` covers the 0.6.1 copies.
+- The `compatibility` note in `protocol-release.json` no longer says this
+  family does not parse previous families. It now says 0.6 tooling also
+  validates 0.5 packages under 0.5 rules, and is generated from the
+  `target_protocol` values `seedspec.schema.json` accepts. The
+  `@seedspec/protocol` README is corrected the same way.
 
 ## 0.6.1 — 2026-12-26
 

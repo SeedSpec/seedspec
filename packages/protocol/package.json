@@ -1,6 +1,6 @@
 {
   "name": "@seedspec/protocol",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Schemas and metadata for portable, agent-ready SeedSpec packages",
   "keywords": [
     "seedspec",
