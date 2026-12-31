@@ -131,3 +131,15 @@ its own directory with no companion files.
 the same strings. It needs no migration: a package valid under 0.6.0 is valid
 under 0.6.1, including one that bundles a byte-identical copy of a 0.6.0
 built-in schema.
+
+### 0.6.2
+
+0.6.2 rejects an `overrides` key in the frontmatter of a context module that
+does not declare `dev.seedspec.intent` (`OVERRIDES_WITHOUT_INTENT_FORMAT`).
+Such a key never took effect: validation read the module as plain Markdown,
+and the vendor module it named stayed in force. To keep the override, put it
+in an intent module with `format: { id: dev.seedspec.intent, version: "0.2" }`
+in its `context_modules` entry and `format: dev.seedspec.intent/0.2` in its
+frontmatter; otherwise remove the key. Packages that target `"0.5"` are
+unaffected. A package that bundles a byte-identical copy of a 0.6.0 or 0.6.1
+built-in schema still validates.
