@@ -24,6 +24,16 @@ distinct identities but use one coordinated first-party release version; see
 - Add conformance cases `reject-overrides-without-intent-format`,
   `reject-overrides-in-other-type`, and `validate-overrides-key-in-0-5`.
 
+### CLI
+
+- Add `seedspec repin <package> [--check] [--json]`. It recomputes every
+  `bundled_packages` digest pin depth-first, so editing a nested child re-pins
+  each parent above it, and rewrites only the `digest:` scalars in place. It
+  never changes `id` or `version`, refuses a declaration that does not match
+  its child, validates the re-pinned tree before writing, and writes every
+  changed file or none. It prints a notice when a digest changes under the same
+  version. `--check` writes nothing and exits nonzero on drift.
+
 ## 0.6.1 — 2026-12-26
 
 | Surface | Version |

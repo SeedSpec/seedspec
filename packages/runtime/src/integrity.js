@@ -77,6 +77,12 @@ export function computeSingleFileDigest(source) {
   return digestCollectedFiles([{ relativePath: "SPEC.md", content }]);
 }
 
+export async function listPackageFiles(root) {
+  const files = [];
+  await collectFiles(root, root, files, new Map());
+  return files;
+}
+
 async function collectedDirectoryFiles(root) {
   const rootInfo = await lstat(root);
   if (rootInfo.isSymbolicLink()) {
@@ -93,8 +99,7 @@ async function collectedDirectoryFiles(root) {
     });
   }
 
-  const files = [];
-  await collectFiles(root, root, files, new Map());
+  const files = await listPackageFiles(root);
   return Promise.all(files.map(async (file) => ({
     relativePath: file.relativePath,
     content: await readFile(file.absolutePath)
