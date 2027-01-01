@@ -19,6 +19,18 @@ Resolve every package path inside the package root. Reject traversal,
 absolute paths, symlinks, and duplicate YAML keys. Parse YAML as data,
 not as executable tags.
 
+## Binary and executable contents
+
+A package may contain binary files, executables, and archives. Validation
+reports them as warnings, never as errors, and never changes validity or the
+`check` status. The reference tooling detects them from file bytes only: a
+binary file has a NUL byte or is not valid UTF-8; an executable is a binary
+file with an ELF, Mach-O, PE or MZ, WebAssembly, or Java class header; an
+archive's contents are not inspected. File names are hints and permission
+bits are not covered by the digest, so neither is used. A text file that
+starts with `#!` is a script, which is source. A host may turn these warnings
+into its own policy.
+
 ## External effects
 
 A package may *describe* intended state in another system. Validation,

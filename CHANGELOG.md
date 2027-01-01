@@ -5,6 +5,64 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
+## 0.6.3 — Unreleased
+
+Experimental. Patch candidate for Protocol 0.6: tooling only. No field, type,
+format, schema, or validity changes; every package valid under 0.6.2 stays
+valid with the same digest.
+
+### Content warnings
+
+- `validate`, `check`, and `inspect` report what a package contains, by
+  content: binary files (a NUL byte or bytes that are not valid UTF-8),
+  executables (ELF, Mach-O thin and universal, PE and MZ, WebAssembly, Java
+  class files), and archives (zip and jar, tar, gzip, 7z, xz, zstd, bzip2)
+  whose contents are not inspected. File names and permission bits are not
+  used; the package digest covers paths and bytes only.
+- These are warnings and never errors. Binaries and executables may be
+  included in packages; a host may turn the warnings into policy. `check`
+  keeps them out of `issues`, so its status does not change.
+- Default output is one line per category, printed only when nonzero, such as
+  `Contains binary files: 3` and `Contains executables: 1`. Text files that
+  start with `#!` are source, not executables, and get their own
+  informational `Scripts` count.
+- `--verbose` on `validate`, `check`, and `inspect` lists each file with its
+  path, size, detected kind, and where it sits: a module root, a format file,
+  a bundled package, or `package root / unreferenced`. Bundled children are
+  scanned with paths relative to the root.
+- `docs/security.md` states that validation reports these contents as
+  warnings. The same note belongs in `docs/protocol.md` Validation boundary;
+  that document is part of the exact protocol release bundle, so it changes
+  with the 0.6.3 release preparation, when the bundle is regenerated.
+- `inspect --json` and `check --json` always carry the full list in
+  `contents`. The runtime exports `scanPackageContents`, `classifyContent`,
+  `contentWarnings`, and `formatContents`.
+
+### Syncing context module entries
+
+- Add `seedspec modules sync <package> [--write] [--allow-todo] [--json]`.
+  It finds module entrypoints under `context-modules/`, including grouping
+  folders such as `context-modules/behaviors/retry/BEHAVIOR.md`, that the
+  manifest does not declare, and proposes entries: `id` from the directory
+  name, `type` from the file name as a hint, and `description` from the
+  entrypoint's frontmatter.
+- The names it reads for 0.6 are `INTENT.md`, `SKILL.md`, `BEHAVIOR.md`,
+  `EVALUATION.md` and `EVAL.md`, `POLICY.md`, `REFERENCE.md`, `PROFILE.md`,
+  and `DESIGN.md` (not for a `"0.5"` target). `ASSETS.md`,
+  `CONNECTION.md`, `ENVIRONMENT.md`, and `FIXTURES.md` are reported as not a
+  type in 0.6 and never written.
+- The default is a dry run that prints a diff. `--write` appends the entries
+  to the `context_modules` list in place, in `SPEC.md` frontmatter or
+  `seedspec.yaml`, wherever the list lives, keeping every other byte. It
+  refuses entries without a frontmatter description unless `--allow-todo`,
+  and refuses to write a result that no longer validates when the package
+  validated before.
+- It never changes or removes an existing entry. It reports entries whose path
+  no longer exists and entries whose declared type differs from the file
+  name's hint, as warnings. Re-running after `--write` changes nothing.
+- `init` prints a pointer to `modules sync` when `context-modules/` already
+  holds entrypoints; `init --json` lists them as `unlisted_modules`.
+
 ## 0.6.2 — 2026-12-31
 
 | Surface | Version |

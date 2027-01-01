@@ -31,6 +31,12 @@ records provenance. Inspection also reports success anchors and unanchored
 criteria. `checkPackage` reports which claims are enforceable and, when given
 external evidence or an evaluator, whether a trusted runner satisfied them.
 
+`scanPackageContents` lists binary files, executables, and archives by
+content, and `inspectPackage` and `checkPackage` carry that list as
+`contents`. These are warnings; they never change validity. `syncModules`
+proposes, and with `write` appends, `context_modules` entries for undeclared
+entrypoints under `context-modules/`.
+
 `initPackage` writes a minimum `SPEC.md`. Project helpers read and write
 adopter selections outside the package so they cannot change the digest.
 

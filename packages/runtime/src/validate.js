@@ -397,6 +397,7 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
     definitionPath: specPath,
     definition: authored.body,
     digest,
+    ...(mode === "single-file" ? { sourceBytes: authored.rawBytes } : {}),
     provenance: {
       ...authored.provenance,
       sections: expanded.sections,
