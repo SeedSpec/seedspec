@@ -810,6 +810,10 @@ Validation establishes structure, paths, deterministic resolution, IDs,
 configuration schemas, synthetic preview bindings, references, versions,
 digests, anchors, and bundled-child validity.
 
+Validation reports binary and executable contents as warnings, never as
+errors, and they never change validity. A package may include binaries,
+executables, and archives.
+
 Validation does not prove prose completeness, implementation conformance,
 external prerequisite readiness, synthetic preview sanitization, remix lineage
 accuracy, capability usefulness, publisher authority, remote document

@@ -5,10 +5,18 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
-## 0.6.3 — Unreleased
+## 0.6.3 — 2027-01-01
 
-Experimental. Patch candidate for Protocol 0.6: tooling only. No field, type,
-format, schema, or validity changes; every package valid under 0.6.2 stays
+| Surface | Version |
+| --- | --- |
+| Protocol family | `0.6` |
+| Exact protocol release / `@seedspec/protocol` | `0.6.3` |
+| Conformance suite | `0.6.3` |
+| `@seedspec/runtime` | `0.6.3` |
+| `@seedspec/cli` | `0.6.3` |
+
+Experimental. Patch release of Protocol 0.6: tooling only. No field, type,
+format version, or validity changes; every package valid under 0.6.2 stays
 valid with the same digest.
 
 ### Content warnings
@@ -30,10 +38,9 @@ valid with the same digest.
   path, size, detected kind, and where it sits: a module root, a format file,
   a bundled package, or `package root / unreferenced`. Bundled children are
   scanned with paths relative to the root.
-- `docs/security.md` states that validation reports these contents as
-  warnings. The same note belongs in `docs/protocol.md` Validation boundary;
-  that document is part of the exact protocol release bundle, so it changes
-  with the 0.6.3 release preparation, when the bundle is regenerated.
+- `docs/security.md` and the `docs/protocol.md` Validation boundary state
+  that validation reports binary and executable contents as warnings, never
+  as errors, and that packages may include binaries.
 - `inspect --json` and `check --json` always carry the full list in
   `contents`. The runtime exports `scanPackageContents`, `classifyContent`,
   `contentWarnings`, and `formatContents`.
@@ -62,6 +69,20 @@ valid with the same digest.
   name's hint, as warnings. Re-running after `--write` changes nothing.
 - `init` prints a pointer to `modules sync` when `context-modules/` already
   holds entrypoints; `init --json` lists them as `unlisted_modules`.
+
+### Exact-release relationship
+
+- Exact schemas are identified under
+  `https://seedspec.dev/releases/0.6.3/schemas/`. Every schema's `$id`
+  changes, so every built-in schema digest in `module-formats.json` changes.
+  No schema changes otherwise.
+- A package that bundles a byte-identical copy of a 0.6.0, 0.6.1, or 0.6.2
+  built-in schema at `format.path` still validates. Each built-in format now
+  lists its 0.6.2 schema in `previous_schemas` after its 0.6.0 and 0.6.1
+  schemas. Conformance case `validate-0-6-2-builtin-format-copy` covers the
+  0.6.2 copies.
+- `docs/protocol.md`, a normative document in the release bundle, gains the
+  Validation boundary note above. No other normative text changes.
 
 ## 0.6.2 — 2026-12-31
 
