@@ -82,7 +82,7 @@ site sync. Everything here can still change.
 
 ### Conformance
 
-- Add 29 cases: the five new formats (one valid package, nine invalid), file
+- Add 29 cases: the five new formats (one valid package, eight invalid), file
   name hints and the mismatch warning, the required `SKILL.md`, host and
   unknown types, seven `linked_files` cases, mixed families, a 0.7 package
   with 0.6.3 schema copies, and six cases that 0.6 packages keep 0.6 rules.
