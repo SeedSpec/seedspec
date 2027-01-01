@@ -17,6 +17,12 @@ export {
   computePackageDigest,
   computeSingleFileDigest
 } from "./integrity.js";
+export {
+  classifyContent,
+  contentWarnings,
+  formatContents,
+  scanPackageContents
+} from "./contents.js";
 export { inspectPackage, inspectSpecSource, formatInspection } from "./inspect.js";
 export { flattenManifest, parseSpecSource } from "./manifest.js";
 export {
@@ -64,6 +70,7 @@ export {
   verifyInstall
 } from "./install.js";
 export { formatRepin, repinPackage } from "./repin.js";
+export { formatModuleSync, syncModules } from "./modules.js";
 export { startPreviewServer } from "./preview.js";
 export { initPackage, renderInitSpec, slugIdentifier } from "./init.js";
 export {

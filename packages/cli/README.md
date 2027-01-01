@@ -5,17 +5,18 @@ Reference command-line interface for the SeedSpec Protocol 0.6 structural core.
 
 ```bash
 npx @seedspec/cli init ./package [--id <id>] [--name <name>] [--force] [--json]
-npx @seedspec/cli validate <./package | ./SPEC.md | ->
+npx @seedspec/cli validate <./package | ./SPEC.md | -> [--verbose]
 npx @seedspec/cli digest <./package | ./SPEC.md | ->
 npx @seedspec/cli design-table ./context-modules/brand/DESIGN.md [--write]
-npx @seedspec/cli inspect <./package | ./SPEC.md | -> [--json]
+npx @seedspec/cli inspect <./package | ./SPEC.md | -> [--json] [--verbose]
 npx @seedspec/cli flatten <./package | ./SPEC.md | -> [--inline] [--output ./flattened/SPEC.md]
-npx @seedspec/cli check <./package | ./SPEC.md | -> [--json] [--strict]
+npx @seedspec/cli check <./package | ./SPEC.md | -> [--json] [--strict] [--verbose]
     [--evidence <file>] [--evaluate ./evaluate.mjs --workspace ./impl]
     [--output <file.json>]
 npx @seedspec/cli lock ./package [--output seedspec.lock.json] [--json]
 npx @seedspec/cli verify-lock seedspec.lock.json [--json]
 npx @seedspec/cli repin <./package | ./SPEC.md> [--check] [--json]
+npx @seedspec/cli modules sync ./package [--write] [--allow-todo] [--json]
 npx @seedspec/cli get ./package --digest sha256:... --output ./copy
 npx @seedspec/cli preview ./package [--port <number>]
     [--evaluate ./evaluate.mjs --workspace ./impl]
@@ -39,6 +40,112 @@ JSON: a shaped evidence record when verification ran, or the full check report
 otherwise. `init` writes `SPEC.md` and can print the created record as JSON.
 `project` writes adopter selections outside the package. `skill` prints or
 copies the consumer implementation skill.
+
+## Content warnings
+
+`validate`, `check`, and `inspect` report binary files, executables, and
+archives as warnings. They never make a package invalid and never change the
+`check` status: packages may carry them, and a host decides what to allow.
+
+- Binary: the file has a NUL byte or is not valid UTF-8.
+- Executable: a binary file whose header is ELF, Mach-O (thin or universal),
+  PE or MZ, WebAssembly, or a Java class file.
+- Archive: zip (and jar), tar, gzip, 7z, xz, zstd, or bzip2. Its contents are
+  not inspected.
+- Script: a text file that starts with `#!`. It is source, not an
+  executable, and is counted separately for information.
+
+Detection reads bytes only. File names are hints and permission bits are not
+part of the package digest, so neither is used. Bundled packages are scanned
+too, with paths relative to the root package. Each line prints only when its
+count is nonzero, so a package with none prints nothing extra.
+
+```text
+$ seedspec validate ./package
+Valid SeedSpec package: org.example.kit@1.0.0
+...
+Contains binary files: 3
+Contains executables: 1
+Contains archives (contents not inspected): 1
+Scripts (text with #!, not executables): 1
+```
+
+`--verbose` adds one line per file: path, size, kind, and where it sits (a
+module root, a format file, a bundled package, or `package root /
+unreferenced`), so an agent can ask what a file is for.
+
+```text
+$ seedspec validate ./package --verbose
+...
+Binary files:
+  bin/tool  16384 bytes  executable (ELF)  package root / unreferenced
+  bundled-packages/tools/bin/helper.wasm  912 bytes  executable (WebAssembly)  bundled package tools (bundled-packages/tools) / unreferenced
+  context-modules/brand/logo.png  2048 bytes  PNG image  module brand (context-modules/brand)
+  data/bundle.zip  512 bytes  archive (zip), contents not inspected  package root / unreferenced
+Scripts:
+  scripts/run.sh  64 bytes  script (#!/bin/sh)  package root / unreferenced
+```
+
+`inspect --json` and `check --json` always include the full list under
+`contents`, with `warnings` codes `CONTAINS_BINARY_FILES`,
+`CONTAINS_EXECUTABLES`, and `CONTAINS_ARCHIVES`.
+
+## Syncing context module entries
+
+Every context module needs a `context_modules` entry. `modules sync` finds
+module entrypoints under `context-modules/` that the manifest does not declare
+and proposes entries for them. Grouping folders work:
+`context-modules/behaviors/retry/BEHAVIOR.md` becomes module `retry`.
+
+- `id` is the directory name (slugged when the name is not a valid id).
+- `type` comes from the file name, as a hint: `INTENT.md`, `SKILL.md`,
+  `BEHAVIOR.md`, `EVALUATION.md` or `EVAL.md`, `POLICY.md`, `REFERENCE.md`,
+  `PROFILE.md` (`implementation-profile`), `DESIGN.md`. Names for types
+  Protocol 0.6 does not have, such as `ASSETS.md`, are reported and not
+  written.
+- `description` comes from the entrypoint's frontmatter. Without one the
+  entry gets a TODO description, which `--write` refuses unless
+  `--allow-todo`.
+- Files below a module root, and files beside a `SKILL.md`, belong to that
+  module and are not proposed. Two entrypoints that would get the same id
+  are reported for you to add by hand.
+
+The default is a dry run that prints a diff and writes nothing. `--write`
+appends the entries to the `context_modules` list where it lives, in `SPEC.md`
+frontmatter or `seedspec.yaml`, matching its indentation and keeping every
+other byte. A package that validated before must still validate, or nothing
+is written. Existing entries are never changed or removed: an entry whose path
+no longer exists is reported as stale, and an entry whose type differs from
+its file name's hint gets a warning, because names are hints.
+
+```text
+$ seedspec modules sync ./package
+Manifest: /work/package/SPEC.md (frontmatter context_modules)
+
+--- SPEC.md
++++ SPEC.md
+@@ -11,6 +11,10 @@
+     type: skill
+     description: Its directory was deleted.
+     path: context-modules/removed/SKILL.md
++  - id: retry
++    type: behavior
++    description: Retry transient failures twice.
++    path: context-modules/behaviors/retry/BEHAVIOR.md
+ ---
+ # Grouped
+ 
+
+Would add 1 module(s) to grouped@1.0.0; 2 declared entries unchanged
+Skipped: context-modules/brand/ASSETS.md: ASSETS.md suggests asset, which is not a type in 0.6
+Stale: removed: context-modules/removed/SKILL.md does not exist; left as is
+Warning: dialog declares type behavior; file name SKILL.md suggests skill (names are hints; left as is)
+Validates after sync: no ([INVALID_REFERENCES] Context module removed does not reference a file: context-modules/removed/SKILL.md)
+Dry run: nothing written; pass --write to apply
+```
+
+`init` points at `modules sync` when the directory already has module
+entrypoints.
 
 ## Re-pinning bundled packages
 

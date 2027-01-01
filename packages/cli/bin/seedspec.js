@@ -11,6 +11,7 @@ import {
   flattenPackage,
   formatCheck,
   formatConformanceResult,
+  formatContents,
   formatError,
   formatInspection,
   formatInstall,
@@ -18,6 +19,7 @@ import {
   formatLock,
   formatLockVerification,
   formatModuleFormats,
+  formatModuleSync,
   formatProject,
   formatRepin,
   getPackage,
@@ -34,9 +36,11 @@ import {
   runBundledConformanceSuite,
   runConformanceSuite,
   saveProject,
+  scanPackageContents,
   SeedSpecError,
   startPreviewServer,
   syncInstall,
+  syncModules,
   updateDesignTable,
   validatePackage,
   validateProject,
@@ -53,17 +57,18 @@ const HELP = `SeedSpec CLI ${CLI_VERSION} (Protocol ${protocolVersion}, experime
 
 Usage:
   seedspec init [directory] [--id <id>] [--name <name>] [--force] [--json]
-  seedspec validate <package-path | SPEC.md | ->
+  seedspec validate <package-path | SPEC.md | -> [--verbose]
   seedspec digest <package-path | SPEC.md | ->
   seedspec design-table <DESIGN.md> [--write]
-  seedspec inspect <package-path | SPEC.md | -> [--json]
+  seedspec inspect <package-path | SPEC.md | -> [--json] [--verbose]
   seedspec flatten <package-path | SPEC.md | -> [--inline] [--output <SPEC.md>]
-  seedspec check <package-path | SPEC.md | -> [--json] [--strict]
+  seedspec check <package-path | SPEC.md | -> [--json] [--strict] [--verbose]
       [--evidence <file>] [--evaluate <script> --workspace <dir>]
       [--output <file.json>]
   seedspec lock <package-path> [--output <seedspec.lock.json>] [--json]
   seedspec verify-lock <lock-file> [--json]
   seedspec repin <package-path | SPEC.md> [--check] [--json]
+  seedspec modules sync <package-path> [--write] [--allow-todo] [--json]
   seedspec get <package-path> --digest sha256:... --output <dir>
   seedspec preview <package-path> [--port <number>]
       [--evaluate <script> --workspace <dir>]
@@ -101,9 +106,20 @@ repin recomputes every bundled_packages digest pin from the deepest child up
 and edits only the digest scalars, in place. It never changes id or version,
 writes all pins or none, and refuses a declaration whose id or version does
 not match its child. --check writes nothing and exits nonzero on drift.
+
+modules sync proposes context_modules entries for module entrypoints under
+context-modules/ (SKILL.md, BEHAVIOR.md, PROFILE.md, ...) that the manifest
+does not declare: id from the directory, type from the file name (a hint),
+description from the entrypoint's frontmatter. It prints a diff and writes
+nothing unless --write, which appends the entries in place. It never changes
+or removes an existing entry; it reports stale paths and type mismatches.
+
+validate, inspect, and check report binary files, executables, and archives
+found by content as warnings; they never change validity. --verbose lists
+each file with its size, kind, and where it sits in the package.
 `;
 
-const BOOLEAN_OPTIONS = new Set(["help", "json", "strict", "force", "inline", "write", "dry-run", "check"]);
+const BOOLEAN_OPTIONS = new Set(["help", "json", "strict", "force", "inline", "write", "dry-run", "check", "verbose", "allow-todo"]);
 const VALUE_OPTIONS = new Set([
   "output",
   "evidence",
@@ -227,15 +243,25 @@ async function run() {
         name: options.get("name"),
         force: options.has("force")
       });
+      let unlisted = [];
+      try {
+        unlisted = (await syncModules(created.root)).added.map(({ path: modulePath }) => modulePath);
+      } catch {
+        unlisted = [];
+      }
       process.stdout.write(options.has("json")
-        ? writeJson(created)
-        : `Initialized ${created.id}\nSPEC.md: ${created.specPath}\n`);
+        ? writeJson({ ...created, unlisted_modules: unlisted })
+        : `Initialized ${created.id}\nSPEC.md: ${created.specPath}\n`
+          + (unlisted.length > 0
+            ? `Found ${unlisted.length} module entrypoint(s) under context-modules/; run seedspec modules sync ${positional[0] ?? "."} to add them\n`
+            : ""));
       return;
     }
     case "validate": {
-      assertOptions(options, []);
-      requirePositionals(positional, 1, 1, "seedspec validate <package-path | SPEC.md | ->");
+      assertOptions(options, ["verbose"]);
+      requirePositionals(positional, 1, 1, "seedspec validate <package-path | SPEC.md | -> [--verbose]");
       const record = await validatePackage(await resolveInput(positional[0]));
+      const contents = await scanPackageContents(record);
       process.stdout.write(
         `Valid SeedSpec package: ${record.manifest.id}@${record.manifest.version}\n`
         + `Name: ${record.manifest.name}\n`
@@ -243,6 +269,7 @@ async function run() {
         + `Protocol: ${record.manifest.target_protocol ?? protocolVersion}\n`
         + `Digest: ${record.digest}\n`
         + formatModuleFormats(record.moduleFormats).map((line) => `${line}\n`).join("")
+        + formatContents(contents, { verbose: options.has("verbose") }).map((line) => `${line}\n`).join("")
       );
       return;
     }
@@ -262,12 +289,12 @@ async function run() {
       return;
     }
     case "inspect": {
-      assertOptions(options, ["json"]);
-      requirePositionals(positional, 1, 1, "seedspec inspect <package-path | SPEC.md | -> [--json]");
+      assertOptions(options, ["json", "verbose"]);
+      requirePositionals(positional, 1, 1, "seedspec inspect <package-path | SPEC.md | -> [--json] [--verbose]");
       const inspection = await inspectPackage(await resolveInput(positional[0]));
       process.stdout.write(options.has("json")
         ? writeJson(inspection)
-        : `${formatInspection(inspection)}\n`);
+        : `${formatInspection(inspection, { verbose: options.has("verbose") })}\n`);
       return;
     }
     case "flatten": {
@@ -292,12 +319,12 @@ async function run() {
       return;
     }
     case "check": {
-      assertOptions(options, ["json", "strict", "evidence", "evaluate", "workspace", "output"]);
+      assertOptions(options, ["json", "strict", "verbose", "evidence", "evaluate", "workspace", "output"]);
       requirePositionals(
         positional,
         1,
         1,
-        "seedspec check <package-path | SPEC.md | -> [--json] [--strict] [--evidence <file>] [--evaluate <script> --workspace <dir>]"
+        "seedspec check <package-path | SPEC.md | -> [--json] [--strict] [--verbose] [--evidence <file>] [--evaluate <script> --workspace <dir>]"
       );
       const report = await checkPackage(await resolveInput(positional[0]), {
         strict: options.has("strict"),
@@ -326,7 +353,7 @@ async function run() {
           : report;
         await writeFile(path.resolve(output), writeJson(evidence), "utf8");
       }
-      process.stdout.write(options.has("json") ? writeJson(report) : `${formatCheck(report)}\n`);
+      process.stdout.write(options.has("json") ? writeJson(report) : `${formatCheck(report, { verbose: options.has("verbose") })}\n`);
       if (report.status === "fail") process.exitCode = 1;
       return;
     }
@@ -362,6 +389,23 @@ async function run() {
       const report = await repinPackage(positional[0], { check: options.has("check") });
       process.stdout.write(options.has("json") ? writeJson(report) : `${formatRepin(report)}\n`);
       if (report.status === "drift") process.exitCode = 1;
+      return;
+    }
+    case "modules": {
+      const action = positional[0];
+      if (action !== "sync") {
+        throw new SeedSpecError("Usage: seedspec modules sync <package-path> [--write] [--allow-todo] [--json]", {
+          code: "INVALID_ARGUMENTS"
+        });
+      }
+      assertOptions(options, ["write", "allow-todo", "json"]);
+      requirePositionals(positional, 2, 2, "seedspec modules sync <package-path> [--write] [--allow-todo] [--json]");
+      assertNotStdin(positional[1], "modules sync");
+      const report = await syncModules(positional[1], {
+        write: options.has("write"),
+        allowTodo: options.has("allow-todo")
+      });
+      process.stdout.write(options.has("json") ? writeJson(report) : `${formatModuleSync(report)}\n`);
       return;
     }
     case "get": {

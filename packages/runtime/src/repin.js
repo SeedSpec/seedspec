@@ -2,9 +2,10 @@ import { randomBytes } from "node:crypto";
 import { chmod, cp, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { isMap, isScalar, isSeq, parseDocument, Scalar } from "yaml";
+import { isMap, isScalar, isSeq, Scalar } from "yaml";
 import { SeedSpecError, formatError } from "./errors.js";
 import { resolvePackageLocation, resolvePackagePath } from "./files.js";
+import { frontmatterBounds, hasKey, mappingValue, parseYaml } from "./yaml-source.js";
 import {
   computeFileSetDigest,
   computeSingleFileDigest,
@@ -13,40 +14,6 @@ import {
 import { validatePackage, validateSpecSource } from "./validate.js";
 
 const EDITABLE_SCALARS = new Set([Scalar.PLAIN, Scalar.QUOTE_DOUBLE, Scalar.QUOTE_SINGLE]);
-
-function frontmatterBounds(text, label) {
-  const opening = text.match(/^---[ \t]*\r?\n/u);
-  if (!opening) return null;
-  const remainder = text.slice(opening[0].length);
-  const closing = /^(?:---|\.\.\.)[ \t]*\r?$/mu.exec(remainder);
-  if (!closing) {
-    throw new SeedSpecError(`SPEC.md frontmatter is not closed: ${label}`, {
-      code: "INVALID_FRONTMATTER"
-    });
-  }
-  return { offset: opening[0].length, source: remainder.slice(0, closing.index) };
-}
-
-function parseYaml(source, label) {
-  const document = parseDocument(source, { uniqueKeys: true });
-  if (document.errors.length > 0) {
-    throw new SeedSpecError(`Invalid YAML mapping: ${label}`, {
-      code: "INVALID_YAML",
-      details: document.errors.map((error) => error.message)
-    });
-  }
-  return document;
-}
-
-function mappingValue(node, key) {
-  if (!isMap(node)) return undefined;
-  const pair = node.items.find((item) => isScalar(item.key) && item.key.value === key);
-  return pair ? pair.value : undefined;
-}
-
-function hasKey(node, key) {
-  return isMap(node) && node.items.some((item) => isScalar(item.key) && item.key.value === key);
-}
 
 function scalarValue(node, key) {
   const value = mappingValue(node, key);

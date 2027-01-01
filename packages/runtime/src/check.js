@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { protocolVersion } from "@seedspec/protocol";
 import { parse as parseYaml } from "yaml";
+import { formatContents } from "./contents.js";
 import { SeedSpecError } from "./errors.js";
 import { inspectPackage } from "./inspect.js";
 import { validatePackage } from "./validate.js";
@@ -435,11 +436,12 @@ export async function checkPackage(inputPath, options = {}) {
         }
       : null,
     survey: authoringSurvey(coverage),
-    issues: allIssues
+    issues: allIssues,
+    contents: inspection.contents
   };
 }
 
-export function formatCheck(report) {
+export function formatCheck(report, { verbose = false } = {}) {
   const mark = {
     pass: "PASS",
     fail: "FAIL",
@@ -455,7 +457,8 @@ export function formatCheck(report) {
     `Enforceable: ${report.coverage.criteria.length - report.coverage.unenforceable_criteria.length}`,
     `Unanchored: ${report.coverage.unanchored_criteria.length}`,
     `Unenforceable: ${report.coverage.unenforceable_criteria.length}`,
-    `Evaluation modules: ${report.coverage.evaluation_modules.length}`
+    `Evaluation modules: ${report.coverage.evaluation_modules.length}`,
+    ...formatContents(report.contents, { verbose })
   ];
   if (report.coverage.prerequisites.length > 0) {
     const requiredCount = report.coverage.prerequisites.filter(({ required }) => required).length;

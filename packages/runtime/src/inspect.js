@@ -1,4 +1,5 @@
 import { protocolVersion } from "@seedspec/protocol";
+import { contentWarnings, formatContents, scanPackageContents } from "./contents.js";
 import { validatePackage, validateSpecSource } from "./validate.js";
 
 function inspectChild(edge) {
@@ -14,7 +15,7 @@ function inspectChild(edge) {
   };
 }
 
-function inspectionFromRecord(record) {
+async function inspectionFromRecord(record) {
   const { manifest } = record;
   const anchoredCriteria = new Set(
     record.provenance.success_anchors.map(({ id }) => id)
@@ -50,8 +51,14 @@ function inspectionFromRecord(record) {
     capabilities: manifest.capabilities ?? null,
     context_modules: manifest.context_modules ?? [],
     bundled_packages: record.bundledPackages.map(inspectChild),
-    extensions: manifest.extensions ?? {}
+    extensions: manifest.extensions ?? {},
+    contents: await inspectContents(record)
   };
+}
+
+async function inspectContents(record) {
+  const contents = await scanPackageContents(record);
+  return { ...contents, warnings: contentWarnings(contents) };
 }
 
 export async function inspectSpecSource(source, { label = "<stdin>" } = {}) {
@@ -90,7 +97,7 @@ function optionalReferenceLines(modules) {
   ];
 }
 
-export function formatInspection(inspection) {
+export function formatInspection(inspection, { verbose = false } = {}) {
   const capabilities = inspection.capabilities?.items ?? [];
   const prerequisites = inspection.prerequisites?.items ?? [];
   const derivedFrom = inspection.metadata?.derived_from
@@ -123,6 +130,7 @@ export function formatInspection(inspection) {
       `Derived from: ${derivedFrom.map(({ id, version }) => `${id}@${version}`).join(", ")}`
     );
   }
+  lines.push(...formatContents(inspection.contents, { verbose }));
   lines.push(...optionalReferenceLines(inspection.context_modules));
   return lines.join("\n");
 }
