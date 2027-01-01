@@ -61,24 +61,34 @@ export {
   INSTALL_HARNESSES,
   INSTALL_LOCK_FILE,
   INSTALL_LOCK_VERSION,
-  INSTALL_TYPE_FLAGS,
-  INSTALL_TYPES,
-  LEGACY_INSTALL_TYPES,
   SEEDSPEC_SKILL_NAME,
-  formatInstall,
-  formatInstallTypes,
-  formatInstallVerification,
+  formatInstalledSkills,
+  formatPackageSkills,
   formatSeedSpecSkillInstall,
-  installPackage,
+  formatSkillInstall,
+  formatSkillRemoval,
+  formatSkillVerification,
   installSeedSpecSkill,
-  installTypeFromWord,
-  normalizeInstallTypes,
-  planInstall,
+  installSkills,
+  listInstalledSkills,
+  listPackageSkills,
+  packageSkills,
+  planSkills,
   readInstallLock,
-  summarizeInstallTypes,
-  syncInstall,
-  verifyInstall
+  removeSeedSpecSkill,
+  removeSkills,
+  syncSkills,
+  verifySkills
 } from "./install.js";
+export { MODULE_TYPES, collectModules, moduleTypeFromWord } from "./module-tree.js";
+export {
+  formatModuleList,
+  formatModuleShow,
+  formatModuleVerification,
+  listModules,
+  showModule,
+  verifyModules
+} from "./module-navigation.js";
 export { formatRepin, repinPackage } from "./repin.js";
 export { formatModuleSync, syncModules } from "./modules.js";
 export { startPreviewServer } from "./preview.js";

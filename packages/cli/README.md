@@ -16,22 +16,28 @@ npx @seedspec/cli check <./package | ./SPEC.md | -> [--json] [--strict] [--verbo
 npx @seedspec/cli lock ./package [--output seedspec.lock.json] [--json]
 npx @seedspec/cli verify-lock seedspec.lock.json [--json]
 npx @seedspec/cli repin <./package | ./SPEC.md> [--check] [--json]
-npx @seedspec/cli modules sync ./package [--write] [--allow-todo] [--json]
+npx @seedspec/cli module list <./package | ./SPEC.md> [--type <type>] [--stage <stage>] [--json]
+npx @seedspec/cli module show <./package | ./SPEC.md> <module> [--json]
+npx @seedspec/cli module verify <./package | ./SPEC.md> [<module>] [--json]
+npx @seedspec/cli module sync ./package [--write] [--allow-todo] [--json]
 npx @seedspec/cli get ./package --digest sha256:... --output ./copy
 npx @seedspec/cli preview ./package [--port <number>]
     [--evaluate ./evaluate.mjs --workspace ./impl]
 npx @seedspec/cli project ./package [--file <project.yaml>] [--json]
     [--profile <id>] [--set <id=value>] [--enable <id>]
 npx @seedspec/cli skill [--output ./SKILL.md]
-npx @seedspec/cli skill install [--harness claude-code|codex|agents]...
+npx @seedspec/cli skill install --seedspec [--harness claude-code|codex|agents]...
     [--dir ./project] [--force] [--dry-run] [--json]
-npx @seedspec/cli install ./package [--skills] [--behaviors] [--references]
-    [--designs] [--intent] [--evaluations] [--policies] [--profiles]
-    [--type <type>]... [--all] [--with-seedspec-skill]
+npx @seedspec/cli skill install ./package <skill-module>... [--seedspec]
     [--harness claude-code|codex|agents]... [--dir ./project] [--force]
     [--dry-run] [--json]
-npx @seedspec/cli install verify [--dir ./project] [--json]
-npx @seedspec/cli install sync [--dir ./project] [--dry-run] [--json]
+npx @seedspec/cli skill install ./package --all-skills [--yes] [...]
+npx @seedspec/cli skill list [./package] [--dir ./project] [--json]
+npx @seedspec/cli skill verify [--dir ./project] [--json]
+npx @seedspec/cli skill sync [--dir ./project] [--dry-run] [--json]
+npx @seedspec/cli skill remove <package> <skill>... | --all [--yes]
+    [--dir ./project] [--dry-run] [--json]
+npx @seedspec/cli skill remove --seedspec [--dir ./project] [--dry-run] [--json]
 npx @seedspec/cli conformance [cases.yaml] [--json] [--output <report.json>]
 npx @seedspec/cli version [--json]
 ```
@@ -43,8 +49,9 @@ bundled packages into one portable `SPEC.md`). `check` may run a caller-supplied
 workspace; it does not execute files from the package. `check --output` writes
 JSON: a shaped evidence record when verification ran, or the full check report
 otherwise. `init` writes `SPEC.md` and can print the created record as JSON.
-`project` writes adopter selections outside the package. `skill` prints or
-copies the SeedSpec skill, and `skill install` installs it (see below).
+`project` writes adopter selections outside the package. `module` lists and
+reads a package's context modules; `skill` prints the SeedSpec skill and
+installs it or a package's skill modules (see below).
 
 ## Content warnings
 
@@ -97,7 +104,7 @@ Scripts:
 
 ## Syncing context module entries
 
-Every context module needs a `context_modules` entry. `modules sync` finds
+Every context module needs a `context_modules` entry. `module sync` finds
 module entrypoints under `context-modules/` that the manifest does not declare
 and proposes entries for them. Grouping folders work:
 `context-modules/behaviors/retry/BEHAVIOR.md` becomes module `retry`.
@@ -124,7 +131,7 @@ no longer exists is reported as stale, and an entry whose type differs from
 its file name's hint gets a warning, because names are hints.
 
 ```text
-$ seedspec modules sync ./package
+$ seedspec module sync ./package
 Manifest: /work/package/SPEC.md (frontmatter context_modules)
 
 --- SPEC.md
@@ -149,8 +156,10 @@ Validates after sync: no ([INVALID_REFERENCES] Context module removed does not r
 Dry run: nothing written; pass --write to apply
 ```
 
-`init` points at `modules sync` when the directory already has module
+`init` points at `module sync` when the directory already has module
 entrypoints.
+
+`modules sync`, the 0.6.3 name, still works.
 
 ## Re-pinning bundled packages
 
@@ -188,12 +197,43 @@ Digest: sha256:e5850fb2… -> sha256:c7088849…
 Notice: org.example.captions@1.0.0 has a new digest under the same version. …
 ```
 
-## Installing context modules as skills
+## Navigating context modules
 
-`install` is a bridge for harnesses that load Agent Skills but do not support
-SeedSpec yet. It validates the package, then writes one skill folder per
-installable module of the types you name into the project (`--dir`, default
-the current directory):
+`module` commands let an agent (or a person) see what a package carries
+without reading every file. They accept a package directory, a single-file
+`SPEC.md`, or `-`, and never run package content.
+
+- `module list` prints every context module, grouped by type with counts:
+  its ref, entrypoint path (or `inline`), declared format, stages, and
+  description. Bundled modules are included as `<bundled-package>/<module>`
+  (deeper ones as `<a>/<b>/<module>`). `--type` takes a type word (singular
+  or plural, `profile` for `implementation-profile`); `--stage` keeps modules
+  whose `applies_to.stages` includes that stage or that name no stages.
+- `module show <package> <module>` prints one module's declaration, the list
+  of files beside its entrypoint with their sizes, and the entrypoint
+  Markdown. A bare module id works when only one module has it.
+- `module verify <package> [<module>]` validates the package and prints its
+  digest and each module's format status (`valid`, `lenient`,
+  `self-declared`, `unknown`, or `unformatted`). An invalid package exits
+  nonzero.
+
+```text
+$ seedspec module list ./owner-vendor
+study-cards@1.0.0: 5 context modules (3 in bundled packages)
+intent (1)
+  decisions  context-modules/decisions/INTENT.md  [dev.seedspec.intent/0.2]
+    Owner decisions, including the vendor rule they override.
+behavior (2)
+  answers-upright  context-modules/answers-upright/BEHAVIOR.md  [dev.seedspec.behavior/0.3]
+    Each answer prints upright behind its own question.
+  print-kit/bleed-margins  bundled-packages/print-kit/context-modules/bleed-margins/BEHAVIOR.md  [...]
+...
+```
+
+## Installing skills
+
+`skill` commands write Agent Skills where existing harnesses look, in the
+project (`--dir`, default the current directory):
 
 | `--harness` | Skills directory |
 | --- | --- |
@@ -201,159 +241,86 @@ the current directory):
 | `codex` | `.agents/skills/` |
 | `agents` (default) | `.agents/skills/` |
 
-### Naming what to install
-
-`install` installs exactly the module types you name and nothing else:
-
-```bash
-seedspec install ./package --skills                 # skill modules only
-seedspec install ./package --skills --behaviors     # two types
-seedspec install ./package --type behavior --type reference
-seedspec install ./package --all                    # every type
-```
-
-| Flag | `--type` words | Type |
-| --- | --- | --- |
-| `--skills` | `skill`, `skills` | `skill` |
-| `--behaviors` | `behavior`, `behaviors` | `behavior` |
-| `--references` | `reference`, `references` | `reference` |
-| `--designs` | `design`, `designs` | `design` |
-| `--intent` | `intent`, `intents` | `intent` |
-| `--evaluations` | `evaluation`, `evaluations` | `evaluation` |
-| `--policies` | `policy`, `policies` | `policy` |
-| `--profiles` | `implementation-profile(s)`, `profile(s)` | `implementation-profile` |
-| `--all` | `all` | every type above |
-
-Type words are this fixed set; anything else is `UNKNOWN_INSTALL_TYPE`. The
-package is always the one positional argument, so a directory named `skills`
-is just `./skills`. The profile flag is `--profiles` because `--profile <id>`
-already selects a profile for `seedspec project`.
-
-With no type named:
-
-- On a terminal, `install` lists the types the package has (module counts,
-  bundled packages included, and how many skills each would write), asks which
-  to install, shows what it would write, and writes only after you confirm.
-- Anywhere else (agents, CI, pipes, or `--json`), it writes nothing, prints the
-  same list with the exact flags to pass, and exits nonzero with
-  `INSTALL_TYPES_REQUIRED`. It never picks a default.
-
-```text
-$ seedspec install ./study-cards
-study-cards@1.0.0 has these context module types:
-  intent     1 module               1 skill  --intent
-  skill      1 module (1 bundled)   1 skill  --skills
-  behavior   2 modules (1 bundled)  1 skill  --behaviors
-  reference  1 module (1 bundled)   1 skill  --references
-Name what to install; without a type, install writes nothing:
-  seedspec install ./study-cards --intent --skills --behaviors --references
-  seedspec install ./study-cards --all
-Error: [INSTALL_TYPES_REQUIRED] Name the module types to install ...
-```
-
-The types you name become the package's recorded selection in the lock. A
-later `install` with different types replaces it and removes the skills of
-types no longer named (the output lists them as `removed`; `--dry-run` shows
-this first). Modules of types you did not name are listed as `not selected`
-with the flag that adds them.
-
-### What each type becomes
-
-Every type is written from a fixed template: a static block of wording for
-the type, values from the module's frontmatter and manifest declaration, and
-the files beside the module's entrypoint, copied with their paths unchanged
-so the module's own links keep working. No model and no network are used, and
-the same package and selection always produce the same bytes.
-
-| Module type | Installed as |
-| --- | --- |
-| `skill` | The module folder, copied as-is. Skills that validation accepts leniently are normalized instead of refused: an invalid `name` is slugged (`Print-Cards` → `print-cards`), a missing description comes from the module declaration, invalid `compatibility` or `metadata` is dropped or stringified, and a `SKILL.md` that is not in its own folder is copied alone. |
-| `behavior` | A generated rules skill from `name`, `description`, `strength`, `applies-when`, Outcome (the checks), Recovery, and Known failures (common mistakes), with a look-before-delivering step. A `## Judge` section is never copied. Installing a `must` behavior prints a warning that the bridge cannot judge it. |
-| `reference` | A generated on-demand skill. Its description is the reference's `description`, which should say when to open it. Data files beside the entrypoint are copied. |
-| `design` | A generated `design-<name>` skill that tells the builder to compile the values into its theme, with the `DESIGN.md` prose and values table and every token file beside it. The table is copied, not regenerated. |
-| `intent` | The owner's intent modules become one `<package>-decisions` skill, read before any other skill. A bundled package's intent is not installed. |
-| `evaluation` | A generated skill that lists each check (id, criterion, description, and the command as data) and says how the work will be judged. It tells the builder not to run or change the checks without the operator's authorization and that its own run is not a check result. Installing one prints a warning that the bridge cannot run it independently. |
-| `policy` | A generated session-rules skill: each rule with its strength, the `workspace` and `on_conflict` values, and any enforcement the rule asks a harness for, labelled as not applied by the skill (pattern rules as advisory). Installing one prints a warning that the bridge cannot enforce it or keep it in context. |
-| `implementation-profile` | Only the profile selected in `.seedspec/project.yaml` (`seedspec project <package> --profile <id>`), as a skill that says to build with it while `SPEC.md` still decides what done means. Unselected profiles and bundled packages' profiles are not installed; with no profile selected, nothing is. |
-
-Modules whose `applies_to.stages` names neither `implementation` nor
-`verification` are not installed.
-
-Modules from bundled packages are installed too, with the bundled package id
-as a name prefix (`print-kit-bleed`) and a line saying the owner's decisions
-skill, request, `SPEC.md`, and modules take precedence. A vendor module the
-owner overrides is not installed, whether or not `--intent` is named; the lock
-and the output record it as overridden with the owner's reason. An optional
-bundled package is installed only when `optional_packages` in the project's
-`.seedspec/project.yaml` enables it.
+Nothing is generated from other module types. A package can carry a thousand
+behaviors; the agent reads them with `module list` and `module show` and
+decides how to use them. Only two things install as skills, and both only
+when named.
 
 ### The SeedSpec skill
 
-`seedspec skill install` installs one static skill, `seedspec`, shipped inside
-this CLI. It tells an agent what a SeedSpec package is and how to use one:
-`SPEC.md` is required and the rest optional; the structure pattern (manifest,
-context modules with a Markdown entrypoint and material beside it, bundled
-packages); that type and file name are the author's hints; precedence; one
-paragraph per module type; that the agent decides how to use modules (writing
-tests from behavior modules is fine); the untrusted-content rule;
-`seedspec inspect --json` and `seedspec check`; and a pointer to the optional
-`seedspec-engineer` workflow. It names types, never a package's file names.
-
 ```bash
-seedspec skill install --harness claude-code      # .claude/skills/seedspec/
-seedspec skill                                     # print it
+seedspec skill install --seedspec --harness claude-code   # .claude/skills/seedspec/
+seedspec skill                                            # print its SKILL.md
 ```
 
-It takes no package, and `--harness`, `--dir`, `--force`, and `--dry-run` work
-as they do for `install`. `install <package>` never writes it, even with
-`--all`, unless you add `--with-seedspec-skill`. Its per-type section is
-generated from the release's module type list
-(`node packages/cli/scripts/seedspec-skill.mjs` in this repository), and a
-test fails when the shipped file drifts from the generator.
+`seedspec` is a static skill shipped inside this CLI: what a package is and
+that `SPEC.md` is the authority, the structure pattern, precedence and owner
+overrides, that type and file name are the author's hints, what each module
+type usually holds (as expectations, not rules), a working order, the CLI
+toolbox with example commands, how to install the package's own skill
+modules, the untrusted-content rule, and a pointer to the optional
+`seedspec-engineer` workflow. `SKILL.md` stays short; per-type detail and the
+`SPEC.md` field guide are in `references/`. It is generated from the
+release's module type list by `npm run skill:seedspec`, and a test fails when
+the shipped files drift.
 
-### Lock, verify, and sync
+### A package's skill modules
+
+```bash
+seedspec skill list ./package                      # skill modules you can install
+seedspec skill install ./package render-check      # one skill
+seedspec skill install ./package print-kit/imposition render-check
+seedspec skill install ./package --all-skills      # every skill, after confirming
+```
+
+- Only modules of type `skill` install. Naming another type is refused and
+  points to `module show`.
+- The skill folder is copied as-is, with every file beside `SKILL.md`. Skills
+  that validation accepts leniently are normalized instead of refused: an
+  invalid `name` is slugged (`Print-Cards` → `print-cards`), a missing
+  description comes from the module declaration, invalid `compatibility` or
+  `metadata` is dropped or stringified, and a `SKILL.md` that is not in its
+  own folder is copied alone.
+- A bundled skill is named `<bundled-package>/<module>` and installs with the
+  package id as a prefix (`print-kit-imposition`). One the owner overrides is
+  refused with the owner's reason. One in an optional bundled package is
+  refused until `optional_packages` in `.seedspec/project.yaml` enables it.
+- With a package and no module, `skill install` lists the skill modules and
+  writes nothing.
+- `--all-skills` prints the count and the list first. On a terminal it asks;
+  anywhere else it needs `--yes`. Overridden and disabled skills are skipped
+  and listed.
+- Installs are additive. Installing more skills keeps the ones already
+  installed and refreshes them from the package.
+- `skill install` refuses to replace a skill folder that the lock does not record
+  unless `--force` is given, and never replaces the `seedspec` skill.
+
+### Lock, list, verify, sync, remove
 
 `.seedspec/install-lock.json` records each package's source (relative to the
-project directory), digest, selected types, installed bundled packages,
-harnesses, and the digest and source package of every installed skill folder,
-plus the `seedspec` skill's digest and harnesses when it is installed.
+project), digest, harnesses, and every installed skill's module ref and
+digest, plus the `seedspec` skill's digest and harnesses.
 
-- `install verify` exits nonzero when the package changed, an installed skill
-  was modified or removed, or the recorded types (with the current project
-  state, such as the selected profile) would now produce different skills. It
-  also reports when this CLI ships a different `seedspec` skill.
-- `install sync` reinstalls every recorded package with its recorded types,
-  restores modified skills, removes skills a package no longer produces, and
-  refreshes the `seedspec` skill.
-- `install` refuses to replace a skill folder that the lock does not record
-  unless `--force` is given.
+- `skill list` prints what the lock records; `skill list <package>` prints
+  the package's skill modules and which are installed.
+- `skill verify` exits nonzero when a package changed, an installed skill was
+  modified or removed, a recorded skill module is gone or now overridden, or
+  this CLI ships a different `seedspec` skill.
+- `skill sync` refreshes every recorded skill from its package and the
+  `seedspec` skill from this CLI. It never deletes anything; a skill whose
+  module is gone is reported with the `skill remove` command to run.
+- `skill remove <package> <skill>...` deletes the named skills (by installed
+  name or module ref; the package by id or path) from every harness
+  directory. It prints what it removes and asks on a terminal. `--all` removes
+  every skill of that package and needs `--yes` off a terminal.
+  `skill remove --seedspec` removes the `seedspec` skill.
 
-A lock written by CLI 0.6.3 or earlier records no types. It is read as the
-types those versions installed (`skill`, `behavior`, `reference`, `design`,
-`intent`), so `verify` and `sync` after an upgrade keep every installed skill
-byte for byte, and `sync` writes the types into the lock.
-
-### What the bridge loses
-
-Compared with a harness that supports SeedSpec:
-
-- No independent judge. A behavior becomes instructions the builder checks
-  against its own work; its report is not evidence, there is no feedback loop,
-  and `strength` is only words.
-- No independent evaluation. Evaluation checks are inside the builder's reach
-  and nothing runs them; `seedspec check --evaluate` with an operator's
-  evaluator is how they become evidence.
-- No enforcement. Policy rules are read on demand, not always-on, and nothing
-  applies their `enforce` primitives.
-- Precedence between owner and vendor modules is one sentence in each vendor
-  skill; nothing enforces it.
-- Owner decisions are a skill the model has to open, not always-on context.
-- A reference is framed as a skill; that it is not normative is one sentence.
-- A design module gives the builder values to compile; nothing compiles the
-  theme or checks the rendered values.
-- Nothing checks that the work follows the selected implementation profile.
-- Opening a skill is up to the model and the harness, and `applies_to`
-  scoping beyond stages is not carried.
+A lock written by CLI 0.6.3 or earlier also records generated skills for
+behavior, reference, design, and intent modules. This CLI no longer produces
+those. `skill verify` and `skill sync` leave them in place, list each one as
+no longer produced with the `seedspec skill remove <package> <skill>` command
+that removes it, and never delete them on their own. Skill modules in such a
+lock are refreshed as usual and produce the same bytes as 0.6.3.
 
 This family also validates packages that target the previous family,
 `target_protocol: "0.5"`, under 0.5 rules; earlier families are rejected. The

@@ -423,7 +423,7 @@ async function commit(host, text) {
 export async function syncModules(inputPath, { write = false, allowTodo = false } = {}) {
   const location = await resolvePackageLocation(inputPath);
   if (location.mode !== "directory") {
-    throw new SeedSpecError("seedspec modules sync needs a package directory; a single-file package has no context-modules/", {
+    throw new SeedSpecError("seedspec module sync needs a package directory; a single-file package has no context-modules/", {
       code: "INVALID_ARGUMENTS"
     });
   }

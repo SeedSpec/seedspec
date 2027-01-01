@@ -36,7 +36,8 @@
     "doctor",
     "prepare",
     "publish-check",
-    "review"
+    "review",
+    "install"
   ],
   "retiredNpmScripts": [
     "bakeoff",
