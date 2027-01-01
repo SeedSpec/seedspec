@@ -1,0 +1,3 @@
+# Widget
+
+Read as Markdown.

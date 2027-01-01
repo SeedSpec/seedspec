@@ -187,3 +187,19 @@ test("sync keeps CRLF line endings and adds the key when the manifest has none",
   ));
   await validatePackage(root);
 });
+
+test("sync uses the 0.7 canonical names, singular or plural, for a 0.7 package", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "seedspec-modules-sync-"));
+  await write(root, "SPEC.md", `---\nid: current\nname: Current\nversion: "1.0.0"\ntarget_protocol: "0.7"\n---\n# Current\n`);
+  await write(root, "context-modules/brand/ASSETS.md", module("brand", "Brand assets."));
+  await write(root, "context-modules/libraries/DEPENDENCIES.md", module("libraries", "Libraries."));
+  await write(root, "context-modules/rules/POLICIES.md", module("rules", "Rules."));
+  await write(root, "context-modules/notes/COMPONENT.md", module("notes", "Not a canonical name."));
+  const report = await syncModules(root);
+  assert.deepEqual(
+    report.added.map(({ id, type }) => [id, type]).sort(),
+    [["brand", "asset"], ["libraries", "dependency"], ["rules", "policy"]]
+  );
+  assert.deepEqual(report.skipped, []);
+});
+

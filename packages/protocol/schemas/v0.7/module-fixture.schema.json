@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.7.0/schemas/module-fixture.schema.json",
+  "title": "SeedSpec fixture module frontmatter (format dev.seedspec.fixture, version 0.1)",
+  "description": "Synthetic files for tests, previews, demos and evaluations. The contents can be anything (JSON, XML, CSV, images, databases). A consumer never treats fixtures as real data, adopter selections or verification evidence. When directory is present it must exist under the module root.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "description",
+    "format"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "format": {
+      "const": "dev.seedspec.fixture/0.1"
+    },
+    "directory": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^\\.?[A-Za-z0-9][A-Za-z0-9._-]*(?:/\\.?[A-Za-z0-9][A-Za-z0-9._-]*)*/?$",
+      "description": "Directory of the fixture files, relative to the module root. Absent means the module root."
+    },
+    "purpose": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "test",
+          "preview",
+          "demo",
+          "evaluation"
+        ]
+      },
+      "description": "What the author intends the fixtures for."
+    },
+    "hints": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      },
+      "description": "Short notes a consumer reads before using the files, such as the shape they mirror or which file covers which case."
+    }
+  }
+}

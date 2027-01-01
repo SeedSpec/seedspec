@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.7.0/schemas/module-connection.schema.json",
+  "title": "SeedSpec connection module frontmatter (format dev.seedspec.connection, version 0.1)",
+  "description": "An external service the realization talks to: an MCP server, an HTTP API or an event stream. The module suggests; the adopter binds. It never holds credentials, tokens, account identifiers or live data. Tools and operations are discovered from the server or from a contract file beside CONNECTION.md, not listed here. Validation never fetches server.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "description",
+    "format"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "format": {
+      "const": "dev.seedspec.connection/0.1"
+    },
+    "kind": {
+      "enum": [
+        "mcp",
+        "http-api",
+        "events",
+        "other"
+      ]
+    },
+    "server": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "anyOf": [
+        {
+          "pattern": "^https://[^/?#@\\s]+(?:[/?#]\\S*)?$"
+        },
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^\\.?[A-Za-z0-9][A-Za-z0-9._-]*(?:/\\.?[A-Za-z0-9][A-Za-z0-9._-]*)*/?$",
+          "description": "Path relative to the module root. It must stay inside the module root."
+        }
+      ],
+      "description": "An HTTPS URL of an MCP Server Card (SEP-2127) or similar description, or a path to a server.json (MCP Registry) under the module root. Never a URL with credentials, a signed URL or an expiring token."
+    },
+    "transport": {
+      "enum": [
+        "stdio",
+        "streamable-http",
+        "sse",
+        "http",
+        "websocket",
+        "other"
+      ]
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "suggested": {
+          "enum": [
+            "oauth",
+            "api-key",
+            "basic",
+            "signed-request",
+            "none",
+            "other"
+          ],
+          "description": "The auth method the author suggests. Prefer oauth over api-key where both exist."
+        },
+        "scopes": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": "The least scopes the realization needs."
+        }
+      }
+    },
+    "uses": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "description": "MCP extensions or protocol features the realization relies on, such as events or apps."
+    },
+    "holds": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "description": "Kinds of data behind the connection, such as contacts or deals."
+    },
+    "required": {
+      "type": "boolean",
+      "default": true,
+      "description": "false: the realization works without it, for example on fixtures."
+    }
+  }
+}

@@ -8,9 +8,11 @@ import {
   applyProjectUpdates,
   checkPackage,
   conformanceSuiteVersion,
+  collectDiagnostics,
   createLock,
   flattenPackage,
   formatCheck,
+  formatDiagnostics,
   formatConformanceResult,
   formatContents,
   formatError,
@@ -146,8 +148,9 @@ nothing unless --write, which appends the entries in place. It never changes
 or removes an existing entry; it reports stale paths and type mismatches.
 
 validate, inspect, and check report binary files, executables, and archives
-found by content as warnings; they never change validity. --verbose lists
-each file with its size, kind, and where it sits in the package.
+found by content as warnings, and count hidden files (dot paths); they never
+change validity. --verbose lists each file with its size, kind, and where it
+sits in the package.
 `;
 
 const BOOLEAN_OPTIONS = new Set([
@@ -504,6 +507,7 @@ async function run() {
         + `Protocol: ${record.manifest.target_protocol ?? protocolVersion}\n`
         + `Digest: ${record.digest}\n`
         + formatModuleFormats(record.moduleFormats).map((line) => `${line}\n`).join("")
+        + formatDiagnostics(collectDiagnostics(record), record.manifest.id).map((line) => `${line}\n`).join("")
         + formatContents(contents, { verbose: options.has("verbose") }).map((line) => `${line}\n`).join("")
       );
       return;

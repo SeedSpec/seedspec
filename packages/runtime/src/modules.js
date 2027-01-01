@@ -7,12 +7,13 @@ import { isMap, isScalar, isSeq, parseDocument } from "yaml";
 import { SeedSpecError, formatError } from "./errors.js";
 import { resolvePackageLocation } from "./files.js";
 import { slugIdentifier } from "./init.js";
+import { loadBuiltInFormats } from "./formats.js";
 import { validatePackage } from "./validate.js";
 import { frontmatterBounds, hasKey, parseYaml } from "./yaml-source.js";
 
-// Entrypoint file names and the module type each one hints at. A name is a
-// hint, never a fact: the manifest entry's type is what counts.
-const ENTRYPOINT_TYPES = {
+// Entrypoint file names and the module type each one hints at in 0.5 and 0.6.
+// A name is a hint, never a fact: the manifest entry's type is what counts.
+const EARLIER_ENTRYPOINT_TYPES = {
   "INTENT.md": "intent",
   "SKILL.md": "skill",
   "BEHAVIOR.md": "behavior",
@@ -102,6 +103,7 @@ async function walk(root, relative, files) {
     return files;
   }
   for (const entry of entries.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))) {
+    if (entry.name.startsWith(".")) continue;
     const child = posix(path.join(relative, entry.name));
     if (entry.isDirectory()) await walk(root, child, files);
     else if (entry.isFile()) files.push(child);
@@ -142,8 +144,19 @@ function proposedId(directory) {
   return IDENTIFIER.test(slug) && slug.length <= 160 ? { id: slug, from: "slug" } : null;
 }
 
+// From 0.7 the release's canonical_names list every built-in type's names.
+async function entrypointHints(family) {
+  if (FAMILY_TYPES[family]) {
+    return { types: FAMILY_TYPES[family], names: EARLIER_ENTRYPOINT_TYPES, later: LATER_ENTRYPOINTS };
+  }
+  const { canonical_names: canonicalNames } = await loadBuiltInFormats(protocolVersion);
+  const names = Object.fromEntries(Object.entries(canonicalNames)
+    .flatMap(([type, files]) => files.map((file) => [file, type])));
+  return { types: new Set(Object.keys(canonicalNames)), names, later: {} };
+}
+
 async function survey(root, existing, family) {
-  const types = FAMILY_TYPES[family] ?? FAMILY_TYPES["0.6"];
+  const { types, names, later } = await entrypointHints(family);
   const declared = existing.filter((module) => typeof module?.path === "string");
   const declaredPaths = new Map(declared.map((module) => [posix(path.posix.normalize(module.path)), module]));
   const roots = declared
@@ -156,7 +169,7 @@ async function survey(root, existing, family) {
   const typeHints = [];
   const candidates = [];
   const files = (await walk(root, MODULE_DIRECTORY, []))
-    .filter((file) => ENTRYPOINT_TYPES[path.posix.basename(file)] || LATER_ENTRYPOINTS[path.posix.basename(file)])
+    .filter((file) => names[path.posix.basename(file)] || later[path.posix.basename(file)])
     .sort((left, right) => {
       const key = (file) => [file.split("/").length, path.posix.dirname(file), path.posix.basename(file) === "SKILL.md" ? 0 : 1, file];
       const [a, b] = [key(left), key(right)];
@@ -170,7 +183,7 @@ async function survey(root, existing, family) {
     const name = path.posix.basename(file);
     const directory = path.posix.dirname(file);
     const module = declaredPaths.get(file);
-    const hint = ENTRYPOINT_TYPES[name];
+    const hint = names[name];
     if (module) {
       if (hint && module.type !== hint) {
         typeHints.push({ id: module.id, path: file, declared: module.type, suggested: hint });
@@ -196,7 +209,7 @@ async function survey(root, existing, family) {
       skipped.push({
         path: file,
         code: "NOT_A_TYPE",
-        reason: `${name} suggests ${hint ?? LATER_ENTRYPOINTS[name]}, which is not a type in ${family}`
+        reason: `${name} suggests ${hint ?? later[name]}, which is not a type in ${family}`
       });
       continue;
     }

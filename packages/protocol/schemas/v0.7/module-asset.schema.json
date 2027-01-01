@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.7.0/schemas/module-asset.schema.json",
+  "title": "SeedSpec asset module frontmatter (format dev.seedspec.asset, version 0.1)",
+  "description": "Files a realization places as they are: logos, icons, images, video, audio and fonts. ASSETS.md lists them with their licence, alt text and intended use. Assets are not design values; those belong in a design module. Every listed path must exist under the module root.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "description",
+    "format"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "format": {
+      "const": "dev.seedspec.asset/0.1"
+    },
+    "assets": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^\\.?[A-Za-z0-9][A-Za-z0-9._-]*(?:/\\.?[A-Za-z0-9][A-Za-z0-9._-]*)*/?$",
+            "description": "Path relative to the module root. It must stay inside the module root."
+          },
+          "kind": {
+            "enum": [
+              "image",
+              "icon",
+              "logo",
+              "illustration",
+              "font",
+              "video",
+              "audio",
+              "document",
+              "other"
+            ]
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "SPDX license expression, or NOASSERTION."
+          },
+          "alt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "Text alternative for a person who cannot see or hear the asset."
+          },
+          "usage": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "Where and how the author intends the asset to be used."
+          }
+        }
+      }
+    }
+  }
+}

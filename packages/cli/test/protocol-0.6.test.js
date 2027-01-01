@@ -223,7 +223,7 @@ test("init, skill, and project are runtime tooling", async () => {
   const report = JSON.parse(project.stdout);
   assert.equal(report.status, "pass");
   assert.equal(report.file, projectFile);
-  assert.match(await readFile(projectFile, "utf8"), /project_version: "0\.6"/u);
+  assert.match(await readFile(projectFile, "utf8"), /project_version: "0\.7"/u);
 });
 
 test("project validates structured object configuration set via CLI", async () => {

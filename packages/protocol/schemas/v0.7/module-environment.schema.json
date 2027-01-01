@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.7.0/schemas/module-environment.schema.json",
+  "title": "SeedSpec environment module frontmatter (format dev.seedspec.environment, version 0.1)",
+  "description": "What must be installed on the machine that builds, tests or runs the realization. needs lists requirements neutrally; files points at definitions in existing standards beside ENVIRONMENT.md. A prebuilt image is linked through the package's linked_files, never included. Every listed path must exist under the module root.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "description",
+    "format"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "format": {
+      "const": "dev.seedspec.environment/0.1"
+    },
+    "needs": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "os": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "linux",
+              "macos",
+              "windows",
+              "ios",
+              "android",
+              "browser"
+            ]
+          }
+        },
+        "arch": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "amd64",
+              "arm64",
+              "riscv64",
+              "wasm32",
+              "any"
+            ]
+          }
+        },
+        "toolchains": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "version"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            }
+          },
+          "description": "Tools and runtimes with versions, such as node 24, rust 1.90 or pnpm 10. A package manager listed here is one to install; which manager the code uses is a dependency module's manager."
+        },
+        "system_packages": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "manager": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            }
+          }
+        },
+        "services": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$"
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            }
+          }
+        },
+        "host": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Host hardware the author expects, as hints, in the shape of the Dev Container hostRequirements (containers.dev, devContainer.base.schema.json at commit d424cc15). A Dev Container's hostRequirements can be copied here as it is. needs.hardware stays for requirements these fields cannot say.",
+          "properties": {
+            "cpus": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Number of CPUs."
+            },
+            "memory": {
+              "type": "string",
+              "pattern": "^\\d+([tgmk]b)?$",
+              "description": "Memory: a whole number of bytes, or with a unit tb, gb, mb or kb, such as 8gb or 512mb."
+            },
+            "storage": {
+              "type": "string",
+              "pattern": "^\\d+([tgmk]b)?$",
+              "description": "Disk space: a whole number of bytes, or with a unit tb, gb, mb or kb, such as 32gb."
+            },
+            "gpu": {
+              "description": "Whether a GPU is needed: true, false, \"optional\", or an object with the cores and memory it needs.",
+              "oneOf": [
+                {
+                  "enum": [
+                    true,
+                    false,
+                    "optional"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "cores": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Number of GPU cores."
+                    },
+                    "memory": {
+                      "type": "string",
+                      "pattern": "^\\d+([tgmk]b)?$",
+                      "description": "GPU memory, with the same units as memory."
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "hardware": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": "Hardware in words, such as a GPU with Vulkan 1.3. Use host for CPU, memory, storage and GPU counts."
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "standard"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^\\.?[A-Za-z0-9][A-Za-z0-9._-]*(?:/\\.?[A-Za-z0-9][A-Za-z0-9._-]*)*/?$",
+            "description": "Path relative to the module root. It must stay inside the module root."
+          },
+          "standard": {
+            "enum": [
+              "devcontainer",
+              "dockerfile",
+              "containerfile",
+              "compose",
+              "nix-flake",
+              "devbox",
+              "buildpacks",
+              "tool-versions",
+              "mise",
+              "other"
+            ],
+            "description": "The standard the file follows. devcontainer (containers.dev) is the suggested default; it can wrap a Dockerfile or a Compose file."
+          }
+        }
+      }
+    },
+    "image": {
+      "$ref": "#/$defs/identifier_ref"
+    }
+  },
+  "$defs": {
+    "identifier_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$",
+      "description": "id of a prebuilt image in the package's root linked_files. Validation checks that the id exists; it never fetches the image."
+    }
+  }
+}

@@ -31,6 +31,27 @@ export const protocolSchemaNames = Object.freeze([
 export const schemaDirectory = fileURLToPath(
   new URL(`../schemas/v${protocolVersion}/`, import.meta.url)
 );
+
+// Earlier families this release validates under their own rules. A 0.5
+// package has no module formats and is checked with the 0.6 manifest schema
+// plus the 0.5 restrictions, as 0.6 tooling did.
+const earlierFamilySchemaDirectories = Object.freeze({
+  "0.6": "v0.6",
+  "0.5": "v0.6"
+});
+
+export const acceptedProtocolFamilies = Object.freeze([
+  ...Object.keys(earlierFamilySchemaDirectories).sort(),
+  protocolVersion
+]);
+
+export function familySchemaDirectory(family) {
+  if (family === protocolVersion) return schemaDirectory;
+  const directory = earlierFamilySchemaDirectories[family];
+  if (!directory) throw new Error(`Protocol family ${family} is not accepted by ${protocolVersion} tooling`);
+  return fileURLToPath(new URL(`../schemas/${directory}/`, import.meta.url));
+}
+
 export const protocolDocumentDirectory = fileURLToPath(
   new URL("../documents/", import.meta.url)
 );

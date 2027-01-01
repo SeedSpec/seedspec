@@ -19,6 +19,15 @@ Resolve every package path inside the package root. Reject traversal,
 absolute paths, symlinks, and duplicate YAML keys. Parse YAML as data,
 not as executable tags.
 
+## Hidden files
+
+A 0.7 package may carry dot paths, such as `.devcontainer/` or
+`.tool-versions`, inside a module root only; they are refused at the package
+root and everywhere else. Validation counts them in the content report
+(`Hidden files (dot paths)`), and `--verbose` lists each one with its module,
+so a reviewer sees them. A hidden file is material like any other: carrying
+it never authorizes running it.
+
 ## Binary and executable contents
 
 A package may contain binary files, executables, and archives. Validation
@@ -30,6 +39,18 @@ archive's contents are not inspected. File names are hints and permission
 bits are not covered by the digest, so neither is used. A text file that
 starts with `#!` is a script, which is source. A host may turn these warnings
 into its own policy.
+
+## Linked files
+
+A package may link files by digest through `linked_files` instead of
+including them. Including or linking a file never authorizes downloading or
+running it. Before using a linked file, check its size and digest; a match
+proves identity only. Source, commit, and licence are declarations until a
+verified provenance statement or a reproduced build confirms them. Run linked
+code sandboxed, with no ambient credentials.
+
+Connection and linked-file declarations never hold credentials, tokens, or
+signed or expiring URLs.
 
 ## External effects
 

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { listPackageFiles } from "./integrity.js";
+import { isHiddenPath, listPackageFiles } from "./integrity.js";
 
 // Content facts for hosts and reviewers. They never change validity: a package
 // may carry binaries, executables, and archives. Detection reads bytes only;
@@ -180,13 +180,14 @@ function locate(file, scopes) {
   return { ...packageFields, module: null, module_root: null, role: "unreferenced", label: `${where} / unreferenced` };
 }
 
-function summarize(files) {
+function summarize(files, hidden) {
   const count = (name) => files.filter((entry) => entry.class === name).length;
   return {
     binary_files: files.filter((entry) => entry.binary).length,
     executables: count("executable"),
     archives: count("archive"),
-    scripts: count("script")
+    scripts: count("script"),
+    hidden_files: hidden.length
   };
 }
 
@@ -198,14 +199,16 @@ export async function scanPackageContents(record) {
     sources = [{ relativePath: path.basename(record.specPath), bytes: record.sourceBytes ?? Buffer.alloc(0), location: null }];
   } else {
     const scopes = packageScopes(record, record.root);
-    sources = await Promise.all((await listPackageFiles(record.root)).map(async ({ absolutePath, relativePath }) => ({
+    sources = await Promise.all((await listPackageFiles(record.root, { hidden: { any: true } })).map(async ({ absolutePath, relativePath }) => ({
       relativePath,
       bytes: await readFile(absolutePath),
       location: locate(relativePath, scopes)
     })));
   }
   const files = [];
+  const hidden = [];
   for (const { relativePath, bytes, location } of sources) {
+    if (location && isHiddenPath(relativePath)) hidden.push({ path: relativePath, size: bytes.length, location });
     const classified = classifyContent(bytes);
     if (classified.class === "text") continue;
     files.push({
@@ -219,7 +222,7 @@ export async function scanPackageContents(record) {
       location: location ?? { package: null, package_path: null, module: null, module_root: null, role: "manifest", label: "single-file package" }
     });
   }
-  return { ...summarize(files), files };
+  return { ...summarize(files, hidden), files, hidden };
 }
 
 export function contentWarnings(contents) {
@@ -227,6 +230,7 @@ export function contentWarnings(contents) {
   if (contents.binary_files > 0) warnings.push({ code: "CONTAINS_BINARY_FILES", count: contents.binary_files, message: "contains binary files" });
   if (contents.executables > 0) warnings.push({ code: "CONTAINS_EXECUTABLES", count: contents.executables, message: "contains executables" });
   if (contents.archives > 0) warnings.push({ code: "CONTAINS_ARCHIVES", count: contents.archives, message: "contains archives, contents not inspected" });
+  if (contents.hidden_files > 0) warnings.push({ code: "CONTAINS_HIDDEN_FILES", count: contents.hidden_files, message: "contains hidden files (dot paths)" });
   return warnings;
 }
 
@@ -241,10 +245,15 @@ export function formatContents(contents, { verbose = false } = {}) {
   if (contents.executables > 0) lines.push(`Contains executables: ${contents.executables}`);
   if (contents.archives > 0) lines.push(`Contains archives (contents not inspected): ${contents.archives}`);
   if (contents.scripts > 0) lines.push(`Scripts (text with #!, not executables): ${contents.scripts}`);
-  if (!verbose || contents.files.length === 0) return lines;
+  if (contents.hidden_files > 0) lines.push(`Hidden files (dot paths): ${contents.hidden_files}`);
+  if (!verbose) return lines;
   const binary = contents.files.filter((entry) => entry.binary);
   const scripts = contents.files.filter((entry) => !entry.binary);
+  const hidden = contents.hidden ?? [];
   if (binary.length > 0) lines.push("Binary files:", ...binary.map(fileLine));
   if (scripts.length > 0) lines.push("Scripts:", ...scripts.map(fileLine));
+  if (hidden.length > 0) {
+    lines.push("Hidden files:", ...hidden.map((entry) => `  ${entry.path}  ${entry.size} bytes  ${entry.location.label}`));
+  }
   return lines;
 }

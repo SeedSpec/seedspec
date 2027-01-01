@@ -2,7 +2,11 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
-import { protocolSchemaNames, schemaDirectory } from "@seedspec/protocol";
+import {
+  familySchemaDirectory,
+  protocolSchemaNames,
+  protocolVersion
+} from "@seedspec/protocol";
 
 const MAX_UNTRUSTED_PATTERN_LENGTH = 512;
 
@@ -85,10 +89,10 @@ function compileUntrustedRegExp(pattern, flags) {
   return new RegExp(pattern, flags);
 }
 
-let protocolCompilationPromise = null;
+const protocolCompilations = new Map();
 
-async function protocolCompilation() {
-  protocolCompilationPromise ??= (async () => {
+async function protocolCompilation(family) {
+  if (!protocolCompilations.has(family)) protocolCompilations.set(family, (async () => {
     // strictSchema rejects typo'd keywords in the protocol's own schemas.
     // strictRequired and strictTypes stay off: the release schemas use the
     // standard {"not": {"required": [...]}} exclusion idiom and implied
@@ -100,19 +104,20 @@ async function protocolCompilation() {
       strictTypes: false
     });
     addFormats(ajv);
-    const schemas = await Promise.all(protocolSchemaNames.map(loadProtocolSchema));
+    const schemas = await Promise.all(protocolSchemaNames.map((name) => loadProtocolSchema(name, family)));
     for (const schema of schemas) ajv.addSchema(schema);
     return { ajv, schemas };
-  })();
-  return protocolCompilationPromise;
+  })());
+  return protocolCompilations.get(family);
 }
 
-export async function loadProtocolSchema(name) {
-  return JSON.parse(await readFile(path.join(schemaDirectory, name), "utf8"));
+export async function loadProtocolSchema(name, family = protocolVersion) {
+  return JSON.parse(await readFile(path.join(familySchemaDirectory(family), name), "utf8"));
 }
 
-export async function compileProtocolSchema(name) {
-  const { ajv, schemas } = await protocolCompilation();
+// Each accepted family validates against its own release schemas.
+export async function compileProtocolSchema(name, family = protocolVersion) {
+  const { ajv, schemas } = await protocolCompilation(family);
   const selected = schemas[protocolSchemaNames.indexOf(name)];
   if (!selected) throw new Error(`Unknown protocol schema: ${name}`);
   return ajv.getSchema(selected.$id);

@@ -28,7 +28,7 @@ Normative:
 - [Protocol](docs/protocol.md)
 - [Operations](docs/operations.md)
 - [Conformance suite](packages/protocol/conformance/cases.yaml)
-- [`seedspec.schema.json`](packages/protocol/schemas/v0.6/seedspec.schema.json)
+- [`seedspec.schema.json`](packages/protocol/schemas/v0.7/seedspec.schema.json)
 
 Informative. These explain what may enter a package. They add no
 requirements beyond the protocol.
@@ -91,10 +91,10 @@ rest is first-party tooling around that contract. Repository checks are in
 ## Protocol families
 
 A family is an independent contract. A runtime accepts its own family and the
-previous one: a 0.6 runtime validates `target_protocol: "0.5"` packages under
-0.5 rules, and a 0.5 runtime rejects 0.6 packages. Older families must be
-reauthored. There is no automatic migration; see
-[Migrating from 0.5 to 0.6](docs/versioning.md#migrating-from-05-to-06).
+earlier families its release lists: the 0.7 draft validates
+`target_protocol: "0.6"` and `"0.5"` packages under their own rules, and
+earlier runtimes reject 0.7 packages. There is no automatic migration; see
+[Migrating from 0.6 to 0.7](docs/versioning.md#migrating-from-06-to-07).
 
 Optional `target_protocol` names the intended family. The installed runtime
 supplies the exact schema. While the protocol is experimental, a patch

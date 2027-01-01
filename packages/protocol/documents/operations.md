@@ -1,4 +1,4 @@
-# SeedSpec Protocol 0.6 operations
+# SeedSpec Protocol 0.7 operations
 
 The protocol defines four package operations. Each operation is offline and
 treats package content as untrusted input.
@@ -14,12 +14,16 @@ section files, context entrypoints, format documentation, and bundled children.
 For a single-file package, read only that file or stream and reject external
 file references. Resolve and validate the package, its configuration schemas,
 its synthetic `preview` configuration bindings, its success anchors, its local
-structured references, context module content against the built-in or bundled
-schema of any format it declares, and its bundled children. Write nothing.
-Return stable diagnostics on failure.
+structured references, its `linked_files` declarations and bundled provenance
+statements, context module content against the built-in or bundled schema of
+any format it declares, and its bundled children, each under the rules of the
+family its `target_protocol` names. Write nothing. Return stable diagnostics on
+failure. A valid package can also carry warnings and info, such as an unknown
+module type or a file name that is another type's canonical name; they never
+make the package invalid.
 
-Validation never executes scripts, fetches URLs, or connects to external
-systems.
+Validation never executes scripts, fetches URLs (including `linked_files`
+URLs and connection servers), or connects to external systems.
 
 ## `digest`
 
@@ -32,7 +36,8 @@ Compute the digest for a directory package as follows:
 1. Collect every regular file below the package root. Do not follow symbolic
    links.
 2. Express each relative path as portable ASCII with `/` separators and no
-   package-root prefix.
+   package-root prefix. A path segment may start with `.` only inside a module
+   root of a package that targets 0.7, or of a bundled child that allows it.
 3. Sort the paths by their unsigned UTF-8 bytes in ascending lexical order.
 4. Hash each file's bytes with SHA-256. Encode that hash as 64 lowercase ASCII
    hexadecimal characters. Do not normalize the file bytes.
@@ -49,8 +54,9 @@ a stdin stream with identical bytes, an inline bundled package with identical
 bytes, and a directory containing only `SPEC.md` with identical bytes all
 produce the same digest.
 
-Reject symbolic links, non-regular files, non-portable paths, and paths that
-collide after ASCII case folding. The conformance suite supplies fixed package
+Reject symbolic links, non-regular files, non-portable paths, dot paths outside
+the module roots that allow them, and paths that collide after ASCII case
+folding. The conformance suite supplies fixed package
 digest vectors for independent implementations.
 
 ## `inspect`
@@ -83,7 +89,7 @@ Review flattened output before it replaces authored sources.
 
 ## Runtime tooling
 
-These commands use the 0.6 package structure. They are not protocol conformance
+These commands use the 0.7 package structure. They are not protocol conformance
 operations. Validation still does not prove implementation conformance.
 
 ### `check`

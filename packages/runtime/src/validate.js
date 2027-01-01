@@ -1,12 +1,15 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { acceptedProtocolFamilies, protocolVersion } from "@seedspec/protocol";
 import {
   compileVariableSchema,
   validateConfigurationValue
 } from "./configuration.js";
 import { SeedSpecError } from "./errors.js";
-import { validateModuleFormats } from "./formats.js";
+import { loadBuiltInFormats, validateModuleFormats } from "./formats.js";
 import { resolvePackageLocation } from "./files.js";
-import { computePackageDigest, computeSingleFileDigest } from "./integrity.js";
+import { computePackageDigest, computeSingleFileDigest, isPortablePath } from "./integrity.js";
 import {
   assertFile,
   collectSuccessAnchors,
@@ -20,6 +23,7 @@ import {
   compileProtocolSchema,
   formatSchemaErrors
 } from "./schema.js";
+import { closestType } from "./suggest.js";
 
 function assertUnique(items, label, id = (item) => item.id) {
   const seen = new Set();
@@ -184,7 +188,20 @@ function validateSemanticReferences(manifest, anchors) {
   }
 }
 
-async function validateLocalReferences(root, manifest) {
+// Protocol 0.5 and 0.6 fix the entrypoint file name of three types. From 0.7
+// the file name is a hint, except SKILL.md, which Agent Skills requires.
+const FIXED_ENTRYPOINTS = {
+  "0.5": { skill: "SKILL.md", design: "DESIGN.md", "implementation-profile": "PROFILE.md" },
+  "0.6": { skill: "SKILL.md", design: "DESIGN.md", "implementation-profile": "PROFILE.md" },
+  "0.7": { skill: "SKILL.md" }
+};
+const ENTRYPOINT_LABELS = {
+  skill: "Skill context module",
+  design: "Design context module",
+  "implementation-profile": "Implementation profile context module"
+};
+
+async function validateLocalReferences(root, manifest, family) {
   for (const module of manifest.context_modules ?? []) {
     if (module.path) {
       if (root === null) {
@@ -202,24 +219,11 @@ async function validateLocalReferences(root, manifest) {
           code: "INVALID_CONTEXT_MODULE_PATH"
         });
       }
-      if (module.type === "skill" && path.basename(module.path) !== "SKILL.md") {
-        throw new SeedSpecError(`Skill context module must use SKILL.md: ${module.path}`, {
+      const fixed = FIXED_ENTRYPOINTS[family][module.type];
+      if (fixed && path.basename(module.path) !== fixed) {
+        throw new SeedSpecError(`${ENTRYPOINT_LABELS[module.type]} must use ${fixed}: ${module.path}`, {
           code: "INVALID_CONTEXT_MODULE_PATH"
         });
-      }
-      if (module.type === "design" && path.basename(module.path) !== "DESIGN.md") {
-        throw new SeedSpecError(`Design context module must use DESIGN.md: ${module.path}`, {
-          code: "INVALID_CONTEXT_MODULE_PATH"
-        });
-      }
-      if (
-        module.type === "implementation-profile"
-        && path.basename(module.path) !== "PROFILE.md"
-      ) {
-        throw new SeedSpecError(
-          `Implementation profile context module must use PROFILE.md: ${module.path}`,
-          { code: "INVALID_CONTEXT_MODULE_PATH" }
-        );
       }
     }
     if (module.format?.path) {
@@ -235,6 +239,106 @@ async function validateLocalReferences(root, manifest) {
       });
     }
   }
+}
+
+// From 0.7 a module type and an entrypoint file name are the author's hints.
+// Validation reports what a consumer should know; it never rejects on them.
+async function moduleTypeDiagnostics(manifest, family) {
+  if (family !== "0.7") return [];
+  const { canonical_names: canonicalNames } = await loadBuiltInFormats(family);
+  const builtInTypes = Object.keys(canonicalNames);
+  const owners = new Map();
+  for (const [type, names] of Object.entries(canonicalNames)) {
+    for (const name of names) owners.set(name.toUpperCase(), type);
+  }
+  const diagnostics = [];
+  for (const module of manifest.context_modules ?? []) {
+    const known = builtInTypes.includes(module.type);
+    if (!known && module.type.includes(".")) {
+      diagnostics.push({
+        level: "info",
+        code: "HOST_MODULE_TYPE",
+        module: module.id,
+        message: `Context module ${module.id} has host-defined type ${module.type}; a consumer that does not handle it reads it as Markdown`
+      });
+    } else if (!known) {
+      const suggestion = closestType(module.type, builtInTypes);
+      diagnostics.push({
+        level: "warning",
+        code: "UNKNOWN_MODULE_TYPE",
+        module: module.id,
+        message: `Context module ${module.id} has unknown type ${module.type}; it is read as Markdown`
+          + (suggestion ? `. Did you mean ${suggestion}?` : "")
+      });
+    }
+    if (!module.path || !known) continue;
+    const owner = owners.get(path.basename(module.path).toUpperCase());
+    if (owner && owner !== module.type) {
+      diagnostics.push({
+        level: "warning",
+        code: "MODULE_FILE_NAME_HINT",
+        module: module.id,
+        message: `Context module ${module.id} is type ${module.type} but its file ${path.basename(module.path)} is the canonical name for type ${owner}; a consumer judges the content, not the name`
+      });
+    }
+  }
+  return diagnostics;
+}
+
+// linked_files declarations are checked for syntax and local references only.
+// Validation never fetches a linked file, its URLs, or a provenance URL.
+async function validateLinkedFiles(root, manifest) {
+  const linkedFiles = manifest.linked_files ?? [];
+  assertUnique(linkedFiles, "Linked file");
+  const capabilityIds = new Set((manifest.capabilities?.items ?? []).map(({ id }) => id));
+  assertReferences(linkedFiles, capabilityIds, "capabilities", "Linked file");
+  for (const linked of linkedFiles) {
+    assertUnique(linked.members, `Member of linked file ${linked.id}`, ({ path: member }) => member);
+    for (const statement of linked.provenance ?? []) {
+      if (!statement.path) continue;
+      if (root === null) {
+        throw new SeedSpecError(
+          `Single-file SeedSpec cannot reference a bundled provenance statement: ${statement.path}`,
+          { code: "INVALID_SINGLE_FILE_REFERENCE" }
+        );
+      }
+      await assertFile(root, statement.path, {
+        directory: "provenance",
+        label: `Provenance statement for linked file ${linked.id}`
+      });
+      const digest = `sha256:${createHash("sha256")
+        .update(await readFile(path.resolve(root, statement.path)))
+        .digest("hex")}`;
+      if (digest !== statement.digest) {
+        throw new SeedSpecError(`Provenance statement digest does not match for linked file ${linked.id}`, {
+          code: "LINKED_FILE_DIGEST_MISMATCH",
+          details: [`${statement.path}: declared ${statement.digest}; bundled ${digest}`]
+        });
+      }
+    }
+  }
+}
+
+// From 0.7 a dot path may sit inside a module's own directory, so material such
+// as .devcontainer/ travels as it is. A bundled child's allowances carry up to
+// every package that contains it; nothing else in a package may be hidden.
+function hiddenPathRoots(root, manifest, family, bundledPackages) {
+  const roots = family !== "0.7" ? [] : (manifest.context_modules ?? [])
+    .filter((module) => module.path)
+    .map((module) => path.posix.dirname(path.posix.normalize(module.path.split(path.sep).join("/"))))
+    .filter((directory) => directory !== "context-modules" && isPortablePath(directory));
+  for (const { record } of bundledPackages) {
+    if (record.root === null) continue;
+    const prefix = path.relative(root, record.root).split(path.sep).join("/");
+    roots.push(...record.hiddenRoots.map((directory) => `${prefix}/${directory}`));
+  }
+  return [...new Set(roots)];
+}
+
+function targetFamily(manifest) {
+  return acceptedProtocolFamilies.includes(manifest.target_protocol)
+    ? manifest.target_protocol
+    : protocolVersion;
 }
 
 function bundledRoot(root, declaration) {
@@ -288,8 +392,8 @@ function assertOverrideTargets(moduleFormats, bundledPackages) {
   }
 }
 
-// A 0.6 runtime validates packages that target the previous family under that
-// family's rules.
+// Packages that target 0.5 are checked with the 0.6 manifest schema and these
+// restrictions, as 0.6 tooling checked them.
 function assertTargetProtocolRules(manifest, label) {
   if (manifest.target_protocol !== "0.5") return;
   const digests = (manifest.context_modules ?? []).filter(({ format }) => format?.digest);
@@ -310,7 +414,8 @@ function assertTargetProtocolRules(manifest, label) {
 
 async function validateAuthoredTree({ mode, root, specPath, manifestPath, authored }, state) {
   const label = root ?? specPath;
-  const validateManifest = await compileProtocolSchema("seedspec.schema.json");
+  const family = targetFamily(authored.manifest);
+  const validateManifest = await compileProtocolSchema("seedspec.schema.json", family);
   if (!validateManifest(authored.manifest)) {
     throw new SeedSpecError(`Invalid SeedSpec manifest: ${label}`, {
       code: "INVALID_MANIFEST",
@@ -338,10 +443,12 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
   }
   const successAnchors = collectSuccessAnchors(authored.body);
   validateSemanticReferences(expanded.manifest, successAnchors);
-  await validateLocalReferences(root, expanded.manifest);
-  const moduleFormats = expanded.manifest.target_protocol === "0.5"
+  await validateLocalReferences(root, expanded.manifest, family);
+  await validateLinkedFiles(root, expanded.manifest);
+  const moduleFormats = family === "0.5"
     ? []
-    : await validateModuleFormats(root, expanded.manifest, label);
+    : await validateModuleFormats(root, expanded.manifest, label, family);
+  const diagnostics = await moduleTypeDiagnostics(expanded.manifest, family);
 
   const bundledPackages = [];
   for (const declaration of expanded.manifest.bundled_packages ?? []) {
@@ -383,8 +490,11 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
 
   assertOverrideTargets(moduleFormats, bundledPackages);
 
+  const hiddenRoots = mode === "directory"
+    ? hiddenPathRoots(root, expanded.manifest, family, bundledPackages)
+    : [];
   const digest = mode === "directory"
-    ? await computePackageDigest(root)
+    ? await computePackageDigest(root, { hidden: { roots: hiddenRoots, explain: family === "0.7" } })
     : computeSingleFileDigest(authored.rawBytes);
 
   const record = {
@@ -404,7 +514,10 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
       success_anchors: successAnchors
     },
     bundledPackages,
-    moduleFormats
+    moduleFormats,
+    protocolFamily: family,
+    hiddenRoots,
+    diagnostics
   };
   assertIdentity(record, state.packages);
   return record;
@@ -466,4 +579,18 @@ export async function flattenPackage(input, { inline = false } = {}) {
   if (!inline) return flattenManifest(record);
   const manifest = await inlineRecordManifest(record, computeSingleFileDigest);
   return flattenManifest({ ...record, manifest });
+}
+
+// Diagnostics for a validated package and every package it bundles, root first.
+export function collectDiagnostics(record) {
+  return [
+    ...record.diagnostics.map((diagnostic) => ({ package: record.manifest.id, ...diagnostic })),
+    ...record.bundledPackages.flatMap(({ record: child }) => collectDiagnostics(child))
+  ];
+}
+
+export function formatDiagnostics(diagnostics, rootId) {
+  return diagnostics.map(({ level, code, package: packageId, message }) => (
+    `${level === "warning" ? "Warning" : "Info"} [${code}]${packageId === rootId ? "" : ` in ${packageId}`}: ${message}`
+  ));
 }

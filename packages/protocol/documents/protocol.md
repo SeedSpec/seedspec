@@ -1,8 +1,8 @@
-# SeedSpec Protocol 0.6
+# SeedSpec Protocol 0.7
 
-Status: experimental
+Status: experimental (draft; unreleased)
 
-Protocol 0.6 packages authored specification prose with a small set of
+Protocol 0.7 packages authored specification prose with a small set of
 tool-readable declarations. `SPEC.md` is the required package entrypoint.
 
 ## Package structure
@@ -30,6 +30,7 @@ capabilities/
 formats/
 context-modules/
 bundled-packages/
+provenance/
 ```
 
 A single-file package is one Markdown file (or UTF-8 stream) containing YAML
@@ -65,7 +66,7 @@ Optional package fields are:
 
 ```yaml
 kind: application
-target_protocol: "0.6"
+target_protocol: "0.7"
 description: Produces and delivers a daily report.
 metadata:
   license: MIT
@@ -79,10 +80,14 @@ metadata:
 ```
 
 When `target_protocol` is present, it names the family whose rules the package
-follows: `"0.6"` or the previous family, `"0.5"`. A 0.6 runtime validates a
-`"0.5"` package under 0.5 rules: it rejects the `design` type and does not
-check module content against formats. When absent, the installed runtime still
-supplies the exact schema and its own family's rules. The exact release is an installed-runtime identity, not a
+follows: `"0.7"`, `"0.6"`, or `"0.5"`. A 0.7 runtime validates a `"0.6"`
+package under 0.6 rules, with the exact 0.6.3 schemas: the 0.7 types, host
+and unknown types, and root `linked_files` are invalid, the `design` and
+`implementation-profile` entrypoint names are required, and no hint
+diagnostics are reported. It validates a `"0.5"` package under 0.5 rules: it
+rejects the `design` type and does not check module content against formats.
+When absent, the installed runtime still supplies the exact schema and its own
+family's rules. The exact release is an installed-runtime identity, not a
 package field.
 
 `kind` is an optional package-shape hint. Built-in values are:
@@ -392,7 +397,7 @@ Capability IDs are package-local. Capabilities have no independent versions.
 Their provenance is the declaring package ID, package version, and package
 digest.
 
-Protocol 0.6 does not define `provides` and `requires` capability sides or a
+Protocol 0.7 does not define `provides` and `requires` capability sides or a
 universal capability ontology. External system requirements belong in
 `prerequisites` or specification prose.
 
@@ -447,7 +452,7 @@ context_modules:
 ```
 
 Every module requires `id`, `type`, `description`, and exactly one of `path` or
-`inline`. Supported types are:
+`inline`. The built-in types are:
 
 ```text
 intent
@@ -458,6 +463,11 @@ policy
 reference
 implementation-profile
 design
+asset
+fixture
+connection
+environment
+dependency
 ```
 
 The type picks the handler a consumer uses and the Markdown fallback. Showing,
@@ -468,12 +478,75 @@ readable Markdown: a consumer that does not handle a type, or does not know or
 cannot validate a declared format, presents the module as ordinary Markdown
 and enforces nothing from it.
 
+The declared type and the entrypoint file name are the author's hints, not
+facts about the content. A consumer judges the content for itself: a module
+declared as `reference` in a directory named `hubspot-ui` can still read as a
+behavior, and the consumer may treat it as one. Validation checks a declared
+type only where a declared format depends on it.
+
+A type is any identifier. A type that contains a period, such as
+`canvasview.template`, is host-defined: validation accepts it and reports it as
+information (`HOST_MODULE_TYPE`), and a consumer that does not handle it reads
+the module as Markdown. Any other type that is not built in is unknown:
+validation accepts it with a warning (`UNKNOWN_MODULE_TYPE`) that names the
+closest built-in type when one is close, so a typo such as `behaviour` still
+surfaces. A module with a host-defined or unknown type cannot declare a
+built-in format (`MODULE_FORMAT_TYPE_MISMATCH`); when the type is close to the
+format's type, the error names it, so `conection` with
+`dev.seedspec.connection` asks "Did you mean connection?".
+
 When `path` is used, it points directly to a Markdown entrypoint under
 `context-modules/` in a directory package. Its parent directory is the module
-root. Skill modules use `SKILL.md`. Implementation profiles use `PROFILE.md`.
-Design modules use `DESIGN.md`. Other types can use any Markdown filename.
-Files a module needs, such as data, references, or token files, sit under its
-module root.
+root. Modules may sit in grouping directories, such as
+`context-modules/frontend/dialog/SKILL.md`; every module still has its own
+`context_modules` entry. Files a module needs, such as data, code, references,
+or token files, sit under its module root, and the module's Markdown points at
+them by relative path (for example `./code/dialog.jsx`) so a consumer loads them
+only when the Markdown sends it there. Code is material, not a module type.
+
+A module root may hold dot paths (a path segment that starts with `.`), such
+as `context-modules/dev-env/.devcontainer/devcontainer.json`, so material
+whose own standard uses a hidden name travels as it is. Dot paths are invalid
+everywhere else in a package (`UNSAFE_PACKAGE_CONTENT`): at the package root,
+directly under `context-modules/` or a grouping directory, and under
+`bundled-packages/` except inside a bundled child's own module roots. A module
+whose entrypoint sits directly in `context-modules/` has no module root of its
+own and allows none. Dot paths are covered by the digest like any other path,
+and validation reports them in the content report. Symbolic links stay invalid
+everywhere. Packages that target 0.6 or 0.5 allow no dot paths.
+
+Each built-in type has a canonical entrypoint name. The name is singular when
+the module is one thing and plural when it is a set read together, so
+`ASSETS.md` and `FIXTURES.md` are plural and `BEHAVIOR.md` is singular. Either
+form is accepted for every type except `skill`:
+
+| Type | Canonical name | Also accepted without a warning |
+| --- | --- | --- |
+| `intent` | `INTENT.md` | `INTENTS.md` |
+| `skill` | `SKILL.md` (required) | none |
+| `behavior` | `BEHAVIOR.md` | `BEHAVIORS.md` |
+| `evaluation` | `EVALUATION.md` | `EVALUATIONS.md`, `EVAL.md`, `EVALS.md` |
+| `policy` | `POLICY.md` | `POLICIES.md` |
+| `reference` | `REFERENCE.md` | `REFERENCES.md` |
+| `implementation-profile` | `PROFILE.md` | `PROFILES.md` |
+| `design` | `DESIGN.md` | none |
+| `asset` | `ASSETS.md` | `ASSET.md` |
+| `fixture` | `FIXTURES.md` | `FIXTURE.md` |
+| `connection` | `CONNECTION.md` | `CONNECTIONS.md` |
+| `environment` | `ENVIRONMENT.md` | `ENVIRONMENTS.md` |
+| `dependency` | `DEPENDENCIES.md` | `DEPENDENCY.md` |
+
+Any other Markdown file name is valid for every type except `skill`. A skill
+module must use `SKILL.md` (`INVALID_CONTEXT_MODULE_PATH`), because Agent
+Skills defines a skill as a directory that contains `SKILL.md`. No other
+type's rules depend on its file name; the design format's token files and
+generated table are found from the module root and the file's own content.
+When a module of a built-in type uses a file name that is the canonical or
+accepted name of a different type, validation accepts it with a warning
+(`MODULE_FILE_NAME_HINT`). A host-defined or unknown type has no canonical name
+to compare with, so it gets no file-name warning. Names are compared without
+regard to letter case. `module-formats.json` lists the names
+as `canonical_names`.
 
 When `inline` is used, it contains nonempty Markdown content directly in the
 manifest so the module travels inside a single-file `SPEC.md`. Inline content
@@ -500,22 +573,40 @@ unrestricted.
 
 ### Built-in module formats
 
-The protocol release ships one standard format for each module type, with a
-JSON Schema for each, listed in `module-formats.json`. Authors are expected to
+The protocol release ships one standard format for each built-in module type,
+with a JSON Schema for each, listed in `module-formats.json`. Authors are expected to
 use them. Built-in formats are named `dev.seedspec.<type>`. A `dev.seedspec.`
 ID or version that is not listed is an error (`UNKNOWN_SEEDSPEC_FORMAT`), not
 an unknown format.
 
-| Format `id` | Versions | Type | Entrypoint | Frontmatter |
+| Format `id` | Versions | Type | Required entrypoint | Frontmatter |
 | --- | --- | --- | --- | --- |
-| `dev.seedspec.intent` | `0.2` | `intent` | any Markdown | `name`, `description`, `format`, optional `overrides` |
+| `dev.seedspec.intent` | `0.2` | `intent` | none | `name`, `description`, `format`, optional `overrides` |
 | `dev.seedspec.skill` | `1` | `skill` | `SKILL.md` | Agent Skills 1 fields |
-| `dev.seedspec.behavior` | `0.3` | `behavior` | `BEHAVIOR.md` | `name`, `description`, `format`, optional `strength`, `applies-when` |
-| `dev.seedspec.evaluation` | `0.2` | `evaluation` | any Markdown | `name`, `description`, `format`, `checks` |
-| `dev.seedspec.policy` | `0.3` | `policy` | any Markdown | `name`, `description`, `format`, and policy controls |
-| `dev.seedspec.reference` | `0.2` | `reference` | any Markdown | `name`, `description`, `format` |
-| `dev.seedspec.implementation-profile` | `0.2` | `implementation-profile` | `PROFILE.md` | `name`, `description`, `format` |
-| `dev.seedspec.design` | `0.1` | `design` | `DESIGN.md` | `name`, `description`, `format`, `modes`, `source` |
+| `dev.seedspec.behavior` | `0.4` | `behavior` | none | `name`, `description`, `format`, optional `strength`, `applies-when` |
+| `dev.seedspec.evaluation` | `0.2` | `evaluation` | none | `name`, `description`, `format`, `checks` |
+| `dev.seedspec.policy` | `0.3` | `policy` | none | `name`, `description`, `format`, and policy controls |
+| `dev.seedspec.reference` | `0.2` | `reference` | none | `name`, `description`, `format` |
+| `dev.seedspec.implementation-profile` | `0.2` | `implementation-profile` | none | `name`, `description`, `format` |
+| `dev.seedspec.design` | `0.1` | `design` | none | `name`, `description`, `format`, `modes`, `source` |
+| `dev.seedspec.asset` | `0.1` | `asset` | none | `name`, `description`, `format`, optional `assets` |
+| `dev.seedspec.fixture` | `0.1` | `fixture` | none | `name`, `description`, `format`, optional `directory`, `purpose`, `hints` |
+| `dev.seedspec.connection` | `0.1` | `connection` | none | `name`, `description`, `format`, optional `kind`, `server`, `transport`, `auth`, `uses`, `holds`, `required` |
+| `dev.seedspec.environment` | `0.1` | `environment` | none | `name`, `description`, `format`, optional `needs`, `files`, `image` |
+| `dev.seedspec.dependency` | `0.1` | `dependency` | none | `name`, `description`, `format`, optional `ecosystem`, `manager`, `suggested`, `files` |
+
+Protocol 0.7 keeps every 0.6 format version unchanged except
+`dev.seedspec.behavior`, which moves from `0.3` to `0.4`: a behavior's `name`
+is a hint, like its file name, and no longer has to equal the module directory
+name, so a behavior can sit in a grouping directory or a descriptively named
+one. Its other rules are the same as `0.3`. A 0.7 package that declares
+`dev.seedspec.behavior/0.3` is invalid (`UNKNOWN_SEEDSPEC_FORMAT`); packages
+that target 0.6 keep `0.3` and its directory-name rule. What was an entrypoint
+rule of `dev.seedspec.implementation-profile/0.2` and `dev.seedspec.design/0.1`
+in 0.6 is a canonical-name hint in 0.7; the formats' content rules are the
+same. Every built-in format requires `name` and
+`description`, so a harness can offer any formatted module as a skill: the
+description always visible, the body loaded on demand.
 
 #### Where our formats come from
 
@@ -530,6 +621,9 @@ import into DTCG tools.
 | `dev.seedspec.design` | Design Tokens Community Group Format Module, for the token files only | 2025.10 | https://www.designtokens.org/tr/2025.10/format/ | Each token file is a strict DTCG 2025.10 profile: colors are objects with `colorSpace` and `components`, dimensions use `px` or `rem`, sRGB `hex` agrees with `components`, every token has a type, and `$extensions["dev.seedspec.binding"]` says where a value shows. The module itself, `DESIGN.md`, one file per mode, and the generated values table are SeedSpec's. |
 | `dev.seedspec.behavior` | none (agentbehavior.dev was an influence; it is not an adopted standard) | | | SeedSpec's own format. |
 | `dev.seedspec.intent`, `.evaluation`, `.policy`, `.reference`, `.implementation-profile` | none | | | SeedSpec's own formats. |
+| `dev.seedspec.asset`, `.fixture`, `.dependency` | none | | | SeedSpec's own formats. |
+| `dev.seedspec.connection` | none; it points at MCP Registry `server.json` and MCP Server Cards (SEP-2127), and at OpenAPI or AsyncAPI files beside it | | https://modelcontextprotocol.io | SeedSpec's own format. The files it points at keep their own standards. |
+| `dev.seedspec.environment` | none; its `files` follow the Dev Container spec, Dockerfile or Containerfile, Compose, Nix flakes, Devbox, Cloud Native Buildpacks, asdf `.tool-versions`, or mise | | https://containers.dev | SeedSpec's own format. The files it points at keep their own standards. |
 
 A skill module may declare the upstream `io.agentskills.skill` `1`. It is
 validated against the SeedSpec profile, with a warning to declare
@@ -544,9 +638,9 @@ schema and applies these rules:
   `format.path` for a built-in format ID and version must be byte-identical to
   the built-in schema (`FORMAT_SCHEMA_MISMATCH`). `module-formats.json` records
   the `sha256:` digest of every built-in schema. A byte-identical copy of the
-  same format version's schema from an earlier exact release of the same
-  family, listed in `previous_schemas`, is also accepted. Validation still
-  uses the current built-in schema.
+  same format version's schema from an earlier exact release, listed in
+  `previous_schemas`, is also accepted. Validation still uses the current
+  built-in schema.
 - A built-in format is pinned by its ID and version. `format.digest` is for
   bring-your-own schemas; declaring it for a built-in format is an error
   (`FORMAT_DIGEST_MISMATCH`).
@@ -555,7 +649,8 @@ schema and applies these rules:
 - Entrypoint frontmatter must match the format's schema. Built-in formats other
   than `dev.seedspec.skill` require frontmatter `format: <id>/<version>`, using
   the declared ID. Skills carry no `format` key, and their `name` must equal
-  the module directory name.
+  the module directory name, because Agent Skills requires it. No other
+  built-in format ties `name` to a directory.
 - `dev.seedspec.behavior` content has `## Outcome` and `## Recovery` sections
   and may have `## Known failures` and `## Judge`. Headings inside fenced code
   blocks are not sections. `## Judge` is opaque in this release: validation
@@ -576,6 +671,17 @@ schema and applies these rules:
   is more than one mode. Rows are compared by mode and token, cell by cell,
   ignoring cell padding. A missing, extra, changed, or reordered row is
   invalid.
+- The 0.1 formats of `asset`, `fixture`, `connection`, `environment`, and
+  `dependency` name files by paths relative to the module root, which may
+  include dot segments such as `.devcontainer/devcontainer.json`. Each path
+  must stay inside the module root and exist: every `assets[].path`,
+  `environment` `files[].path`, and `dependency` `files[]` is a file, a
+  `fixture` `directory` is a directory, and a `connection` `server` that is
+  not an HTTPS URL is a JSON file. An inline module that names such a path is
+  invalid, because it has no module root. An `environment` `image` and a
+  `dependency` `suggested[].linked_file` are each the `id` of an entry in the
+  package's `linked_files`. Validation does not parse the
+  files against their own standards and never fetches a URL.
 
 Content that fails these rules is invalid, except that an Agent Skill with a
 nonempty `description` is accepted with warnings, as the Agent Skills client
@@ -615,9 +721,10 @@ fails when the package or a bundled schema differs.
 
 #### Behavior frontmatter
 
-`dev.seedspec.behavior/0.3` frontmatter has only author-facing fields:
+`dev.seedspec.behavior/0.4` frontmatter has only author-facing fields:
 
-- `name` and `description`.
+- `name` and `description`. `name` is a hint; it need not equal the module
+  directory name.
 - `strength`: `must`, `should`, or `may` (default `must`), the author's
   intended strength. What a consumer does with it is the consumer's choice.
 - `applies-when`: the condition, in words. Absent means always, within the
@@ -656,6 +763,95 @@ context_modules:
     path: context-modules/brand/DESIGN.md
 ```
 
+### Assets and fixtures
+
+An asset module lists files a realization places as they are: logos, icons,
+images, video, audio, and fonts. Each entry of `assets` has a `path` and may
+have a `kind`, a `license` (SPDX), `alt` text, and `usage`. Assets are not
+design values; named values belong in a design module.
+
+A fixture module holds synthetic files for tests, previews, demos, and
+evaluations, in any format. `directory` names where they are, `purpose` lists
+`test`, `preview`, `demo`, or `evaluation`, and `hints` are short notes to read
+first. A consumer never treats fixtures as real data, adopter selections, or
+verification evidence. Validation cannot prove that fixtures contain no real
+personal or organizational data.
+
+### Connections
+
+A connection module describes an external service the realization talks to:
+an MCP server (`kind: mcp`), an HTTP API (`http-api`), an event stream
+(`events`), or another kind (`other`). It suggests; the adopter binds.
+`server` is an HTTPS URL of an MCP Server Card or a path to an MCP Registry
+`server.json` beside the module. `transport`, `auth.suggested` (such as
+`oauth`, preferred over `api-key` where both exist), `auth.scopes`, `uses` (MCP
+extensions or features the realization relies on), `holds` (kinds of data
+behind it), and `required` (default `true`) are optional. Tools and operations
+are discovered from the server or from contract files beside the module, such
+as OpenAPI or AsyncAPI documents; a contract the package may not copy is
+linked through `linked_files`.
+
+A connection module must not contain credentials, tokens, signed or expiring
+URLs, account or connection identifiers, or live data. The format has no field
+for them; validation cannot check the Markdown body.
+
+### Environments and dependencies
+
+An environment module says what must be installed on the machine that builds,
+tests, or runs the realization. `needs` lists requirements neutrally: `os`,
+`arch`, `toolchains` with versions, `system_packages`, `services`, `host`, and
+`hardware`. `host` has the shape of the Dev Container `hostRequirements`, so
+a Dev Container's value can be copied as it is: `cpus` (an integer, at least
+1), `memory` and `storage` (a whole number of bytes, or with a lower-case unit
+`tb`, `gb`, `mb`, or `kb`, such as `"8gb"` or `"512mb"`), and `gpu` (`true`,
+`false`, `"optional"`, or an object with `cores` and `memory`). These are
+hints, like the rest of `needs`; `hardware` stays for requirements in words,
+such as a GPU with Vulkan 1.3. `files` points at definitions in existing standards beside the
+module, each with its `standard`: `devcontainer` (the suggested default, which
+can wrap a Dockerfile or a Compose file), `dockerfile`, `containerfile`,
+`compose`, `nix-flake`, `devbox`, `buildpacks`, `tool-versions`, `mise`, or
+`other`. A prebuilt image is never included: `image` names an entry in
+`linked_files`.
+
+```yaml
+needs:
+  os: [linux]
+  arch: [amd64, arm64]
+  host: { cpus: 4, memory: "8gb", storage: "32gb", gpu: optional }
+  hardware: [A GPU with Vulkan 1.3 when rendering previews]
+image: dev-image
+```
+
+A dependency module says which libraries and packages the code is meant to use,
+for one ecosystem: `ecosystem` (such as `npm`, `rubygems`, `pypi`, `crates`, or
+`go`), `manager` (such as `pnpm`, `bun`, `npm`, `yarn`, `bundler`, `uv`, `pip`,
+`cargo`, or `go`), `suggested` entries with a `name`, an optional version or
+range in the ecosystem's syntax, and an optional `linked_file`, and `files`:
+manifests and lock files beside the module, such as `package.json`,
+`pnpm-lock.yaml`, `bun.lock`, `Gemfile.lock`, `pyproject.toml`, `uv.lock`,
+`requirements.txt`, `Cargo.lock`, `go.mod`, or `go.sum`. Everything in it is a
+suggestion: an implementing agent in another language or stack imitates the
+choices rather than installing them.
+
+A `suggested` entry's `linked_file` is the `id` of a `linked_files` entry that
+holds the exact bytes realizing the suggestion, such as the Wasm build an npm
+package loads. The entry still names a suggestion; the reference says which
+bytes the author's realization used, pinned by digest. Validation checks that
+the id exists (`MODULE_FORMAT_INVALID`), as for an environment `image`, and
+never fetches the file.
+
+```yaml
+suggested:
+  - { name: "@example/card-engine", version: "1.4.2", linked_file: card-engine-wasm }
+  - { name: react, version: "^19.0.0" }
+```
+
+The choice of package manager belongs in a dependency module's `manager`. An
+environment module may also list that manager under `needs.toolchains`, with a
+version, as something to install. Either placement is acceptable, and both are
+hints. When both are present and disagree, a consumer reports the conflict
+rather than choosing silently.
+
 ### Implementation profiles
 
 An implementation profile is a context module:
@@ -668,8 +864,9 @@ context_modules:
     path: context-modules/worker-profile/PROFILE.md
 ```
 
-`PROFILE.md` (or `inline` content when embedded) is unrestricted Markdown. It
-has no required frontmatter, headings, or sections. A harness can use headings
+A profile's entrypoint (canonically `PROFILE.md`, or `inline` content when
+embedded) is unrestricted Markdown. It has no required frontmatter, headings,
+or sections. A harness can use headings
 as progressive-disclosure boundaries, but heading names have no
 protocol-defined meaning.
 
@@ -710,6 +907,131 @@ still protects optional child bytes.
 
 The parent does not repeat a child's configuration, prerequisites, preview,
 success criteria, tasks, capabilities, context modules, or metadata.
+
+## Linked files
+
+`linked_files` lists files a package links by digest instead of including,
+such as Wasm modules, native binaries, JavaScript bundles, archives, container
+images, and data the author may not redistribute:
+
+```yaml
+linked_files:
+  - id: sheet-engine
+    name: Sheet engine
+    description: Headless spreadsheet engine the sheet component calls.
+    version: "1.4.2"
+    media_type: application/wasm
+    digest: sha256:<64 lowercase hex>
+    size: 812345
+    urls:
+      - https://example.com/sheet-1.4.2.wasm
+    license: MIT
+    source:
+      repository: https://github.com/example/sheet
+      commit: <full 40- or 64-hex commit id>
+      path: packages/sheet
+      tag: v1.4.2
+    members:
+      - path: dist/sheet.wasm
+        media_type: application/wasm
+        digest: sha256:<hex>
+        size: 801234
+    provenance:
+      - format: https://slsa.dev/provenance/v1
+        url: https://example.com/sheet-1.4.2.intoto.jsonl
+        digest: sha256:<hex of the statement bytes>
+    capabilities: [sheet-grid]
+    optional: false
+```
+
+Each entry requires `id` (unique in the package), `version` (the exact
+publisher version; a range is invalid), `media_type`, `digest` (`sha256:` of
+the exact bytes a consumer downloads), `size` in bytes, at least one HTTPS URL
+in `urls`, `license` (an SPDX expression such as `MIT` or
+`MIT AND Apache-2.0`, or `NOASSERTION` when the licence is not known), and `source` with `repository` and
+a full `commit`. `name`, `description`, `source.path`, `source.tag`
+(informative; the commit is authoritative), `members`, `provenance`,
+`capabilities`, and `optional` (default `false`) are optional.
+
+- When the file is an archive, `members` lists files inside it, each with a
+  `path` and a `digest` and optionally a `media_type` and `size`. The top-level
+  `digest` and `size` cover the download.
+- Each `provenance` entry has a statement type URI in `format`, a `digest` of
+  the statement bytes, and exactly one of `url` or `path`. A `path` is a
+  statement bundled under `provenance/` in a directory package; validation
+  checks that its bytes match `digest` (`LINKED_FILE_DIGEST_MISMATCH`).
+- `capabilities` are local capability IDs and must resolve.
+- A URL lists the real release address. It may require access, but it must
+  not carry credentials or signed or expiring tokens. Validation rejects a URL
+  with user information; it cannot detect a token in a query.
+
+An OCI container image is linked by its image index, the document a registry
+serves for a multi-platform image, so one entry covers every platform. Its
+`media_type` is `application/vnd.oci.image.index.v1+json`, `digest` and `size`
+are those of the index document itself, and the URL names the manifest by
+that digest, `https://<registry>/v2/<repository>/manifests/sha256:<digest>`,
+never by a tag, because a tag can move. An environment module points at it
+with `image`:
+
+```yaml
+linked_files:
+  - id: dev-image
+    name: Prebuilt development image
+    version: "2027.01.1"
+    media_type: application/vnd.oci.image.index.v1+json
+    digest: sha256:<64 lowercase hex of the index document>
+    size: 1609
+    urls:
+      - https://ghcr.io/v2/example/deal-card-dev/manifests/sha256:<same 64 hex>
+    license: MIT AND Apache-2.0
+    source:
+      repository: https://github.com/example/deal-card
+      commit: <full 40- or 64-hex commit id>
+      path: .devcontainer
+```
+
+```markdown
+---
+name: dev
+description: The build machine, prebuilt as an image.
+format: dev.seedspec.environment/0.1
+image: dev-image
+---
+```
+
+A consumer fetches the index with an `Accept` header for the index media type,
+checks its size and digest, and then resolves the platform manifest and layers
+by the digests the index names, so every byte it runs is pinned by the one
+digest in the package.
+
+Validation checks syntax and local references only. It never fetches a URL.
+The package digest covers the declarations, so a pin cannot change without
+changing the package's identity; it says nothing about the linked bytes.
+
+Before using a linked file, a consumer obtains the bytes from a listed URL or
+any other source, such as an upload, a cache, or an earlier verified copy, and
+checks `size` and `digest`, and member digests where listed, refusing on a
+mismatch. Identity rests on the digest, not on where the bytes came from. No
+reachable URL and no matching bytes means the file is unavailable, not
+mismatched. A match proves only that this is the file the package named.
+
+`source`, `commit`, and `license` are declarations. They become
+provenance-verified only when a statement's signature verifies, the statement
+names a subject digest the consumer recomputes over the same bytes with the
+statement's algorithm, and its source commit equals `source.commit`. They
+become reproduced when a build from `source.commit` yields the same digest.
+Otherwise the consumer reports them as declared. A consumer reports identity
+and origin separately, for example "identity verified, origin declared".
+
+Declaring a linked file never authorizes downloading or executing it. That is
+host policy at action time.
+
+A package may also include binary files and executables directly. Validation
+reports such facts as warnings, never as errors, and a host may turn them into
+policy. Including a file never authorizes running it, and permission bits are
+not part of the package digest. `linked_files` is recommended, not required,
+for files that are large, whose licence forbids copying them into a package,
+or whose provenance matters.
 
 ## Precedence
 
@@ -775,6 +1097,8 @@ pressing the implementing agent.
   A consumer should record the digest when work starts, refuse a package that
   is invalid or does not match its lock or its parent's pin, and treat a change
   to package bytes during the work as a failure.
+- A consumer should record the digest of every linked file it uses beside the
+  package digest, and treat a change in either during the work as a failure.
 
 ## Extensions
 
@@ -792,7 +1116,7 @@ does not interpret the value.
 
 ## Deliberately absent fields
 
-Protocol 0.6 does not define root fields for:
+Protocol 0.7 does not define root fields for:
 
 - compatibility;
 - decisions;
@@ -812,12 +1136,20 @@ digests, anchors, and bundled-child validity.
 
 Validation reports binary and executable contents as warnings, never as
 errors, and they never change validity. A package may include binaries,
-executables, and archives.
+executables, and archives. It also counts hidden files (dot paths), which 0.7
+allows inside module roots, so they are never invisible.
+
+Validation also reports diagnostics that never make a package invalid: a
+warning is something the author should look at, such as an unknown module type
+or a file name that is another type's canonical name; info is a fact a
+consumer may act on, such as a host-defined type. Diagnostics of bundled
+packages are reported with the package they come from.
 
 Validation does not prove prose completeness, implementation conformance,
-external prerequisite readiness, synthetic preview sanitization, remix lineage
-accuracy, capability usefulness, publisher authority, remote document
-trustworthiness, or verification evidence.
+that a declared type or file name matches a module's content, linked-file
+availability or origin, external prerequisite readiness, synthetic preview
+sanitization, remix lineage accuracy, capability usefulness, publisher
+authority, remote document trustworthiness, or verification evidence.
 
 ## Resolved views
 

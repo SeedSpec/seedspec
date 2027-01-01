@@ -5,6 +5,139 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
+## 0.7.0 — Unreleased (draft)
+
+| Surface | Version |
+| --- | --- |
+| Protocol family | `0.7` |
+| Exact protocol release / `@seedspec/protocol` | `0.7.0` |
+| Conformance suite | `0.7.0` |
+| `@seedspec/runtime` | `0.7.0` |
+| `@seedspec/cli` | `0.7.0` |
+
+Experimental draft of Protocol 0.7. Not released: no tag, no npm publish, no
+site sync. Everything here can still change.
+
+### Module types are hints
+
+- The declared type and the entrypoint file name are the author's hints; a
+  consumer judges the content. `docs/protocol.md` says so.
+- `context_modules[].type` accepts any identifier. A dotted type such as
+  `canvasview.template` is host-defined and reported as info
+  (`HOST_MODULE_TYPE`). Any other type that is not built in is read as
+  Markdown with a warning (`UNKNOWN_MODULE_TYPE`) that names the closest
+  built-in type, so `behaviour` still surfaces as a likely typo. Neither is an
+  error. A host-defined or unknown type cannot declare a built-in format.
+- Each built-in type has a canonical file name, singular for one thing and
+  plural for a set read together. Both forms validate. `EVAL.md` stays
+  accepted. `module-formats.json` lists them as `canonical_names`.
+- `SKILL.md` stays required for skill modules, because Agent Skills fixes it.
+  `DESIGN.md` and `PROFILE.md` are no longer required: nothing in the design
+  or profile formats depends on the file name.
+- A file name that is another type's canonical name validates with a warning
+  (`MODULE_FILE_NAME_HINT`). Only built-in types get it: a host-defined or
+  unknown type has no canonical name to compare with.
+- A built-in format declared for a type it does not list is still invalid
+  (`MODULE_FORMAT_TYPE_MISMATCH`). When the type is close to the format's
+  type, the error asks, for example, "Did you mean connection?".
+
+### New types and formats
+
+- Add the `asset`, `fixture`, `connection`, `environment`, and `dependency`
+  types, with built-in formats `dev.seedspec.asset`, `.fixture`,
+  `.connection`, `.environment`, and `.dependency` at version `0.1`. Each
+  requires `name`, `description`, and `format` and keeps its optional fields
+  small. Validation checks that the local files each format names exist under
+  the module root, that a connection `server.json` parses, and that an
+  environment `image` is a `linked_files` id. It never fetches.
+- `dev.seedspec.behavior` moves to `0.4`. A behavior's `name` is a hint and no
+  longer has to equal the module directory name, so behaviors work in
+  grouping directories and descriptively named ones. Nothing else changed.
+  0.7 packages that declare `0.3` are invalid (`UNKNOWN_SEEDSPEC_FORMAT`, with
+  a detail naming `0.4`); 0.6 packages keep `0.3` and its rule. Skills keep the
+  rule, because Agent Skills requires it.
+- Every other 0.6 format version is unchanged. `previous_schemas` adds the
+  0.6.2 and 0.6.3 copies, and may now list earlier releases of an earlier
+  family.
+
+- `dev.seedspec.environment/0.1` `needs.host` mirrors the Dev Container
+  `hostRequirements` (commit d424cc15): `cpus` (integer, at least 1),
+  `memory` and `storage` (`^\d+([tgmk]b)?$`, such as `"8gb"`), and `gpu`
+  (`true`, `false`, `"optional"`, or `{cores, memory}`). They are hints; the
+  free-form `needs.hardware` strings stay.
+- `docs/protocol.md` shows an OCI image index as a `linked_files` entry,
+  linked by the index digest (never a tag) and named by `environment.image`.
+  `linked_files[].license` already accepted `NOASSERTION` and expressions
+  such as `MIT AND Apache-2.0`; its description now says so.
+
+- A `dev.seedspec.dependency/0.1` `suggested` entry may carry `linked_file`,
+  the id of the root `linked_files` entry holding the exact bytes that realize
+  it (such as an npm package's Wasm build). Validation checks the id as it
+  checks an environment `image` (`MODULE_FORMAT_INVALID`).
+
+### Dot paths in module roots
+
+- A module root may hold dot paths, such as
+  `context-modules/dev-env/.devcontainer/devcontainer.json`, and the new
+  formats' paths may name them. Dot paths stay invalid at the package root,
+  directly under `context-modules/` or a grouping directory, and under
+  `bundled-packages/` except inside a bundled child's own module roots
+  (`UNSAFE_PACKAGE_CONTENT`). Symbolic links stay invalid. 0.6 and 0.5
+  packages allow no dot paths, as before.
+
+### Linked files
+
+- Add root `linked_files`: files a package links by `sha256:` digest, size,
+  HTTPS URLs, licence, and source commit instead of including them, with
+  optional archive `members`, `provenance` statements, `capabilities`, and
+  `optional`. The shape is the interim
+  `extensions["canvasview.template"].linked_files` list, moved to the root.
+- Validation checks syntax, unique ids, local capability references, and the
+  digest of a provenance statement bundled under `provenance/`
+  (`LINKED_FILE_DIGEST_MISMATCH`). It never fetches a URL. A version range
+  and a URL with user information are invalid.
+
+### Earlier families
+
+- 0.7 tooling validates `"0.6"` packages under 0.6 rules with the exact 0.6.3
+  schemas, which ship unchanged in `schemas/v0.6/`, and `"0.5"` packages under
+  0.5 rules. Neither gets the new diagnostics. `acceptedProtocolFamilies` and
+  `familySchemaDirectory()` are exported from `@seedspec/protocol`.
+- `docs/versioning.md` now says a runtime accepts the earlier families its
+  release lists, and a family leaves only after a one-family deprecation
+  notice. It adds "Migrating from 0.6 to 0.7".
+
+### Runtime and CLI
+
+- A validation record carries `diagnostics` (`level`, `code`, `module`,
+  `message`). `collectDiagnostics()` gathers them across bundled packages and
+  `formatDiagnostics()` renders them. `seedspec validate` prints them after the
+  module formats; they never change the exit code.
+- Conformance cases may list the exact `warnings` and `info` codes a package
+  tree reports.
+- The content report counts hidden files: `Hidden files (dot paths): 2`, and
+  `--verbose` lists each with its size and module. `inspect --json` adds
+  `hidden_files`, `hidden`, and a `CONTAINS_HIDDEN_FILES` warning. It never
+  changes validity.
+- `seedspec repin` re-pins children whose module roots hold dot paths, and
+  `seedspec module sync` does not look inside dot paths for entrypoints.
+- The `seedspec` skill's type list and `references/module-types.md` cover the
+  five new types, with what each usually holds and how to use it, and read the
+  built-in types from `canonical_names`. `module list --type` accepts them
+  (and `dependencies`), plus host-defined types such as
+  `canvasview.template`.
+
+### Conformance
+
+- Add 45 cases: the five new formats (one valid package, eight invalid), file
+  name hints and the mismatch warning, no hint for host or unknown types, a
+  type typo with a built-in format, the required `SKILL.md`, host and unknown
+  types, behavior names as hints and `0.3` refused under 0.7, five dot-path
+  cases, three `needs.host` cases, two dependency `linked_file` cases, seven
+  `linked_files` cases, mixed families, a 0.7 package with a 0.6.3 schema
+  copy, and eight cases that 0.6 packages keep 0.6 rules.
+- `reject-design-entrypoint` now targets `"0.6"`, the family whose rule it
+  tests.
 ## 0.6.4 — Unreleased
 
 Experimental. Tooling only: no field, type, format version, or validity

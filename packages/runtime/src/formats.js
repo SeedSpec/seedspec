@@ -1,13 +1,18 @@
 import { createHash } from "node:crypto";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { parseDocument } from "yaml";
-import { protocolSchemaNames, schemaDirectory } from "@seedspec/protocol";
+import {
+  familySchemaDirectory,
+  protocolSchemaNames,
+  protocolVersion
+} from "@seedspec/protocol";
 import { SeedSpecError } from "./errors.js";
 import { parseSpecSource } from "./manifest.js";
 import { compileConfigurationSchema, formatSchemaErrors } from "./schema.js";
+import { closestType } from "./suggest.js";
 
 export const BUILT_IN_FORMATS_FILE = "module-formats.json";
 export const DESIGN_TABLE_BEGIN = "<!-- generated:start (do not edit: regenerate from tokens/*.tokens.json) -->";
@@ -26,7 +31,7 @@ const BEHAVIOR_SECTIONS = ["Outcome", "Recovery", "Known failures", "Judge"];
 const RESERVED_PREFIX = "dev.seedspec.";
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/u;
 
-let compilationPromise = null;
+const compilations = new Map();
 
 function sha256(bytes) {
   return `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
@@ -34,10 +39,12 @@ function sha256(bytes) {
 
 const SCHEMA_ROLES = ["schema", "data_schema"];
 
-// Built-in format schemas ship with the protocol package. They compile once,
-// and each must still match the digest the built-in formats file records.
-async function formatCompilation() {
-  compilationPromise ??= (async () => {
+// Built-in format schemas ship with the protocol package, one set per accepted
+// family. Each set compiles once, and each schema must still match the digest
+// its built-in formats file records.
+async function formatCompilation(family = protocolVersion) {
+  if (!compilations.has(family)) compilations.set(family, (async () => {
+    const schemaDirectory = familySchemaDirectory(family);
     const builtIn = JSON.parse(
       await readFile(path.join(schemaDirectory, BUILT_IN_FORMATS_FILE), "utf8")
     );
@@ -73,12 +80,12 @@ async function formatCompilation() {
     }
     const designTokensSchema = builtIn.formats.find(({ id }) => id === DESIGN_FORMAT)?.data_schema;
     return { ajv, builtIn, designTokensSchema };
-  })();
-  return compilationPromise;
+  })());
+  return compilations.get(family);
 }
 
-export async function loadBuiltInFormats() {
-  return (await formatCompilation()).builtIn;
+export async function loadBuiltInFormats(family = protocolVersion) {
+  return (await formatCompilation(family)).builtIn;
 }
 
 function schemaErrors(ajv, id, value) {
@@ -361,8 +368,8 @@ export function renderDesignTable(modes) {
   return `${DESIGN_TABLE_BEGIN}\n${body}\n${DESIGN_TABLE_END}`;
 }
 
-export async function loadDesignTokens(moduleRoot, frontmatter) {
-  const { ajv, designTokensSchema } = await formatCompilation();
+export async function loadDesignTokens(moduleRoot, frontmatter, family = protocolVersion) {
+  const { ajv, designTokensSchema } = await formatCompilation(family);
   const modes = [];
   const errors = [];
   for (const mode of frontmatter.modes ?? []) {
@@ -420,12 +427,12 @@ function tableRows(region, modes) {
   return rows;
 }
 
-async function checkDesign(moduleRoot, frontmatter, body, errors) {
+async function checkDesign(moduleRoot, frontmatter, body, errors, family) {
   if (moduleRoot === null) {
     errors.push("a design module needs a directory package: token files sit beside DESIGN.md");
     return;
   }
-  const design = await loadDesignTokens(moduleRoot, frontmatter);
+  const design = await loadDesignTokens(moduleRoot, frontmatter, family);
   errors.push(...design.errors);
   const begin = body.indexOf(DESIGN_TABLE_BEGIN);
   const end = body.indexOf(DESIGN_TABLE_END);
@@ -455,13 +462,71 @@ async function checkDesign(moduleRoot, frontmatter, body, errors) {
   }
 }
 
+// Paths a 0.7 built-in format names, relative to the module root, with the kind
+// of entry each must be. Validation reads only local files; it never fetches.
+const MODULE_PATHS = {
+  "dev.seedspec.asset": (fm) => (fm.assets ?? []).map(({ path: file }, index) => [file, "file", `assets[${index}].path`]),
+  "dev.seedspec.fixture": (fm) => (fm.directory === undefined ? [] : [[fm.directory, "directory", "directory"]]),
+  "dev.seedspec.connection": (fm) => (
+    typeof fm.server === "string" && !fm.server.startsWith("https://") ? [[fm.server, "json", "server"]] : []
+  ),
+  "dev.seedspec.environment": (fm) => (fm.files ?? []).map(({ path: file }, index) => [file, "file", `files[${index}].path`]),
+  "dev.seedspec.dependency": (fm) => (fm.files ?? []).map((file, index) => [file, "file", `files[${index}]`])
+};
+
+async function checkModuleMaterial(entry, moduleRoot, frontmatter, manifest, errors) {
+  const references = MODULE_PATHS[entry.id]?.(frontmatter) ?? [];
+  if (references.length > 0 && moduleRoot === null) {
+    errors.push(`${references[0][2]}: an inline module has no module root; use a directory package`);
+    return;
+  }
+  for (const [relative, kind, field] of references) {
+    const absolute = path.resolve(moduleRoot, relative);
+    if (absolute !== moduleRoot && !absolute.startsWith(moduleRoot + path.sep)) {
+      errors.push(`${field}: ${relative} escapes the module root`);
+      continue;
+    }
+    let info;
+    try {
+      info = await stat(absolute);
+    } catch {
+      errors.push(`${field}: ${relative} does not exist under the module root`);
+      continue;
+    }
+    if (kind === "directory" ? !info.isDirectory() : !info.isFile()) {
+      errors.push(`${field}: ${relative} is not a ${kind === "directory" ? "directory" : "file"}`);
+      continue;
+    }
+    if (kind === "json") {
+      try {
+        JSON.parse(await readFile(absolute, "utf8"));
+      } catch (error) {
+        errors.push(`${field}: ${relative} is not JSON (${error.message})`);
+      }
+    }
+  }
+  const linked = new Set((manifest.linked_files ?? []).map(({ id }) => id));
+  if (entry.id === "dev.seedspec.environment" && frontmatter.image !== undefined && !linked.has(frontmatter.image)) {
+    errors.push(`image: ${frontmatter.image} is not an id in the package's linked_files`);
+  }
+  if (entry.id === "dev.seedspec.dependency") {
+    (frontmatter.suggested ?? []).forEach(({ linked_file: id }, index) => {
+      if (id !== undefined && !linked.has(id)) {
+        errors.push(`suggested[${index}].linked_file: ${id} is not an id in the package's linked_files`);
+      }
+    });
+  }
+}
+
 // A declaration names a built-in format by its own id and one of its versions,
 // or by an upstream alias, which resolves to the newest version of the profile.
-function findBuiltInFormat(builtIn, format) {
+function findBuiltInFormat(builtIn, format, family) {
+  let known = null;
   for (const entry of builtIn.formats) {
     if (entry.id === format.id) {
       const version = format.version ?? entry.versions[0];
       if (entry.versions.includes(version)) return { entry, version, alias: false };
+      known = entry;
       break;
     }
     const alias = (entry.aliases ?? []).find(({ id, version }) => (
@@ -472,7 +537,10 @@ function findBuiltInFormat(builtIn, format) {
   if (format.id.startsWith(RESERVED_PREFIX)) {
     throw new SeedSpecError(`Unknown SeedSpec format ${format.id}/${format.version ?? ""}`, {
       code: "UNKNOWN_SEEDSPEC_FORMAT",
-      details: [`format ids starting with ${RESERVED_PREFIX} are reserved for the built-in formats`]
+      details: [
+        `format ids starting with ${RESERVED_PREFIX} are reserved for the built-in formats`,
+        ...(known ? [`target_protocol "${family}" has ${known.id} version ${known.versions.join(", ")}`] : [])
+      ]
     });
   }
   return null;
@@ -582,8 +650,8 @@ async function assertOverridesInIntentFormat(root, module, result, label, builtI
 // Validates module content against the format it declares. Built-in formats
 // always use the built-in schema. Unknown formats with a bundled schema are
 // self-declared; without one they stay readable Markdown and are not checked.
-export async function validateModuleFormats(root, manifest, label) {
-  const { ajv, builtIn } = await formatCompilation();
+export async function validateModuleFormats(root, manifest, label, family = protocolVersion) {
+  const { ajv, builtIn } = await formatCompilation(family);
   const results = [];
   for (const module of manifest.context_modules ?? []) {
     if (!module.format) {
@@ -597,7 +665,7 @@ export async function validateModuleFormats(root, manifest, label) {
       });
       continue;
     }
-    const match = findBuiltInFormat(builtIn, module.format);
+    const match = findBuiltInFormat(builtIn, module.format, family);
     const entry = match?.entry;
     const version = match?.version ?? module.format.version;
     const key = `${module.format.id}/${module.format.version ?? version ?? ""}`;
@@ -621,8 +689,10 @@ export async function validateModuleFormats(root, manifest, label) {
       continue;
     }
     if (!entry.types.includes(module.type)) {
+      const suggestion = closestType(module.type, entry.types);
       throw new SeedSpecError(
-        `Context module ${module.id} declares ${entry.id}, a format for ${entry.types.join(", ")}`,
+        `Context module ${module.id} declares ${entry.id}, a format for ${entry.types.join(", ")}`
+          + (entry.types.includes(suggestion) ? `, but has type ${module.type}. Did you mean ${suggestion}?` : ""),
         { code: "MODULE_FORMAT_TYPE_MISMATCH" }
       );
     }
@@ -659,7 +729,10 @@ export async function validateModuleFormats(root, manifest, label) {
       checkBehavior(body, errors);
     }
     if (errors.length === 0 && entry.id === DESIGN_FORMAT) {
-      await checkDesign(moduleRoot, frontmatter, body, errors);
+      await checkDesign(moduleRoot, frontmatter, body, errors, family);
+    }
+    if (errors.length === 0) {
+      await checkModuleMaterial(entry, moduleRoot, frontmatter, manifest, errors);
     }
     const lenient = entry.invalid_policy === "lenient"
       && typeof frontmatter.description === "string" && frontmatter.description.trim() !== "";

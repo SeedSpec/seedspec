@@ -324,7 +324,7 @@ Generate the release summary.
 `);
   const report = await checkPackage(filePath);
   assert.equal(report.status, "pass");
-  assert.equal(report.check_version, "0.6");
+  assert.equal(report.check_version, "0.7");
   assert.equal(report.coverage.criteria[0].enforceable, true);
   assert.equal(report.coverage.evaluation_modules[0].inline, true);
   assert.equal(report.coverage.evaluation_modules[0].path, null);
