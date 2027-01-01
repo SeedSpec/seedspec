@@ -11,7 +11,7 @@
 - The owner's facts win over vendor rules, decided per clause. Overriding a
   vendor `must` needs an owner decision recorded in the root package.
   Unresolved conflicts go to the owner. See Precedence in `protocol.md`.
-- `## Judge` is opaque in 0.6. A judge package defines its own format.
+- `## Judge` is opaque in `dev.seedspec.behavior/0.3`. A judge package defines its own format.
 
 ## One way to handle strength
 

@@ -26,7 +26,7 @@ import { inspectPackage } from "./inspect.js";
 import { compileProtocolSchema, formatSchemaErrors } from "./schema.js";
 import { flattenManifest } from "./manifest.js";
 import { formatSchemas } from "./lock.js";
-import { validatePackage } from "./validate.js";
+import { collectDiagnostics, validatePackage } from "./validate.js";
 
 const require = createRequire(import.meta.url);
 const yamlVersion = JSON.parse(
@@ -121,9 +121,15 @@ async function executeCase(testCase, indexDirectory) {
   const packagePath = resolveFixture(indexDirectory, testCase.package);
   if (testCase.operation === "validate") {
     const record = await validatePackage(packagePath);
+    const diagnostics = collectDiagnostics(record);
+    const codes = (level) => [...new Set(diagnostics
+      .filter((diagnostic) => diagnostic.level === level)
+      .map(({ code }) => code))].sort(lexicalCompare);
     return {
       ...(testCase.expect.digest ? { digest: record.digest } : {}),
-      ...(testCase.expect.format_schemas ? { format_schemas: formatSchemas(record) } : {})
+      ...(testCase.expect.format_schemas ? { format_schemas: formatSchemas(record) } : {}),
+      ...(testCase.expect.warnings ? { warnings: codes("warning") } : {}),
+      ...(testCase.expect.info ? { info: codes("info") } : {})
     };
   }
   if (testCase.operation === "digest") {
@@ -191,6 +197,15 @@ function assertExpectedOutput(testCase, output) {
         `received ${JSON.stringify(output.format_schemas)}`
       ]
     });
+  }
+  for (const level of ["warnings", "info"]) {
+    const expected = testCase.expect[level];
+    if (expected && !isDeepStrictEqual(output[level], [...expected].sort(lexicalCompare))) {
+      throw new SeedSpecError(`Validation ${level} do not match the expected codes`, {
+        code: "CONFORMANCE_ASSERTION_FAILED",
+        details: [`expected ${JSON.stringify(expected)}`, `received ${JSON.stringify(output[level])}`]
+      });
+    }
   }
   for (const invariant of testCase.expect.preserves ?? []) {
     if (output.preserves?.[invariant] !== true) {

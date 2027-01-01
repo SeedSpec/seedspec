@@ -88,6 +88,7 @@ async function groupedPackage() {
 id: grouped
 name: Grouped
 version: "1.0.0"
+target_protocol: "0.6"
 context_modules:
   - id: dialog
     type: behavior

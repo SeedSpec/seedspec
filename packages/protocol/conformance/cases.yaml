@@ -1,5 +1,5 @@
-suite_version: "0.6.3"
-protocol_version: "0.6"
+suite_version: "0.7.0"
+protocol_version: "0.7"
 
 cases:
   - id: validate-minimum
@@ -381,7 +381,7 @@ cases:
       preserves: [resolved-manifest, markdown-body, source-digest-comment]
 
   - id: reject-design-entrypoint
-    description: A design context module must use DESIGN.md.
+    description: Under 0.6 rules a design context module must use DESIGN.md.
     operation: validate
     package: fixtures/invalid-design-entrypoint
     expect:
@@ -530,3 +530,241 @@ cases:
     package: fixtures/protocol-0.5-overrides
     expect:
       result: pass
+
+  - id: validate-module-types-0-7
+    description: Asset, fixture, connection, environment and dependency modules validate against their 0.1 formats, with root linked_files.
+    operation: validate
+    package: fixtures/module-types-0.7
+    expect:
+      result: pass
+      warnings: []
+      info: []
+
+  - id: validate-file-name-hints
+    description: Under 0.7 rules plural names, EVAL.md, a design module not named DESIGN.md, a profile not named PROFILE.md and a skill in a grouping folder validate without warnings.
+    operation: validate
+    package: fixtures/file-name-hints-0.7
+    expect:
+      result: pass
+      warnings: []
+      info: []
+
+  - id: warn-file-name-of-another-type
+    description: A module whose file name is another type's canonical name validates with MODULE_FILE_NAME_HINT.
+    operation: validate
+    package: fixtures/file-name-mismatch-0.7
+    expect:
+      result: pass
+      warnings: [MODULE_FILE_NAME_HINT]
+      info: []
+
+  - id: reject-skill-entrypoint-0-7
+    description: A skill module still requires SKILL.md, because Agent Skills fixes the name.
+    operation: validate
+    package: fixtures/invalid-skill-entrypoint-0.7
+    expect:
+      result: fail
+      code: INVALID_CONTEXT_MODULE_PATH
+
+  - id: info-host-module-type
+    description: A dotted type is host-defined; it validates, is read as Markdown, and is reported as info, not a warning.
+    operation: validate
+    package: fixtures/host-module-type-0.7
+    expect:
+      result: pass
+      warnings: []
+      info: [HOST_MODULE_TYPE]
+
+  - id: warn-unknown-module-type
+    description: A bare unknown type validates with UNKNOWN_MODULE_TYPE so a typo still surfaces.
+    operation: validate
+    package: fixtures/unknown-module-type-0.7
+    expect:
+      result: pass
+      warnings: [UNKNOWN_MODULE_TYPE]
+      info: []
+
+  - id: reject-host-type-with-builtin-format
+    description: A host-defined type cannot declare a built-in format of another type.
+    operation: validate
+    package: fixtures/invalid-host-type-format-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_TYPE_MISMATCH
+
+  - id: reject-asset-missing-file
+    description: Every asset path must exist under the module root.
+    operation: validate
+    package: fixtures/invalid-asset-missing-file-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-fixture-missing-directory
+    description: A fixture directory must exist under the module root.
+    operation: validate
+    package: fixtures/invalid-fixture-missing-directory-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-connection-credential
+    description: A connection module has no field for credentials.
+    operation: validate
+    package: fixtures/invalid-connection-credential-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-connection-server-not-json
+    description: A server path must name a JSON file under the module root.
+    operation: validate
+    package: fixtures/invalid-connection-server-json-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-environment-unknown-image
+    description: An environment image must be an id in root linked_files.
+    operation: validate
+    package: fixtures/invalid-environment-image-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-environment-missing-file
+    description: Every environment file must exist under the module root.
+    operation: validate
+    package: fixtures/invalid-environment-file-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-dependency-missing-file
+    description: Every dependency file must exist under the module root.
+    operation: validate
+    package: fixtures/invalid-dependency-file-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-dependency-fields
+    description: A dependency module needs a description, and each suggestion a name.
+    operation: validate
+    package: fixtures/invalid-dependency-fields-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-linked-file-duplicate-id
+    description: Linked file ids are unique.
+    operation: validate
+    package: fixtures/invalid-linked-file-duplicate-0.7
+    expect:
+      result: fail
+      code: DUPLICATE_ID
+
+  - id: reject-linked-file-unknown-capability
+    description: Linked file capabilities resolve locally.
+    operation: validate
+    package: fixtures/invalid-linked-file-capability-0.7
+    expect:
+      result: fail
+      code: INVALID_CROSS_REFERENCE
+
+  - id: reject-linked-file-version-range
+    description: A linked file version is exact, never a range.
+    operation: validate
+    package: fixtures/invalid-linked-file-version-range-0.7
+    expect:
+      result: fail
+      code: INVALID_MANIFEST
+
+  - id: reject-linked-file-url-credentials
+    description: A linked file URL carries no credentials.
+    operation: validate
+    package: fixtures/invalid-linked-file-url-credentials-0.7
+    expect:
+      result: fail
+      code: INVALID_MANIFEST
+
+  - id: reject-linked-file-missing-commit
+    description: A linked file source needs a repository and a commit.
+    operation: validate
+    package: fixtures/invalid-linked-file-source-0.7
+    expect:
+      result: fail
+      code: INVALID_MANIFEST
+
+  - id: reject-linked-file-provenance-digest
+    description: A provenance statement bundled under provenance/ must match its digest.
+    operation: validate
+    package: fixtures/invalid-linked-file-provenance-0.7
+    expect:
+      result: fail
+      code: LINKED_FILE_DIGEST_MISMATCH
+
+  - id: validate-mixed-families
+    description: A 0.7 package bundles unchanged 0.5 and 0.6 children, each validated under its own rules.
+    operation: validate
+    package: fixtures/mixed-families-0.7
+    expect:
+      result: pass
+      warnings: []
+      info: []
+
+  - id: validate-0-6-builtin-format-copy-in-0-7
+    description: A 0.7 package may bundle byte-identical 0.6.3 copies of built-in schemas whose format version 0.7 keeps.
+    operation: validate
+    package: fixtures/builtin-format-copy-0.6-in-0.7
+    expect:
+      result: pass
+
+  - id: reject-linked-files-in-0-6
+    description: Root linked_files is not a 0.6 field.
+    operation: validate
+    package: fixtures/invalid-linked-files-0.6
+    expect:
+      result: fail
+      code: INVALID_MANIFEST
+
+  - id: reject-new-type-in-0-6
+    description: The 0.7 types are not 0.6 types.
+    operation: validate
+    package: fixtures/invalid-new-type-0.6
+    expect:
+      result: fail
+      code: INVALID_MANIFEST
+
+  - id: reject-host-type-in-0-6
+    description: A dotted type is not a 0.6 type.
+    operation: validate
+    package: fixtures/invalid-host-type-0.6
+    expect:
+      result: fail
+      code: INVALID_MANIFEST
+
+  - id: reject-0-7-format-in-0-6
+    description: dev.seedspec.connection is not a 0.6 built-in format.
+    operation: validate
+    package: fixtures/invalid-new-format-0.6
+    expect:
+      result: fail
+      code: UNKNOWN_SEEDSPEC_FORMAT
+
+  - id: reject-profile-entrypoint-in-0-6
+    description: Under 0.6 rules an implementation profile must use PROFILE.md.
+    operation: validate
+    package: fixtures/invalid-profile-entrypoint-0.6
+    expect:
+      result: fail
+      code: INVALID_CONTEXT_MODULE_PATH
+
+  - id: validate-0-6-no-hint-warnings
+    description: Under 0.6 rules a file name is not checked as a hint, so validation reports nothing new.
+    operation: validate
+    package: fixtures/file-name-mismatch-0.6
+    expect:
+      result: pass
+      warnings: []
+      info: []

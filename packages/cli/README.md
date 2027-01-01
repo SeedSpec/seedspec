@@ -1,6 +1,6 @@
 # `@seedspec/cli`
 
-Reference command-line interface for the SeedSpec Protocol 0.6 structural core.
+Reference command-line interface for the SeedSpec Protocol 0.7 (draft) structural core.
 `seedspec --help` is the live command list if this page drifts.
 
 ```bash
@@ -110,11 +110,13 @@ and proposes entries for them. Grouping folders work:
 `context-modules/behaviors/retry/BEHAVIOR.md` becomes module `retry`.
 
 - `id` is the directory name (slugged when the name is not a valid id).
-- `type` comes from the file name, as a hint: `INTENT.md`, `SKILL.md`,
-  `BEHAVIOR.md`, `EVALUATION.md` or `EVAL.md`, `POLICY.md`, `REFERENCE.md`,
-  `PROFILE.md` (`implementation-profile`), `DESIGN.md`. Names for types
-  Protocol 0.6 does not have, such as `ASSETS.md`, are reported and not
-  written.
+- `type` comes from the file name, as a hint. For a 0.7 package that is any
+  name in the release's `canonical_names`, singular or plural (`ASSETS.md`,
+  `DEPENDENCIES.md`, `POLICIES.md`, `EVAL.md`, ...). For a 0.6 package it is
+  `INTENT.md`, `SKILL.md`, `BEHAVIOR.md`, `EVALUATION.md` or `EVAL.md`,
+  `POLICY.md`, `REFERENCE.md`, `PROFILE.md` (`implementation-profile`), or
+  `DESIGN.md`; names for types 0.6 does not have, such as `ASSETS.md`, are
+  reported and not written.
 - `description` comes from the entrypoint's frontmatter. Without one the
   entry gets a TODO description, which `--write` refuses unless
   `--allow-todo`.
@@ -131,7 +133,7 @@ no longer exists is reported as stale, and an entry whose type differs from
 its file name's hint gets a warning, because names are hints.
 
 ```text
-$ seedspec module sync ./package
+$ seedspec module sync ./package    # a package that targets "0.6"
 Manifest: /work/package/SPEC.md (frontmatter context_modules)
 
 --- SPEC.md
@@ -322,6 +324,6 @@ no longer produced with the `seedspec skill remove <package> <skill>` command
 that removes it, and never delete them on their own. Skill modules in such a
 lock are refreshed as usual and produce the same bytes as 0.6.3.
 
-This family also validates packages that target the previous family,
-`target_protocol: "0.5"`, under 0.5 rules; earlier families are rejected. The
-CLI is experimental; pin exact versions.
+This release also validates packages that target `"0.6"` and `"0.5"` under
+their own rules. `validate` prints warnings and info after the module formats;
+they never change the exit code. The CLI is experimental; pin exact versions.

@@ -1,0 +1,3 @@
+# Template
+
+Host-defined material.

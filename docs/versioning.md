@@ -29,10 +29,12 @@ where and how the bytes were built, not their quality. See
 
 ## Compatibility policy
 
-- A runtime accepts its own family and the previous one. A 0.6 runtime
-  validates `target_protocol: "0.5"` packages under 0.5 rules, so published
-  0.5 packages keep working without changes. Older families must be
-  reauthored.
+- A runtime accepts its own family and the earlier families its release
+  lists, each under that family's rules and, from 0.7, with that family's
+  exact release schemas. A 0.7 runtime validates `target_protocol: "0.6"`
+  packages under 0.6 rules and `"0.5"` packages under 0.5 rules, so published
+  0.5 and 0.6 packages keep working without changes. A family leaves the list
+  only after its removal is announced in the changelog one family ahead.
 - Package digests never depend on the runtime. A runtime upgrade cannot change
   the digest of unchanged bytes, so locks keep verifying.
 - A patch release fixes defects. It does not add required fields, remove
@@ -44,6 +46,68 @@ where and how the bytes were built, not their quality. See
 
 Do not put project state, receipts, or verification results in the
 package version. Those are different objects.
+
+## Migrating from 0.6 to 0.7
+
+Draft: Protocol 0.7 is unreleased, and everything in this section can still
+change.
+
+Nothing forces a migration: a 0.7 runtime keeps validating unchanged 0.6 and
+0.5 packages under their own rules, with the exact 0.6.3 schemas, and reports
+no new diagnostics for them. Migrate when a package needs something 0.7 adds.
+
+### What changed in the manifest
+
+The 0.7 `seedspec.schema.json` differs from 0.6 in three ways that change what
+it accepts:
+
+- `target_protocol` accepts `"0.5"`, `"0.6"`, or `"0.7"`.
+- `context_modules[].type` accepts any identifier. The built-in types add
+  `asset`, `fixture`, `connection`, `environment`, and `dependency`. A dotted
+  type such as `canvasview.template` is host-defined and reported as info
+  (`HOST_MODULE_TYPE`); any other unknown type is read as Markdown with a
+  warning (`UNKNOWN_MODULE_TYPE`).
+- Root `linked_files` lists files linked by digest.
+
+No field was removed or made required.
+
+### Rules that changed
+
+- A `design` module may use any Markdown file name, and so may an
+  `implementation-profile` module; `DESIGN.md` and `PROFILE.md` are canonical
+  names, not requirements. A `skill` module still requires `SKILL.md`.
+- A file name that is another type's canonical name validates with a warning
+  (`MODULE_FILE_NAME_HINT`).
+- Built-in formats add `dev.seedspec.asset`, `.fixture`, `.connection`,
+  `.environment`, and `.dependency`, each at version `0.1`. Every 0.6 format
+  version is unchanged; a bundled byte-identical copy of its 0.6.0, 0.6.1,
+  0.6.2, or 0.6.3 schema still validates.
+
+### Retarget
+
+1. Set `target_protocol: "0.7"` and bump `version`. The digest changes, so
+   re-pin parents with `seedspec repin`.
+2. If the package carries linked files under the interim key
+   `extensions["canvasview.template"].linked_files`, move the list to root
+   `linked_files`. It is a key move: the shape and field names are the same.
+   Hosts that emitted the interim extension key, under either
+   `linked_files` or its earlier name `artifacts`, should keep reading it;
+   validation never interprets extension values.
+3. Move material that 0.6 forced into `reference` modules with a
+   bring-your-own format to the built-in type that fits, if any: a Dev
+   Container or Compose file to `environment`, an MCP server or API contract
+   to `connection`, libraries and lock files to `dependency`, test and preview
+   data to `fixture`, logos and fonts to `asset`.
+4. Run `seedspec validate` with a 0.7 CLI and read the warnings.
+
+### Mixed families
+
+- A 0.7 parent can bundle unchanged 0.6 and 0.5 children; each validates under
+  its own rules.
+- 0.6 and 0.5 tools reject 0.7 packages (`INVALID_MANIFEST`), including a 0.7
+  child bundled in an older parent.
+- Without `target_protocol`, a package follows the installed runtime's family,
+  so a 0.7 runtime applies 0.7 rules.
 
 ## Migrating from 0.5 to 0.6
 

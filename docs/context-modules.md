@@ -2,17 +2,24 @@
 
 > Informative. Normative rules are in `protocol.md`.
 
-A context module is supporting material with a direct Markdown
-entrypoint. It can be a skill, an eval, a policy, a profile, design
-values, or other readable context.
+A context module is a Markdown entrypoint plus whatever material sits
+beside it: code, fixtures, configuration, images. It can be a skill, an
+evaluation, a policy, a profile, design values, assets, fixtures, a
+connection, an environment, dependencies, or other readable context.
 
 `SPEC.md` is the destination. Modules are not a second spec.
 
-## 0.6 shape
+## 0.7 shape
 
 - Direct `path` from the package root, or `inline` Markdown content for
-  single-file packages
-- Closed core `type` that tells a consumer how to handle the module
+  single-file packages; grouping directories such as
+  `context-modules/frontend/dialog/SKILL.md` are fine, and every module keeps
+  its own manifest entry
+- A `type` that hints how a consumer should handle the module: one of
+  thirteen built-in types, a host-defined dotted type such as
+  `canvasview.template`, or an unknown type read as Markdown with a warning
+- A file name that is also a hint: canonical names help a harness sort
+  modules at a glance, and the harness still judges the content
 - Optional format metadata for deeper interpretation
 - Applicability may select by lifecycle stage, local capability, or local
   success criterion
@@ -37,10 +44,28 @@ Markdown.
 | `reference` | Supporting facts and source material | Listed by description; opened on request |
 | `implementation-profile` | One way to build the destination | Selected profile shown during implementation |
 | `design` | Named design values (color, type, spacing, radii, strokes, motion) | Values compiled to a theme and checked exactly; look rules stay in behaviors |
+| `asset` | Files placed as they are: logos, icons, images, video, fonts | Copied into the realization with licence and alt text kept |
+| `fixture` | Synthetic files for tests, previews, and demos | Used for tests and previews; never treated as real data |
+| `connection` | An MCP server, HTTP API, or event stream to bind | Suggested to the adopter; bound, scope-checked, and listed as "what this needs" |
+| `environment` | What the machine needs: OS, toolchains, services, hardware | A sandbox or image picked or provisioned before the build; "blocked, needs X" when it cannot be |
+| `dependency` | Libraries and the package manager the code is meant to use | Installed in the same stack; imitated in another one |
+
+Canonical file names are singular when the module is one thing
+(`BEHAVIOR.md`, `CONNECTION.md`) and plural when it is a set read together
+(`ASSETS.md`, `FIXTURES.md`, `DEPENDENCIES.md`). Either form validates.
+`SKILL.md` is the one required name, because Agent Skills fixes it, and
+`EVAL.md` stays accepted for evaluations. A file that carries another type's
+canonical name, such as a behavior stored as `POLICY.md`, validates with a
+warning.
+
+Which package manager the code uses belongs in a dependency module's
+`manager`. An environment module may also list that manager as a toolchain to
+install ("pnpm 10 is suggested"). Either is acceptable; both are hints.
 
 ## Formats
 
-The protocol ships one standard format per type, named `dev.seedspec.<type>`.
+The protocol ships one standard format per built-in type, named
+`dev.seedspec.<type>`.
 Use them by default. Declare one to have `seedspec validate` check the content
 with the tool's own schema:
 
@@ -81,7 +106,7 @@ page again and look at it.
   when its sibling applies.
 - The body has `## Outcome` and `## Recovery`, and may have
   `## Known failures` and `## Judge`. `## Judge` is opaque to validation in
-  0.6; its content belongs to whichever judge reads it.
+  `dev.seedspec.behavior/0.3`; its content belongs to whichever judge reads it.
 - The owner's facts win over vendor behaviors, including `must`s and
   conflicts the owner never named. The owner overrides a vendor module,
   `must` included, only with an `overrides` entry
@@ -117,7 +142,7 @@ of each type.
 
 ## Judging behaviors
 
-Protocol 0.6 does not define how behaviors are judged. The informative
+Protocol 0.7 does not define how behaviors are judged. The informative
 [harness guidance](harness-guidance.md) collects what we have tried. It is
 experimental and untested.
 

@@ -31,6 +31,18 @@ bits are not covered by the digest, so neither is used. A text file that
 starts with `#!` is a script, which is source. A host may turn these warnings
 into its own policy.
 
+## Linked files
+
+A package may link files by digest through `linked_files` instead of
+including them. Including or linking a file never authorizes downloading or
+running it. Before using a linked file, check its size and digest; a match
+proves identity only. Source, commit, and licence are declarations until a
+verified provenance statement or a reproduced build confirms them. Run linked
+code sandboxed, with no ambient credentials.
+
+Connection and linked-file declarations never hold credentials, tokens, or
+signed or expiring URLs.
+
 ## External effects
 
 A package may *describe* intended state in another system. Validation,

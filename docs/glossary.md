@@ -10,7 +10,7 @@
 - **digest**: lowercase `sha256:` of authored portable bytes. Identifies
   content. Does not prove publisher, safety, or quality.
 - **kind**: optional shape hint. Does not change validity or composition.
-- **target_protocol**: optional family label, `"0.6"` or `"0.5"`. The
+- **target_protocol**: optional family label, `"0.7"`, `"0.6"`, or `"0.5"`. The
   package is validated under that family's rules. The installed runtime
   supplies the exact schema.
 
@@ -36,7 +36,14 @@
 - **task**: ordered implementation guidance. Advisory. Not a workflow the
   protocol runs. Completing tasks does not prove success.
 - **context module**: supporting readable material referenced by package path
-  or embedded inline. Visibility is not mutation or execution.
+  or embedded inline. Visibility is not mutation or execution. Its type and
+  file name are the author's hints; a consumer judges the content.
+- **host-defined type**: a module type containing a period, such as
+  `canvasview.template`. Hosts that know it handle it; everyone else reads
+  the module as Markdown.
+- **linked file**: an external file a package pins by `sha256:` digest,
+  size, URLs, licence, and source commit in root `linked_files`, instead of
+  including its bytes. A digest match establishes identity, not origin.
 - **implementation profile**: a context module describing one legitimate
   way to realize the intent. Selecting it does not prove compatibility.
 - **bundled child**: another package included by exact id, version,

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seedspec.dev/releases/0.7.0/schemas/module-dependency.schema.json",
+  "title": "SeedSpec dependency module frontmatter (format dev.seedspec.dependency, version 0.1)",
+  "description": "The libraries and packages the code is meant to use, and the package manager, for one ecosystem. Everything is a suggestion: an agent in another language or stack imitates rather than installs. Manifests and lock files may sit beside DEPENDENCIES.md; every listed path must exist under the module root.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "description",
+    "format"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "format": {
+      "const": "dev.seedspec.dependency/0.1"
+    },
+    "ecosystem": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$",
+      "description": "Package ecosystem, such as npm, rubygems, pypi, crates or go."
+    },
+    "manager": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$",
+      "description": "Suggested package manager, such as pnpm, bun, npm, yarn, bundler, uv, pip, cargo or go."
+    },
+    "suggested": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 214
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Version or range in the ecosystem's own syntax."
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*/?$",
+        "description": "Path relative to the module root. It must stay inside the module root."
+      },
+      "description": "Manifests and lock files under the module root, such as package.json, pnpm-lock.yaml, bun.lock, Gemfile.lock, pyproject.toml, uv.lock, requirements.txt, Cargo.lock, go.mod or go.sum."
+    }
+  }
+}

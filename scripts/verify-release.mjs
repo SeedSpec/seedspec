@@ -18,6 +18,14 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+function compareReleases(left, right) {
+  const [a, b] = [left, right].map((value) => value.split(".").map(Number));
+  for (let index = 0; index < 3; index += 1) {
+    if (a[index] !== b[index]) return a[index] - b[index];
+  }
+  return 0;
+}
+
 const release = await readJson("release.json");
 const rootPackage = await readJson("package.json");
 const protocolPackage = await readJson("packages/protocol/package.json");
@@ -117,12 +125,30 @@ for (const entry of builtInFormats.formats) {
       `Built-in format ${entry.id} records a stale ${role} digest`);
   }
   for (const previous of entry.previous_schemas ?? []) {
-    assert(previous.release !== release.release_version
-      && previous.release.startsWith(`${release.protocol_family}.`),
-    `Built-in format ${entry.id} lists ${previous.release}, which is not an earlier release of this family`);
+    assert(compareReleases(previous.release, release.release_version) < 0,
+      `Built-in format ${entry.id} lists ${previous.release}, which is not an earlier release`);
     assert(previous.schema === `https://seedspec.dev/releases/${previous.release}/schemas/${path.basename(entry.schema)}`,
       `Built-in format ${entry.id} lists a previous schema outside its exact release: ${previous.schema}`);
   }
+}
+
+// Earlier families ship their exact release schemas unchanged so packages
+// that target them validate under their own rules.
+const protocolDirectory = path.join(root, "packages/protocol/schemas");
+const earlierFamilies = (await readdir(protocolDirectory))
+  .filter((name) => name !== `v${release.protocol_family}`);
+for (const directory of earlierFamilies) {
+  const prefix = `packages/protocol/schemas/${directory}/`;
+  const earlierFormats = await readJson(`${prefix}module-formats.json`);
+  for (const entry of earlierFormats.formats) {
+    for (const role of ["schema", "data_schema"]) {
+      if (!entry[role]) continue;
+      assert(await digest(`${prefix}${path.basename(entry[role])}`) === entry[`${role}_digest`],
+        `Earlier family schema ${directory}/${path.basename(entry[role])} no longer matches its release digest`);
+    }
+  }
+  assert(protocolPackage.files.includes(`schemas/${directory}`),
+    `@seedspec/protocol must ship the earlier family schemas in schemas/${directory}`);
 }
 
 for (const entry of manifest.documents) {

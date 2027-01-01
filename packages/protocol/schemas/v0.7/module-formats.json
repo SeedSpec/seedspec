@@ -1,0 +1,418 @@
+{
+  "$schema": "https://seedspec.dev/releases/0.7.0/schemas/module-formats.schema.json",
+  "$id": "https://seedspec.dev/releases/0.7.0/schemas/module-formats.json",
+  "formats_version": "0.7.0",
+  "description": "The standard module formats this protocol release ships: one per built-in module type, the expected default for authors. Every format id that starts with dev.seedspec. is reserved: an id or version not listed here is an error. dev.seedspec.skill is a strict profile of Agent Skills 1 and accepts its upstream id as an alias, with a warning. The module type and the entrypoint file name are the author's hints; a consumer judges content. canonical_names lists the file names a consumer can expect for each built-in type, singular first. Only an entrypoint the format itself depends on is required (SKILL.md, fixed by Agent Skills). A known, valid format unlocks compilation or enforcement. A package cannot override a built-in format: a schema bundled at format.path for a built-in format must match the digest recorded here, or a previous_schemas digest of the same format version from an earlier exact release. A package can bring its own format with a schema at format.path; it is reported as self-declared, and validation checks only what that schema covers. Validation never uses the network; format URLs are documentation.",
+  "canonical_names": {
+    "intent": [
+      "INTENT.md",
+      "INTENTS.md"
+    ],
+    "skill": [
+      "SKILL.md"
+    ],
+    "behavior": [
+      "BEHAVIOR.md",
+      "BEHAVIORS.md"
+    ],
+    "evaluation": [
+      "EVALUATION.md",
+      "EVALUATIONS.md",
+      "EVAL.md",
+      "EVALS.md"
+    ],
+    "policy": [
+      "POLICY.md",
+      "POLICIES.md"
+    ],
+    "reference": [
+      "REFERENCE.md",
+      "REFERENCES.md"
+    ],
+    "implementation-profile": [
+      "PROFILE.md",
+      "PROFILES.md"
+    ],
+    "design": [
+      "DESIGN.md"
+    ],
+    "asset": [
+      "ASSETS.md",
+      "ASSET.md"
+    ],
+    "fixture": [
+      "FIXTURES.md",
+      "FIXTURE.md"
+    ],
+    "connection": [
+      "CONNECTION.md",
+      "CONNECTIONS.md"
+    ],
+    "environment": [
+      "ENVIRONMENT.md",
+      "ENVIRONMENTS.md"
+    ],
+    "dependency": [
+      "DEPENDENCIES.md",
+      "DEPENDENCY.md"
+    ]
+  },
+  "formats": [
+    {
+      "id": "dev.seedspec.intent",
+      "versions": [
+        "0.2"
+      ],
+      "types": [
+        "intent"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-intent.schema.json",
+      "schema_digest": "sha256:e2b37d2b8e5afc3a4a84db4a865c92a24f2eeca983e859dad8cc99a75e8436d6",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-intent.schema.json",
+          "digest": "sha256:d174f3dfe3a3a1e9d0743f3089641ba8adca27d889e6a3eb7043da05f5916e3c"
+        },
+        {
+          "release": "0.6.1",
+          "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-intent.schema.json",
+          "digest": "sha256:a1e073eaef03ff564d10840d977fbec1ba65a78e3be1f596650f865ef679c9e4"
+        },
+        {
+          "release": "0.6.2",
+          "schema": "https://seedspec.dev/releases/0.6.2/schemas/module-intent.schema.json",
+          "digest": "sha256:f57ffc321e3ab7d36ab30b8be580a3b3e5fb5086efaf0b39d2386c0a3584ab75"
+        },
+        {
+          "release": "0.6.3",
+          "schema": "https://seedspec.dev/releases/0.6.3/schemas/module-intent.schema.json",
+          "digest": "sha256:8a599621242e3490d812ae5016e037f42fab1e4f0475544779c56ec981a7bf39"
+        }
+      ],
+      "format_key": true,
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "dev.seedspec.skill",
+      "versions": [
+        "1"
+      ],
+      "types": [
+        "skill"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-skill.schema.json",
+      "schema_digest": "sha256:fa6d0feb726586512104fde726304bd6f9e8272f12c42b556f9eab76d5b377c9",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-skill.schema.json",
+          "digest": "sha256:451d3d5def79fe3f9bcccf9fcc4640c4df9baa4c36755a0236c1288402bc54e7"
+        },
+        {
+          "release": "0.6.1",
+          "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-skill.schema.json",
+          "digest": "sha256:3193568ddda37af2f12ebab4a12607b0b668f1fb0ab7fa6e04b0de0f11701d50"
+        },
+        {
+          "release": "0.6.2",
+          "schema": "https://seedspec.dev/releases/0.6.2/schemas/module-skill.schema.json",
+          "digest": "sha256:3cc106e48a4c825e65d347d4904161e010946c5b9131d1a681ed84d17f316a35"
+        },
+        {
+          "release": "0.6.3",
+          "schema": "https://seedspec.dev/releases/0.6.3/schemas/module-skill.schema.json",
+          "digest": "sha256:dd1693e490ef8d67cfcff9e8b85de9a974a3196525a1ab7bdd7c09522dfcb4e9"
+        }
+      ],
+      "entrypoint": "SKILL.md",
+      "name_matches_directory": true,
+      "format_key": false,
+      "aliases": [
+        {
+          "id": "io.agentskills.skill",
+          "version": "1"
+        }
+      ],
+      "invalid_policy": "lenient"
+    },
+    {
+      "id": "dev.seedspec.behavior",
+      "versions": [
+        "0.3"
+      ],
+      "types": [
+        "behavior"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-behavior.schema.json",
+      "schema_digest": "sha256:5ef6155491a3c67e90b3a967f09dfec434e0ac20866a861cf8d95e8810eff71e",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-behavior.schema.json",
+          "digest": "sha256:c65b3ae2b62e9fc20f3f22e264c8d52b9d2274e38376acf87ccc6c9267b15165"
+        },
+        {
+          "release": "0.6.1",
+          "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-behavior.schema.json",
+          "digest": "sha256:e1df727f69945d98bea39324c07f4e8076f4fc52d1ab7dc18d04ab0995ed43cd"
+        },
+        {
+          "release": "0.6.2",
+          "schema": "https://seedspec.dev/releases/0.6.2/schemas/module-behavior.schema.json",
+          "digest": "sha256:30532380e364175aa8af2ad53db5f3a510a7b2017416570a500f679b4adb37e6"
+        },
+        {
+          "release": "0.6.3",
+          "schema": "https://seedspec.dev/releases/0.6.3/schemas/module-behavior.schema.json",
+          "digest": "sha256:42c86873d22a4e165c654c8561b3b0cb5854f3f180efd096f9417e427ba59b85"
+        }
+      ],
+      "name_matches_directory": true,
+      "format_key": true,
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "dev.seedspec.evaluation",
+      "versions": [
+        "0.2"
+      ],
+      "types": [
+        "evaluation"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-evaluation.schema.json",
+      "schema_digest": "sha256:02130662a0d516e88d0da9997d40b7c58c24a9233d3073cdf55a301c5f76cad6",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-evaluation.schema.json",
+          "digest": "sha256:c6bb5af5c4e76d55136b4b8bbd2385c65f4777d9fdd287012d9211a2308eecbb"
+        },
+        {
+          "release": "0.6.1",
+          "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-evaluation.schema.json",
+          "digest": "sha256:c6d5eb83ad597e84f60d2c2656d2424b8c72e72beb16de30ac4949d3581baa6f"
+        },
+        {
+          "release": "0.6.2",
+          "schema": "https://seedspec.dev/releases/0.6.2/schemas/module-evaluation.schema.json",
+          "digest": "sha256:e8214506ff15d0f1587cf4d38034a420b2dacc99187737a433b0ed5ff5b3179b"
+        },
+        {
+          "release": "0.6.3",
+          "schema": "https://seedspec.dev/releases/0.6.3/schemas/module-evaluation.schema.json",
+          "digest": "sha256:b4e85776a3bae1ad7ee8f403a6a8bd9cba1394500de10086c01995e049574902"
+        }
+      ],
+      "format_key": true,
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "dev.seedspec.policy",
+      "versions": [
+        "0.3"
+      ],
+      "types": [
+        "policy"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-policy.schema.json",
+      "schema_digest": "sha256:e4a8e4a9f8bc2e9b4d649c50085e8a08dc3dbb912e372e325779409a8ecbeb1c",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-policy.schema.json",
+          "digest": "sha256:0eaaa3a8c65e5b3da4eff4257ced06feea647ae9748b61ab219362855cd38d25"
+        },
+        {
+          "release": "0.6.1",
+          "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-policy.schema.json",
+          "digest": "sha256:62804b5757dd1f1e961f4bc97e4f6f8be6f92153691aac5a23e3fd68b5f41300"
+        },
+        {
+          "release": "0.6.2",
+          "schema": "https://seedspec.dev/releases/0.6.2/schemas/module-policy.schema.json",
+          "digest": "sha256:2030a06b497458cd1633a9a39aa12ce3d140de0442419d4212b3f293efed60cb"
+        },
+        {
+          "release": "0.6.3",
+          "schema": "https://seedspec.dev/releases/0.6.3/schemas/module-policy.schema.json",
+          "digest": "sha256:d3f01b832070712f501e33aa6102bca5f8f2551566477741fc23d306e64d600f"
+        }
+      ],
+      "format_key": true,
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "dev.seedspec.reference",
+      "versions": [
+        "0.2"
+      ],
+      "types": [
+        "reference"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-reference.schema.json",
+      "schema_digest": "sha256:e0e5b11cf47673c9bdae7fe5df6c211b7808ba966843edee090221ac8778fca5",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-reference.schema.json",
+          "digest": "sha256:c0b3dfec0ce9038ea6fd60aac797484eb23ce5bb3d047c1eb42d1886753c4439"
+        },
+        {
+          "release": "0.6.1",
+          "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-reference.schema.json",
+          "digest": "sha256:75333066f1dd1c4ffa6a4385fb8517bc52359e0d80a5a91407892df9be47d71b"
+        },
+        {
+          "release": "0.6.2",
+          "schema": "https://seedspec.dev/releases/0.6.2/schemas/module-reference.schema.json",
+          "digest": "sha256:e00e4ac2369ea1caa2a381c5b0784153a658d5e2b2f299da0dc7f65d02cc0c05"
+        },
+        {
+          "release": "0.6.3",
+          "schema": "https://seedspec.dev/releases/0.6.3/schemas/module-reference.schema.json",
+          "digest": "sha256:837ed7eb1dce98d6c813c156ec0fde0dcbb6b59778e5a3afa0db05302feac568"
+        }
+      ],
+      "format_key": true,
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "dev.seedspec.implementation-profile",
+      "versions": [
+        "0.2"
+      ],
+      "types": [
+        "implementation-profile"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-implementation-profile.schema.json",
+      "schema_digest": "sha256:6b9760c0d66afe0d666afeaf4784f5633eb7ef55d9bf45ffb5c7abf84ee0ae94",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-implementation-profile.schema.json",
+          "digest": "sha256:952121d625ab7db4d397e8e77b229de12e14f8f799c25b7b1f252b6c14247c17"
+        },
+        {
+          "release": "0.6.1",
+          "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-implementation-profile.schema.json",
+          "digest": "sha256:14cd96ee8c2acdba33fc3d79bd3772fea569b5339814d75481a93e690264cc4b"
+        },
+        {
+          "release": "0.6.2",
+          "schema": "https://seedspec.dev/releases/0.6.2/schemas/module-implementation-profile.schema.json",
+          "digest": "sha256:decc2042b7b633063cd33608bcd5346a0c668980295eaecc3c6053128a50ace9"
+        },
+        {
+          "release": "0.6.3",
+          "schema": "https://seedspec.dev/releases/0.6.3/schemas/module-implementation-profile.schema.json",
+          "digest": "sha256:658db3fdfa305302e4f54e8312ad7f32acd49af50c30489422991acba40d2fbd"
+        }
+      ],
+      "format_key": true,
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "dev.seedspec.design",
+      "versions": [
+        "0.1"
+      ],
+      "types": [
+        "design"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-design.schema.json",
+      "schema_digest": "sha256:13a17b62f660452a27d21f4faeb5d20b9cbd9ccaeb0299b71a96a8d297367fad",
+      "previous_schemas": [
+        {
+          "release": "0.6.0",
+          "schema": "https://seedspec.dev/releases/0.6.0/schemas/module-design.schema.json",
+          "digest": "sha256:4eba41fa8993955f5ffe34a26a9f8af110f7d5085fea3bed886f41aea36ef65b"
+        },
+        {
+          "release": "0.6.1",
+          "schema": "https://seedspec.dev/releases/0.6.1/schemas/module-design.schema.json",
+          "digest": "sha256:ef9ffc85c3dd075e0f8a746d97ab6466111864f7c60209f80405fd1eb1187472"
+        },
+        {
+          "release": "0.6.2",
+          "schema": "https://seedspec.dev/releases/0.6.2/schemas/module-design.schema.json",
+          "digest": "sha256:54337062531650cbc79b968bd3a1ad46760c80cc7c8068e1d01f4ebfbd2932f2"
+        },
+        {
+          "release": "0.6.3",
+          "schema": "https://seedspec.dev/releases/0.6.3/schemas/module-design.schema.json",
+          "digest": "sha256:9a246bf4b818184ab4226110e71c35bb7f82a469109d4df841d647a4cab7ac1b"
+        }
+      ],
+      "data_schema": "https://seedspec.dev/releases/0.7.0/schemas/design-tokens-dtcg-2025.10.schema.json",
+      "data_schema_digest": "sha256:873e26a4d98980ff191d7ac64accce2d9d0997d558915939aa6ce0a02bb61e8f",
+      "format_key": true,
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "dev.seedspec.asset",
+      "versions": [
+        "0.1"
+      ],
+      "types": [
+        "asset"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-asset.schema.json",
+      "schema_digest": "sha256:5702c556379b09c6fccc0a6a41daa9d88dbca88cdf4e1b28545d522eed663c5b",
+      "format_key": true,
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "dev.seedspec.fixture",
+      "versions": [
+        "0.1"
+      ],
+      "types": [
+        "fixture"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-fixture.schema.json",
+      "schema_digest": "sha256:351c576156e261b0c76bec4ada30d1de22afc89e342f52d4fc6453534a98ae3c",
+      "format_key": true,
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "dev.seedspec.connection",
+      "versions": [
+        "0.1"
+      ],
+      "types": [
+        "connection"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-connection.schema.json",
+      "schema_digest": "sha256:60d57a6013cead9ed1dd867ebe89a4596d9836c1f15f4f10e0811dcfd4b86e59",
+      "format_key": true,
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "dev.seedspec.environment",
+      "versions": [
+        "0.1"
+      ],
+      "types": [
+        "environment"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-environment.schema.json",
+      "schema_digest": "sha256:1b432e6c33e1fd6df684db38b3b65078ab4e626a050c4f209bfedd083927f1c6",
+      "format_key": true,
+      "invalid_policy": "read-only"
+    },
+    {
+      "id": "dev.seedspec.dependency",
+      "versions": [
+        "0.1"
+      ],
+      "types": [
+        "dependency"
+      ],
+      "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-dependency.schema.json",
+      "schema_digest": "sha256:630c144c3579c190f9d03627e0fd6d24bdf51c07ef230b1936b7741dd158b654",
+      "format_key": true,
+      "invalid_policy": "read-only"
+    }
+  ]
+}

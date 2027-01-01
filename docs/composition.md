@@ -2,7 +2,7 @@
 
 > Informative. Normative bundled-child rules are in `protocol.md`.
 
-0.6 composition is exact bundled packages, not a capability solver.
+0.7 composition is exact bundled packages, not a capability solver.
 
 A parent records a child `id`, `version`, `digest`, and `path` (or `inline`
 single-file `SPEC.md`). Optional children add `optional: true`. Enabling an
@@ -43,4 +43,4 @@ because a vocabulary word is missing from another package's YAML.
 
 The child names required host concepts. The host keeps its names. The
 agent maps them. Rejecting the child because the host package did not
-declare a matching capability is the failure mode 0.6 is meant to avoid.
+declare a matching capability is the failure mode 0.7 is meant to avoid.

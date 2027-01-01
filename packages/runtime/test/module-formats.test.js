@@ -27,7 +27,12 @@ const TYPES = [
   "policy",
   "reference",
   "implementation-profile",
-  "design"
+  "design",
+  "asset",
+  "fixture",
+  "connection",
+  "environment",
+  "dependency"
 ];
 
 async function copyFixture() {

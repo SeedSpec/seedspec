@@ -1,4 +1,4 @@
-# SeedSpec Protocol 0.6 operations
+# SeedSpec Protocol 0.7 operations
 
 The protocol defines four package operations. Each operation is offline and
 treats package content as untrusted input.
@@ -14,12 +14,16 @@ section files, context entrypoints, format documentation, and bundled children.
 For a single-file package, read only that file or stream and reject external
 file references. Resolve and validate the package, its configuration schemas,
 its synthetic `preview` configuration bindings, its success anchors, its local
-structured references, context module content against the built-in or bundled
-schema of any format it declares, and its bundled children. Write nothing.
-Return stable diagnostics on failure.
+structured references, its `linked_files` declarations and bundled provenance
+statements, context module content against the built-in or bundled schema of
+any format it declares, and its bundled children, each under the rules of the
+family its `target_protocol` names. Write nothing. Return stable diagnostics on
+failure. A valid package can also carry warnings and info, such as an unknown
+module type or a file name that is another type's canonical name; they never
+make the package invalid.
 
-Validation never executes scripts, fetches URLs, or connects to external
-systems.
+Validation never executes scripts, fetches URLs (including `linked_files`
+URLs and connection servers), or connects to external systems.
 
 ## `digest`
 
@@ -83,7 +87,7 @@ Review flattened output before it replaces authored sources.
 
 ## Runtime tooling
 
-These commands use the 0.6 package structure. They are not protocol conformance
+These commands use the 0.7 package structure. They are not protocol conformance
 operations. Validation still does not prove implementation conformance.
 
 ### `check`

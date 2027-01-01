@@ -30,7 +30,13 @@ export {
   runBundledConformanceSuite,
   runConformanceSuite
 } from "./conformance.js";
-export { flattenPackage, validatePackage, validateSpecSource } from "./validate.js";
+export {
+  collectDiagnostics,
+  flattenPackage,
+  formatDiagnostics,
+  validatePackage,
+  validateSpecSource
+} from "./validate.js";
 export {
   formatModuleFormats,
   loadBuiltInFormats,

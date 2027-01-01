@@ -1,11 +1,11 @@
 {
-  "release_version": "0.6.3",
-  "protocol_family": "0.6",
+  "release_version": "0.7.0",
+  "protocol_family": "0.7",
   "status": "experimental",
-  "conformance_suite_version": "0.6.3",
+  "conformance_suite_version": "0.7.0",
   "schema_urls": {
-    "exact": "https://seedspec.dev/releases/0.6.3/schemas/",
-    "family_alias": "https://seedspec.dev/schemas/v0.6/"
+    "exact": "https://seedspec.dev/releases/0.7.0/schemas/",
+    "family_alias": "https://seedspec.dev/schemas/v0.7/"
   },
   "packages": [
     "@seedspec/protocol",

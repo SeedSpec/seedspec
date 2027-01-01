@@ -1,4 +1,4 @@
-# SeedSpec language 0.6
+# SeedSpec language 0.7
 
 SeedSpec packages combine authored specification prose with optional structured
 declarations. The prose preserves intent for any capable reader. The structure
@@ -52,7 +52,10 @@ not absorb the child's declarations.
 - Tasks provide ordered implementation guidance.
 - Context modules provide addressable supporting material, either by package
   path or inline.
+- A context module's type and file name are the author's hints; a consumer
+  judges the content.
 - Implementation profiles are selectable context modules.
+- Linked files pin external files by digest instead of including them.
 - Formats describe optional deeper interpretation of context.
 - Extensions isolate experimental data from protocol-owned fields.
 

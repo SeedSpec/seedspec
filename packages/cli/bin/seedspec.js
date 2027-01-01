@@ -8,9 +8,11 @@ import {
   applyProjectUpdates,
   checkPackage,
   conformanceSuiteVersion,
+  collectDiagnostics,
   createLock,
   flattenPackage,
   formatCheck,
+  formatDiagnostics,
   formatConformanceResult,
   formatContents,
   formatError,
@@ -504,6 +506,7 @@ async function run() {
         + `Protocol: ${record.manifest.target_protocol ?? protocolVersion}\n`
         + `Digest: ${record.digest}\n`
         + formatModuleFormats(record.moduleFormats).map((line) => `${line}\n`).join("")
+        + formatDiagnostics(collectDiagnostics(record), record.manifest.id).map((line) => `${line}\n`).join("")
         + formatContents(contents, { verbose: options.has("verbose") }).map((line) => `${line}\n`).join("")
       );
       return;

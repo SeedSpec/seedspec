@@ -402,6 +402,7 @@ context_modules:
   const invalid = await workspace();
   await put(invalid, "SPEC.md", `---
 ${minimumFrontmatter("invalid-profile")}
+target_protocol: "0.6"
 context_modules:
   - id: profile
     type: implementation-profile
