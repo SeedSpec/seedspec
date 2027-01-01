@@ -374,7 +374,7 @@
         "environment"
       ],
       "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-environment.schema.json",
-      "schema_digest": "sha256:075739e83472c6df02d7efe1d61ec051e275b16d7d1fb17ecaa1d55242561ace",
+      "schema_digest": "sha256:863b6ac7d87cbb4059d6430d2e74b19828bcd60e6170f4f642dfeb46c5719802",
       "format_key": true,
       "invalid_policy": "read-only"
     },

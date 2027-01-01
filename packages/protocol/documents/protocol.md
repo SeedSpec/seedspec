@@ -798,13 +798,28 @@ for them; validation cannot check the Markdown body.
 
 An environment module says what must be installed on the machine that builds,
 tests, or runs the realization. `needs` lists requirements neutrally: `os`,
-`arch`, `toolchains` with versions, `system_packages`, `services`, and
-`hardware`. `files` points at definitions in existing standards beside the
+`arch`, `toolchains` with versions, `system_packages`, `services`, `host`, and
+`hardware`. `host` has the shape of the Dev Container `hostRequirements`, so
+a Dev Container's value can be copied as it is: `cpus` (an integer, at least
+1), `memory` and `storage` (a whole number of bytes, or with a lower-case unit
+`tb`, `gb`, `mb`, or `kb`, such as `"8gb"` or `"512mb"`), and `gpu` (`true`,
+`false`, `"optional"`, or an object with `cores` and `memory`). These are
+hints, like the rest of `needs`; `hardware` stays for requirements in words,
+such as a GPU with Vulkan 1.3. `files` points at definitions in existing standards beside the
 module, each with its `standard`: `devcontainer` (the suggested default, which
 can wrap a Dockerfile or a Compose file), `dockerfile`, `containerfile`,
 `compose`, `nix-flake`, `devbox`, `buildpacks`, `tool-versions`, `mise`, or
 `other`. A prebuilt image is never included: `image` names an entry in
 `linked_files`.
+
+```yaml
+needs:
+  os: [linux]
+  arch: [amd64, arm64]
+  host: { cpus: 4, memory: "8gb", storage: "32gb", gpu: optional }
+  hardware: [A GPU with Vulkan 1.3 when rendering previews]
+image: dev-image
+```
 
 A dependency module says which libraries and packages the code is meant to use,
 for one ecosystem: `ecosystem` (such as `npm`, `rubygems`, `pypi`, `crates`, or
@@ -917,7 +932,8 @@ linked_files:
 Each entry requires `id` (unique in the package), `version` (the exact
 publisher version; a range is invalid), `media_type`, `digest` (`sha256:` of
 the exact bytes a consumer downloads), `size` in bytes, at least one HTTPS URL
-in `urls`, `license` (an SPDX expression), and `source` with `repository` and
+in `urls`, `license` (an SPDX expression such as `MIT` or
+`MIT AND Apache-2.0`, or `NOASSERTION` when the licence is not known), and `source` with `repository` and
 a full `commit`. `name`, `description`, `source.path`, `source.tag`
 (informative; the commit is authoritative), `members`, `provenance`,
 `capabilities`, and `optional` (default `false`) are optional.
@@ -933,6 +949,45 @@ a full `commit`. `name`, `description`, `source.path`, `source.tag`
 - A URL lists the real release address. It may require access, but it must
   not carry credentials or signed or expiring tokens. Validation rejects a URL
   with user information; it cannot detect a token in a query.
+
+An OCI container image is linked by its image index, the document a registry
+serves for a multi-platform image, so one entry covers every platform. Its
+`media_type` is `application/vnd.oci.image.index.v1+json`, `digest` and `size`
+are those of the index document itself, and the URL names the manifest by
+that digest, `https://<registry>/v2/<repository>/manifests/sha256:<digest>`,
+never by a tag, because a tag can move. An environment module points at it
+with `image`:
+
+```yaml
+linked_files:
+  - id: dev-image
+    name: Prebuilt development image
+    version: "2027.01.1"
+    media_type: application/vnd.oci.image.index.v1+json
+    digest: sha256:<64 lowercase hex of the index document>
+    size: 1609
+    urls:
+      - https://ghcr.io/v2/example/deal-card-dev/manifests/sha256:<same 64 hex>
+    license: MIT AND Apache-2.0
+    source:
+      repository: https://github.com/example/deal-card
+      commit: <full 40- or 64-hex commit id>
+      path: .devcontainer
+```
+
+```markdown
+---
+name: dev
+description: The build machine, prebuilt as an image.
+format: dev.seedspec.environment/0.1
+image: dev-image
+---
+```
+
+A consumer fetches the index with an `Accept` header for the index media type,
+checks its size and digest, and then resolves the platform manifest and layers
+by the digests the index names, so every byte it runs is pinned by the one
+digest in the package.
 
 Validation checks syntax and local references only. It never fetches a URL.
 The package digest covers the declarations, so a pin cannot change without

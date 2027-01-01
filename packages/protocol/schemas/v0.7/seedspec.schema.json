@@ -1098,7 +1098,7 @@
         },
         "license": {
           "$ref": "#/$defs/nonEmptyString",
-          "description": "SPDX license expression."
+          "description": "SPDX license expression, such as MIT or MIT AND Apache-2.0, or NOASSERTION when the licence is not known."
         },
         "source": {
           "type": "object",

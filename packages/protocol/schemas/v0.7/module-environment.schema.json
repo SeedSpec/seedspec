@@ -141,6 +141,56 @@
             }
           }
         },
+        "host": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Host hardware the author expects, as hints, in the shape of the Dev Container hostRequirements (containers.dev, devContainer.base.schema.json at commit d424cc15). A Dev Container's hostRequirements can be copied here as it is. needs.hardware stays for requirements these fields cannot say.",
+          "properties": {
+            "cpus": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Number of CPUs."
+            },
+            "memory": {
+              "type": "string",
+              "pattern": "^\\d+([tgmk]b)?$",
+              "description": "Memory: a whole number of bytes, or with a unit tb, gb, mb or kb, such as 8gb or 512mb."
+            },
+            "storage": {
+              "type": "string",
+              "pattern": "^\\d+([tgmk]b)?$",
+              "description": "Disk space: a whole number of bytes, or with a unit tb, gb, mb or kb, such as 32gb."
+            },
+            "gpu": {
+              "description": "Whether a GPU is needed: true, false, \"optional\", or an object with the cores and memory it needs.",
+              "oneOf": [
+                {
+                  "enum": [
+                    true,
+                    false,
+                    "optional"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "cores": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "Number of GPU cores."
+                    },
+                    "memory": {
+                      "type": "string",
+                      "pattern": "^\\d+([tgmk]b)?$",
+                      "description": "GPU memory, with the same units as memory."
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
         "hardware": {
           "type": "array",
           "uniqueItems": true,
@@ -150,7 +200,7 @@
             "minLength": 1,
             "maxLength": 200
           },
-          "description": "Hardware in words, such as a GPU with Vulkan 1.3 or 16 GB of memory."
+          "description": "Hardware in words, such as a GPU with Vulkan 1.3. Use host for CPU, memory, storage and GPU counts."
         }
       }
     },

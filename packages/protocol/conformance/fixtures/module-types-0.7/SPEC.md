@@ -46,7 +46,7 @@ linked_files:
     media_type: application/vnd.oci.image.index.v1+json
     digest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
     size: 1024
-    urls: [https://ghcr.io/v2/example/deal-card-dev/manifests/2027.01.1]
+    urls: [https://ghcr.io/v2/example/deal-card-dev/manifests/sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]
     license: MIT
     source:
       repository: https://github.com/example/deal-card

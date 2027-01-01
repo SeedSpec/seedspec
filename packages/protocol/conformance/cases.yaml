@@ -632,6 +632,31 @@ cases:
       result: fail
       code: MODULE_FORMAT_INVALID
 
+  - id: validate-environment-host-requirements
+    description: needs.host takes the Dev Container hostRequirements shape (cpus, memory, storage, gpu as true, false, optional or an object); an OCI image index is linked by digest; a licence may be an SPDX AND expression or NOASSERTION.
+    operation: validate
+    package: fixtures/environment-host-0.7
+    expect:
+      result: pass
+      warnings: []
+      info: []
+
+  - id: reject-environment-host-bad-unit
+    description: Host memory and storage use the Dev Container units tb, gb, mb or kb in lower case.
+    operation: validate
+    package: fixtures/invalid-environment-host-unit-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-environment-host-gpu-shape
+    description: A GPU requirement is true, false, optional, or an object with only cores and memory.
+    operation: validate
+    package: fixtures/invalid-environment-host-gpu-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
   - id: reject-environment-missing-file
     description: Every environment file must exist under the module root.
     operation: validate

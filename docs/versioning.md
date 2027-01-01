@@ -83,6 +83,8 @@ No field was removed or made required.
   module directory name, so behaviors can sit in grouping or descriptively
   named directories. Nothing else changed. A skill's `name` still equals its
   directory name, because Agent Skills requires it.
+- `dev.seedspec.environment` `needs.host` takes the Dev Container
+  `hostRequirements` shape (`cpus`, `memory`, `storage`, `gpu`) as hints.
 - A module root may hold dot paths such as `.devcontainer/devcontainer.json`.
   They are refused elsewhere, and validation counts them in the content report.
 - Built-in formats add `dev.seedspec.asset`, `.fixture`, `.connection`,

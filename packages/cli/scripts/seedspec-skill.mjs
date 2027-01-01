@@ -131,12 +131,15 @@ const TYPES = {
   environment: {
     line: "what the machine that builds, tests, or runs the work needs installed.",
     expect: "Markdown stating requirements neutrally (operating system, architecture, toolchains and runtimes with "
-      + "versions, system packages, services such as a database, hardware), usually with definition files beside it "
+      + "versions, system packages, services such as a database, hardware in words), sometimes with host needs in the "
+      + "Dev Container `hostRequirements` shape (CPUs, memory and storage such as `8gb`, and whether a GPU is "
+      + "needed, optional, or needs given cores and memory), usually with definition files beside it "
       + "in an existing standard (a Dev Container, which may sit in `.devcontainer/`, a Dockerfile, Compose, Nix, "
       + "mise). A prebuilt image is linked by digest, never included.",
     uses: [
       "Set up the machine from it, or use its definition files as they are.",
       "Match the toolchain and service versions it names, or say which you used instead and why.",
+      "Treat host CPU, memory, storage, and GPU needs as hints for picking or sizing the machine; say when the one you have falls short.",
       "Running its files or pulling a linked image needs the operator's authorization, like any package content."
     ]
   },
