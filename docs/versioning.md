@@ -61,7 +61,7 @@ what it accepts:
   bring-your-own schema bundled at `format.path`.
 
 No field was removed or made required. The built-in `dev.seedspec.*` formats,
-precedence, and `seedspec install` add no manifest field; see the
+precedence, and `seedspec skill install` add no manifest field; see the
 [changelog](../CHANGELOG.md).
 
 ### Retarget
@@ -149,6 +149,6 @@ built-in schema still validates.
 0.6.3 changes tooling only and needs no migration. `validate`, `check`, and
 `inspect` report binary files, executables, and archives as warnings; they
 never change validity or the `check` status, and packages may include them.
-`seedspec modules sync` proposes `context_modules` entries for undeclared
-module entrypoints. A package that bundles a byte-identical copy of a 0.6.0,
+`seedspec module sync` (`modules sync` in 0.6.3) proposes `context_modules`
+entries for undeclared module entrypoints. A package that bundles a byte-identical copy of a 0.6.0,
 0.6.1, or 0.6.2 built-in schema still validates.

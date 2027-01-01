@@ -1,0 +1,58 @@
+{
+  "install_lock_version": 1,
+  "packages": {
+    "study-cards": {
+      "bundled": [
+        {
+          "digest": "sha256:23cb148d7fe3d900ebc9c1507e721b4a60977965f82f1e962745d5597107201f",
+          "id": "print-kit",
+          "version": "1.2.0"
+        }
+      ],
+      "digest": "sha256:82d7c266417f5cba9cc531b8f8f27de9b7c7a3c3428d9875529b9085d3d6fc41",
+      "harnesses": [
+        "claude-code",
+        "codex"
+      ],
+      "skills": {
+        "answers-upright": {
+          "digest": "sha256:2e2555518add9c7108eb732160009bffd7751b11b7b9695a6a32d266f1cedf15",
+          "kind": "generated",
+          "module": "answers-upright",
+          "type": "behavior"
+        },
+        "print-kit-paper-sizes": {
+          "digest": "sha256:5d6c5f3508bea7fbc5ac9b2ae17cc8b3f3e17f007a5a1b7b997fb8902e3d8fe0",
+          "kind": "generated",
+          "module": "paper-sizes",
+          "package": "print-kit",
+          "type": "reference"
+        },
+        "print-kit-print-pdf": {
+          "digest": "sha256:98ccb8c809e4488ecb6f58c5f1adf8aaae70f717241db4a9f944d413eb5ce99b",
+          "kind": "copied",
+          "module": "print-pdf",
+          "package": "print-kit",
+          "type": "skill"
+        },
+        "study-cards-decisions": {
+          "digest": "sha256:ed289a1321f141c29b220017bb4670c7d34c58f182af50043379ed5ff46cab86",
+          "kind": "generated",
+          "module": "decisions",
+          "type": "intent"
+        }
+      },
+      "skipped": [
+        {
+          "module": "bleed-margins",
+          "overridden": true,
+          "package": "print-kit",
+          "reason": "overridden by the owner: Cards are cut by hand from plain A4, so pages have no bleed.",
+          "type": "behavior"
+        }
+      ],
+      "source": "../package",
+      "version": "1.0.0"
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "install_lock_version": 1,
+  "packages": {
+    "study-cards": {
+      "bundled": [],
+      "digest": "sha256:2682e644182833bf28598b8ebe1ac7846b9471d6f4eb38d84dee2119b9592088",
+      "harnesses": [
+        "agents"
+      ],
+      "skills": {
+        "card-text-fits": {
+          "digest": "sha256:8bd1ef3ea477329cc0b4920e9f203bd8c0f4843d59ea4b5cd71ff44dea3a93f5",
+          "kind": "generated",
+          "module": "card-text-fits",
+          "type": "behavior"
+        },
+        "design-brand": {
+          "digest": "sha256:fca8e4309c18aed659acc1f407f17accc762b56c8babdd0541cb299f7ad65ec4",
+          "kind": "generated",
+          "module": "brand",
+          "type": "design"
+        },
+        "print-cards": {
+          "digest": "sha256:c377d57adca05e696f521cc236821ffb79e3733853d3ca7bcfe396de2cdcec4b",
+          "kind": "copied",
+          "module": "print-cards",
+          "type": "skill"
+        },
+        "printer-notes": {
+          "digest": "sha256:a8d938ec4d43b97d957c0c004d3babb0d159d5ad4f492457f83093f409dd0b91",
+          "kind": "generated",
+          "module": "printer-notes",
+          "type": "reference"
+        },
+        "short-edge-study-card-backs": {
+          "digest": "sha256:2e13fd23c81f7f9a9feaaeca7bd90e66aecd879ed29819047669e4893d8e324e",
+          "kind": "generated",
+          "module": "short-edge-study-card-backs",
+          "type": "behavior"
+        },
+        "study-cards-decisions": {
+          "digest": "sha256:c10880b64864b71bc20831d7a219a1060fa366c5497d10d686c7f3a2f88e5f68",
+          "kind": "generated",
+          "module": "decisions",
+          "type": "intent"
+        }
+      },
+      "skipped": [
+        {
+          "module": "workspace-rules",
+          "reason": "policy needs always-on rules or OS controls, not an on-demand skill",
+          "type": "policy"
+        },
+        {
+          "module": "acceptance",
+          "reason": "evaluation checks belong to an independent runner, not the builder",
+          "type": "evaluation"
+        },
+        {
+          "module": "pdf-profile",
+          "reason": "implementation profiles are selected as project state",
+          "type": "implementation-profile"
+        }
+      ],
+      "source": "../package",
+      "version": "0.3.0"
+    }
+  }
+}

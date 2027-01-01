@@ -123,17 +123,18 @@ experimental and untested.
 
 ## Without native support
 
-An installer can turn skills, behaviors, references, and design modules
-into Agent Skills for an agent that has no SeedSpec harness. The agent then
-sees the outcome, the recovery steps, and the design values, but:
+An agent with no SeedSpec harness reads the package directly. The static
+`seedspec` skill (`seedspec skill install --seedspec`) tells it what a package
+is, what each module type usually holds, and which commands list and read
+modules (`seedspec module list`, `seedspec module show`). Only skill modules
+are installed as skills, and only by name (`seedspec skill install <package>
+<module>`). Other types are not turned into skills: the agent reads them where
+they are and decides how to use them. Without a harness:
 
 - nothing judges the delivery independently, so the agent checks its own work;
-- `strength` and `applies-when` become plain advice;
-- the owner's intent becomes a decisions skill the agent must choose to open,
-  not always-on context; vendor modules the owner's intent `overrides` are
-  not installed;
-- `## Judge` is never copied, and evaluation, policy, and
-  implementation-profile modules are not installed.
+- `strength` and `applies-when` are advice the agent chooses to follow;
+- nothing runs evaluations outside the builder's reach or enforces policies;
+- precedence and owner overrides are the agent's to apply.
 
 The implementing agent reads module content and judges it for itself.
 Visibility is not mutation, installation, or execution. Non-primary

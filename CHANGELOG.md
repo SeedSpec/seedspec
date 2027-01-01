@@ -5,6 +5,77 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
+## 0.6.4 — Unreleased
+
+Experimental. Tooling only: no field, type, format version, or validity
+changes, and every package keeps its digest. `seedspec install` is removed.
+
+### The SeedSpec skill
+
+- `seedspec skill install --seedspec` installs `seedspec`, a static skill
+  shipped in the CLI that tells an agent how to use a SeedSpec package:
+  `SPEC.md` is the authority; the structure pattern; precedence and owner
+  overrides; that type and file name are the author's hints; what each
+  module type usually holds, stated as expectations, not rules; a working
+  order; the CLI toolbox with example commands; how to install the package's
+  own skill modules; the untrusted-content rule; and a pointer to
+  `seedspec-engineer`. It names types, never file names.
+- `SKILL.md` stays short. `references/module-types.md` has the per-type
+  detail and `references/spec-md.md` the `SPEC.md` field guide. Both are
+  generated from the release's module type list and formats by
+  `npm run skill:seedspec`; a test fails when the shipped files drift.
+- `seedspec skill` prints it. It replaces the `implement-seedspec` skill,
+  whose rules (run `seedspec check`; your own judgment is not evidence) it
+  carries.
+
+### Installing skills
+
+- `seedspec skill install <package> <module>...` copies only the skill
+  modules you name. A bundled skill is `<bundled-package>/<module>` and keeps
+  its package id prefix. Other module types are refused, as are skills the
+  owner overrides (with the owner's reason) and skills in optional bundled
+  packages that `.seedspec/project.yaml` does not enable. With no module
+  named, it lists the package's skill modules and writes nothing.
+- `--all-skills` installs every allowed skill module after printing the
+  count and the list; it asks on a terminal and needs `--yes` elsewhere.
+- Installs are additive. `seedspec skill list`, `verify`, `sync`, and
+  `remove` work from `.seedspec/install-lock.json`; `sync` never deletes, and
+  `remove` deletes only what it names (asking on a terminal; `--all` needs
+  `--yes` off one). `seedspec skill remove --seedspec` removes the
+  `seedspec` skill.
+- No command writes a skill for a behavior, reference, design, intent,
+  evaluation, policy, or implementation-profile module any more: a package
+  can carry hundreds of them, and the agent reads them in place.
+
+### Removed: `seedspec install`
+
+- `seedspec install`, `install verify`, and `install sync` are removed, with
+  no alias. Use `seedspec skill install`, `skill verify`, and `skill sync`.
+- A lock written by 0.6.3 or earlier keeps working. Its skill modules are
+  refreshed and produce the same bytes. Its generated behavior, reference,
+  design, and intent skills stay on disk and in the lock; `skill verify` and
+  `skill sync` list each as no longer produced, with the
+  `seedspec skill remove <package> <skill>` command that removes it.
+
+### Navigating modules
+
+- Add `seedspec module list <package> [--type <type>] [--stage <stage>]`:
+  every context module, bundled ones included, grouped by type with counts,
+  with ref, path, format, stages, and description.
+- Add `seedspec module show <package> <module>`: the module's declaration,
+  the files beside its entrypoint, and the entrypoint Markdown.
+- Add `seedspec module verify <package> [<module>]`: the package digest and
+  each module's format status.
+- `seedspec modules sync` is now `seedspec module sync`; `modules` keeps
+  working as an alias.
+- The runtime exports `listModules`, `showModule`, `verifyModules`,
+  `collectModules`, `moduleTypeFromWord`, `MODULE_TYPES`, `planSkills`,
+  `packageSkills`, `installSkills`, `listPackageSkills`,
+  `listInstalledSkills`, `removeSkills`, `syncSkills`, `verifySkills`,
+  `installSeedSpecSkill`, `removeSeedSpecSkill`, and their formatters.
+  `installPackage`, `planInstall`, `syncInstall`, `verifyInstall`, and
+  `formatInstall` are removed.
+
 ## 0.6.3 — 2027-01-01
 
 | Surface | Version |

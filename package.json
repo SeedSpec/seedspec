@@ -14,11 +14,12 @@
     "release:pack": "npm pack --workspace @seedspec/protocol --dry-run && npm pack --workspace @seedspec/runtime --dry-run && npm pack --workspace @seedspec/cli --dry-run",
     "audit:surface": "node ./.agents/skills/audit-seedspec-surface/scripts/scan-surface.mjs",
     "check:names": "node ./scripts/check-clean-names.mjs",
-    "lint": "eslint packages/protocol/src packages/runtime/src packages/runtime/test packages/cli/bin packages/cli/test scripts eslint.config.js",
+    "lint": "eslint packages/protocol/src packages/runtime/src packages/runtime/test packages/cli/bin packages/cli/scripts packages/cli/test scripts eslint.config.js",
     "typecheck": "tsc -p tsconfig.json",
     "validate:fixtures": "node ./packages/cli/bin/seedspec.js validate ./packages/protocol/conformance/fixtures/minimum && node ./packages/cli/bin/seedspec.js validate ./packages/protocol/conformance/fixtures/merged-sections",
     "check": "npm run audit:surface && npm run release:verify && npm run check:names && npm run lint && npm run typecheck && npm test && npm run test --workspace @seedspec/cli && npm run validate:fixtures && npm run conformance",
-    "conformance": "node ./packages/cli/bin/seedspec.js conformance ./packages/protocol/conformance/cases.yaml"
+    "conformance": "node ./packages/cli/bin/seedspec.js conformance ./packages/protocol/conformance/cases.yaml",
+    "skill:seedspec": "node ./packages/cli/scripts/seedspec-skill.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -207,7 +207,8 @@ test("init, skill, and project are runtime tooling", async () => {
   assert.doesNotMatch(spec, /^kind:/mu);
 
   const skill = await execute(process.execPath, [cli.pathname, "skill"]);
-  assert.match(skill.stdout, /Do not certify verification/u);
+  assert.match(skill.stdout, /^---\nname: seedspec\n/u);
+  assert.match(skill.stdout, /Your own judgment is never check\s+evidence/u);
 
   const workspaceRoot = await mkdtemp(path.join(os.tmpdir(), "seedspec-cli-project-"));
   const projectFile = path.join(workspaceRoot, ".seedspec", "project.yaml");

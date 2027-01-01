@@ -141,5 +141,5 @@ test("init points at modules sync when context-modules/ has entrypoints", async 
   const root = await mkdtemp(path.join(os.tmpdir(), "seedspec-cli-init-sync-"));
   await write(root, "context-modules/retry/BEHAVIOR.md", "---\nname: retry\ndescription: Retry.\n---\n# Retry\n");
   const { stdout } = await seedspec("init", root, "--id", "started");
-  assert.match(stdout, /Found 1 module entrypoint\(s\) under context-modules\/; run seedspec modules sync/u);
+  assert.match(stdout, /Found 1 module entrypoint\(s\) under context-modules\/; run seedspec module sync/u);
 });
