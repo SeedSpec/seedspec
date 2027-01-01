@@ -2,7 +2,7 @@
 name: seedspec
 description: Read, navigate, and build from a SeedSpec package (a folder or file with SPEC.md and YAML frontmatter). Covers what the package asks for, how precedence works, what each context module type usually holds, and the seedspec CLI commands for listing, reading, validating, and checking it. Use when a project contains a SeedSpec SPEC.md, context-modules/ or bundled-packages/ folders, or skills installed from a SeedSpec.
 metadata:
-  seedspec-protocol: "0.6"
+  seedspec-protocol: "0.7"
 ---
 # Using a SeedSpec
 
@@ -53,6 +53,11 @@ decides. Details and example uses are in
 - **reference**: supporting facts and material; open it when its description matches the need.
 - **implementation-profile**: one way to build the destination; the project selects at most one.
 - **design**: named design values (color, type, spacing, radii, strokes, motion) to use exactly.
+- **asset**: files to place as they are: logos, icons, images, fonts, video, audio.
+- **fixture**: synthetic data for tests, previews, demos, and evaluations.
+- **connection**: an external service the work talks to (an MCP server, an HTTP API, an event stream); the adopter binds it.
+- **environment**: what the machine that builds, tests, or runs the work needs installed.
+- **dependency**: the libraries, packages, and package manager the code is meant to use, for one ecosystem.
 
 You decide how to use each module. Following it, checking against it, and
 turning it into artifacts are all fine: writing tests from behavior modules is
@@ -74,7 +79,7 @@ and never edit a package's modules to make your work pass.
 
 ```bash
 seedspec validate ./pkg                     # is it valid; digest; format status
-seedspec validate ./pkg --verbose           # also list binaries, executables, archives
+seedspec validate ./pkg --verbose           # also list binaries, executables, archives, hidden files
 seedspec inspect ./pkg --json               # resolved manifest, modules, bundled packages
 seedspec module list ./pkg                  # modules by type, with paths and descriptions
 seedspec module list ./pkg --type behavior --stage implementation

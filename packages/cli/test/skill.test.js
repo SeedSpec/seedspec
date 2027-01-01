@@ -407,7 +407,8 @@ test("the seedspec skill is a valid Agent Skill and matches its generator byte f
   assert.equal(frontmatter.name, "seedspec");
   assert.ok(frontmatter.description.length <= 1024);
   for (const link of skill.matchAll(/\]\((references\/[^)]+)\)/gu)) assert.ok(rendered[link[1]], link[1]);
-  for (const type of ["intent", "skill", "behavior", "evaluation", "policy", "reference", "implementation-profile", "design"]) {
+  for (const type of ["intent", "skill", "behavior", "evaluation", "policy", "reference", "implementation-profile", "design",
+    "asset", "fixture", "connection", "environment", "dependency"]) {
     assert.match(skill, new RegExp(`^- \\*\\*${type}\\*\\*: `, "mu"), type);
     assert.match(rendered["references/module-types.md"], new RegExp(`^## ${type}\\n\\nStandard format: \`dev\\.seedspec\\.${type}/`, "mu"), type);
   }

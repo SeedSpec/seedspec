@@ -11,17 +11,25 @@ export const MODULE_TYPES = Object.freeze([
   "policy",
   "reference",
   "implementation-profile",
-  "design"
+  "design",
+  "asset",
+  "fixture",
+  "connection",
+  "environment",
+  "dependency"
 ]);
+const HOST_TYPE = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/u;
 const TYPE_WORDS = new Map([
   ...MODULE_TYPES.flatMap((type) => [[type, type], [`${type}s`, type]]),
   ["policies", "policy"],
   ["profile", "implementation-profile"],
-  ["profiles", "implementation-profile"]
+  ["profiles", "implementation-profile"],
+  ["dependencies", "dependency"]
 ]);
 
 export function moduleTypeFromWord(word) {
-  const type = TYPE_WORDS.get(String(word).toLowerCase());
+  const lower = String(word).toLowerCase();
+  const type = TYPE_WORDS.get(lower) ?? (lower.includes(".") && HOST_TYPE.test(lower) ? lower : undefined);
   if (!type) {
     throw new SeedSpecError(`Unknown module type: ${word} (types: ${MODULE_TYPES.join(", ")})`, {
       code: "UNKNOWN_MODULE_TYPE"

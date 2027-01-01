@@ -28,3 +28,25 @@ test("validate of a 0.6 package reports its own family and no hint diagnostics",
   assert.match(stdout, /^Protocol: 0\.6$/mu);
   assert.doesNotMatch(stdout, /Warning|Info/u);
 });
+
+test("module list --type accepts the 0.7 types, their plurals, and host-defined types", async () => {
+  const list = async (name, type) => JSON.parse((await execute(process.execPath, [
+    cli, "module", "list", fixture(name), "--type", type, "--json"
+  ])).stdout);
+  for (const [type, ids] of [
+    ["asset", ["brand-assets"]],
+    ["fixtures", ["sample-deals", "empty-states"]],
+    ["connection", ["crm"]],
+    ["environments", ["dev"]],
+    ["dependencies", ["libraries"]]
+  ]) {
+    const listing = await list("module-types-0.7", type);
+    assert.deepEqual(listing.modules.map(({ ref }) => ref), ids, type);
+  }
+  const host = await list("host-module-type-0.7", "canvasview.template");
+  assert.equal(host.filters.type, "canvasview.template");
+  assert.deepEqual(host.modules.map(({ ref }) => ref), ["template"]);
+  const typo = await execute(process.execPath, [cli, "module", "list", fixture("module-types-0.7"), "--type", "conection"])
+    .then(() => assert.fail("a misspelled type should fail"), (failure) => failure);
+  assert.match(typo.stderr, /UNKNOWN_MODULE_TYPE/u);
+});

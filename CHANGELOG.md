@@ -105,7 +105,12 @@ site sync. Everything here can still change.
   `hidden_files`, `hidden`, and a `CONTAINS_HIDDEN_FILES` warning. It never
   changes validity.
 - `seedspec repin` re-pins children whose module roots hold dot paths, and
-  `seedspec modules sync` does not look inside dot paths for entrypoints.
+  `seedspec module sync` does not look inside dot paths for entrypoints.
+- The `seedspec` skill's type list and `references/module-types.md` cover the
+  five new types, with what each usually holds and how to use it, and read the
+  built-in types from `canonical_names`. `module list --type` accepts them
+  (and `dependencies`), plus host-defined types such as
+  `canvasview.template`.
 
 ### Conformance
 
