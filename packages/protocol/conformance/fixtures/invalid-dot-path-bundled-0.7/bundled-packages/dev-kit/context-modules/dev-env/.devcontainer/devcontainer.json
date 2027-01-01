@@ -1,0 +1,4 @@
+{
+  "name": "deal-card",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24"
+}

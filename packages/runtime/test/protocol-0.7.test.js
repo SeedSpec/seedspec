@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -9,8 +9,12 @@ import { acceptedProtocolFamilies, familySchemaDirectory } from "@seedspec/proto
 import {
   collectDiagnostics,
   computePackageDigest,
+  contentWarnings,
+  formatContents,
   formatDiagnostics,
   protocolVersion,
+  repinPackage,
+  scanPackageContents,
   validatePackage
 } from "../src/index.js";
 
@@ -203,4 +207,102 @@ context_modules:
   await assert.rejects(validatePackage(root), (error) => (
     error.code === "MODULE_FORMAT_INVALID" && error.details.some((detail) => detail.includes("inline module has no module root"))
   ));
+});
+
+test("a type-mismatch error suggests the format's type only when the declared type is close to it", async () => {
+  await assert.rejects(
+    validatePackage(path.join(fixtures, "invalid-format-type-typo-0.7")),
+    (error) => error.code === "MODULE_FORMAT_TYPE_MISMATCH" && /but has type conection\. Did you mean connection\?$/u.test(error.message)
+  );
+  const root = await workspace();
+  await put(root, "SPEC.md", `---
+id: mismatch
+name: Mismatch
+version: "1.0.0"
+context_modules:
+  - { id: rules, type: policy, description: A policy with a behavior format., path: context-modules/rules/POLICY.md, format: { id: dev.seedspec.behavior } }
+---
+# Mismatch
+`);
+  await put(root, "context-modules/rules/POLICY.md", "# Rules\n");
+  await assert.rejects(
+    validatePackage(root),
+    (error) => error.code === "MODULE_FORMAT_TYPE_MISMATCH" && !error.message.includes("Did you mean")
+  );
+});
+
+test("hidden files are counted, listed with --verbose, and reported as a content warning", async () => {
+  const record = await validatePackage(path.join(fixtures, "dot-paths-0.7"));
+  assert.deepEqual(record.hiddenRoots, ["context-modules/dev-env"]);
+  const contents = await scanPackageContents(record);
+  assert.equal(contents.hidden_files, 2);
+  assert.deepEqual(contents.hidden.map(({ path: file, location }) => [file, location.module]), [
+    ["context-modules/dev-env/.devcontainer/devcontainer.json", "dev-env"],
+    ["context-modules/dev-env/.tool-versions", "dev-env"]
+  ]);
+  assert.deepEqual(contentWarnings(contents).map(({ code, count }) => [code, count]), [["CONTAINS_HIDDEN_FILES", 2]]);
+  assert.deepEqual(formatContents(contents), ["Hidden files (dot paths): 2"]);
+  assert.deepEqual(formatContents(contents, { verbose: true }).slice(1), [
+    "Hidden files:",
+    "  context-modules/dev-env/.devcontainer/devcontainer.json  91 bytes  module dev-env (context-modules/dev-env)",
+    "  context-modules/dev-env/.tool-versions  18 bytes  module dev-env (context-modules/dev-env)"
+  ]);
+  const plain = await scanPackageContents(await validatePackage(path.join(fixtures, "module-types-0.7")));
+  assert.equal(plain.hidden_files, 0);
+  assert.deepEqual(formatContents(plain, { verbose: true }).filter((line) => line.startsWith("Hidden")), []);
+});
+
+test("a module that sits directly in context-modules/ allows no dot paths", async () => {
+  const root = await workspace();
+  await put(root, "SPEC.md", `---
+id: loose
+name: Loose
+version: "1.0.0"
+context_modules:
+  - { id: notes, type: reference, description: Notes., path: context-modules/NOTES.md }
+---
+# Loose
+`);
+  await put(root, "context-modules/NOTES.md", "# Notes\n");
+  await put(root, "context-modules/.cache/notes.json", "{}\n");
+  await assert.rejects(validatePackage(root), {
+    code: "UNSAFE_PACKAGE_CONTENT",
+    message: "Hidden path (dot path) is allowed only inside a context module's directory: context-modules/.cache"
+  });
+});
+
+test("a 0.6 package may bundle a 0.7 child whose module directories hold dot paths", async () => {
+  const root = await workspace();
+  await cp(path.join(fixtures, "dot-paths-0.7"), path.join(root, "bundled-packages", "dev-kit"), { recursive: true });
+  const child = await validatePackage(path.join(root, "bundled-packages", "dev-kit"));
+  await put(root, "SPEC.md", `---
+id: older-parent
+name: Older parent
+version: "1.0.0"
+target_protocol: "0.6"
+bundled_packages:
+  - { id: example.dot-paths, version: "1.0.0", digest: "${child.digest}", path: bundled-packages/dev-kit/SPEC.md }
+---
+# Older parent
+`);
+  const record = await validatePackage(root);
+  assert.deepEqual(record.hiddenRoots, ["bundled-packages/dev-kit/context-modules/dev-env"]);
+  await put(root, "bundled-packages/.cache/index.json", "{}\n");
+  await assert.rejects(validatePackage(root), {
+    code: "UNSAFE_PACKAGE_CONTENT",
+    message: "Package path is not portable ASCII: bundled-packages/.cache"
+  });
+});
+
+test("repin re-pins a child whose module directory holds dot paths", async () => {
+  const root = await workspace();
+  await cp(path.join(fixtures, "dot-paths-bundled-0.7"), root, { recursive: true });
+  await put(root, "bundled-packages/dev-kit/context-modules/dev-env/.tool-versions", "nodejs 24\npnpm 10\npython 3.13\n");
+  await assert.rejects(validatePackage(root), { code: "BUNDLED_PACKAGE_IDENTITY_MISMATCH" });
+  const result = await repinPackage(root);
+  assert.equal(result.status, "repinned");
+  assert.equal((await validatePackage(root)).digest, result.package.digest_after);
+  await put(root, "bundled-packages/dev-kit/.env", "TOKEN=\n");
+  await assert.rejects(repinPackage(root), (error) => error.code === "REPIN_INVALID_RESULT"
+    && error.details.some((line) => line.includes("Hidden path (dot path) is allowed only inside a context module's directory")));
 });

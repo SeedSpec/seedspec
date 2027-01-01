@@ -40,7 +40,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 500,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(?:/[A-Za-z0-9][A-Za-z0-9._-]*)*/?$",
+            "pattern": "^\\.?[A-Za-z0-9][A-Za-z0-9._-]*(?:/\\.?[A-Za-z0-9][A-Za-z0-9._-]*)*/?$",
             "description": "Path relative to the module root. It must stay inside the module root."
           },
           "kind": {

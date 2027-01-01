@@ -714,11 +714,86 @@ cases:
       info: []
 
   - id: validate-0-6-builtin-format-copy-in-0-7
-    description: A 0.7 package may bundle byte-identical 0.6.3 copies of built-in schemas whose format version 0.7 keeps.
+    description: A 0.7 package may bundle a byte-identical 0.6.3 copy of a built-in schema whose format version 0.7 keeps.
     operation: validate
     package: fixtures/builtin-format-copy-0.6-in-0.7
     expect:
       result: pass
+
+  - id: validate-behavior-name-hint
+    description: Under 0.7 a behavior name is a hint; dev.seedspec.behavior 0.4 need not match its directory, and grouping folders work.
+    operation: validate
+    package: fixtures/behavior-name-hint-0.7
+    expect:
+      result: pass
+      warnings: []
+      info: []
+
+  - id: reject-behavior-0-3-in-0-7
+    description: Protocol 0.7 ships dev.seedspec.behavior 0.4; version 0.3 belongs to 0.6.
+    operation: validate
+    package: fixtures/invalid-behavior-0.3-in-0.7
+    expect:
+      result: fail
+      code: UNKNOWN_SEEDSPEC_FORMAT
+
+  - id: validate-no-file-name-hint-for-host-or-unknown-types
+    description: A host-defined or unknown type has no canonical name, so another type's file name raises no MODULE_FILE_NAME_HINT.
+    operation: validate
+    package: fixtures/no-file-name-hint-host-unknown-0.7
+    expect:
+      result: pass
+      warnings: [UNKNOWN_MODULE_TYPE]
+      info: [HOST_MODULE_TYPE]
+
+  - id: reject-format-type-typo
+    description: A type that is not one the declared built-in format lists is invalid, even when it is one edit away.
+    operation: validate
+    package: fixtures/invalid-format-type-typo-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_TYPE_MISMATCH
+
+  - id: validate-dot-paths-in-module-directory
+    description: Under 0.7 a dot path such as .devcontainer/ may sit inside a module's own directory and is covered by the digest.
+    operation: validate
+    package: fixtures/dot-paths-0.7
+    expect:
+      result: pass
+      digest: sha256:899290bd667ab8af906c783b87995900f38312dcad9f63be3d95a02f8efcb469
+      warnings: []
+      info: []
+
+  - id: validate-dot-paths-in-bundled-module-directory
+    description: A bundled child keeps dot paths inside its own module directories.
+    operation: validate
+    package: fixtures/dot-paths-bundled-0.7
+    expect:
+      result: pass
+
+  - id: reject-dot-path-at-package-root
+    description: A dot path at the package root is refused.
+    operation: validate
+    package: fixtures/invalid-dot-path-root-0.7
+    expect:
+      result: fail
+      code: UNSAFE_PACKAGE_CONTENT
+
+  - id: reject-dot-path-outside-module-directory
+    description: A dot path under context-modules/ but outside every module's directory is refused.
+    operation: validate
+    package: fixtures/invalid-dot-path-context-modules-0.7
+    expect:
+      result: fail
+      code: UNSAFE_PACKAGE_CONTENT
+
+  - id: reject-dot-path-under-bundled-packages
+    description: A dot path under bundled-packages/ outside a child's module directories is refused.
+    operation: validate
+    package: fixtures/invalid-dot-path-bundled-0.7
+    expect:
+      result: fail
+      code: UNSAFE_PACKAGE_CONTENT
 
   - id: reject-linked-files-in-0-6
     description: Root linked_files is not a 0.6 field.
@@ -768,3 +843,19 @@ cases:
       result: pass
       warnings: []
       info: []
+
+  - id: reject-behavior-name-mismatch-in-0-6
+    description: Under 0.6 rules dev.seedspec.behavior 0.3 requires the name to equal the module directory name.
+    operation: validate
+    package: fixtures/invalid-behavior-name-0.6
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
+  - id: reject-dot-path-in-0-6
+    description: Under 0.6 rules every dot path is refused, including inside a module's directory.
+    operation: validate
+    package: fixtures/invalid-dot-path-0.6
+    expect:
+      result: fail
+      code: UNSAFE_PACKAGE_CONTENT

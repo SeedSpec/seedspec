@@ -35,7 +35,11 @@ site sync. Everything here can still change.
   `DESIGN.md` and `PROFILE.md` are no longer required: nothing in the design
   or profile formats depends on the file name.
 - A file name that is another type's canonical name validates with a warning
-  (`MODULE_FILE_NAME_HINT`).
+  (`MODULE_FILE_NAME_HINT`). Only built-in types get it: a host-defined or
+  unknown type has no canonical name to compare with.
+- A built-in format declared for a type it does not list is still invalid
+  (`MODULE_FORMAT_TYPE_MISMATCH`). When the type is close to the format's
+  type, the error asks, for example, "Did you mean connection?".
 
 ### New types and formats
 
@@ -46,8 +50,25 @@ site sync. Everything here can still change.
   small. Validation checks that the local files each format names exist under
   the module root, that a connection `server.json` parses, and that an
   environment `image` is a `linked_files` id. It never fetches.
-- Every 0.6 format version is unchanged. `previous_schemas` adds the 0.6.2
-  and 0.6.3 copies, and may now list earlier releases of an earlier family.
+- `dev.seedspec.behavior` moves to `0.4`. A behavior's `name` is a hint and no
+  longer has to equal the module directory name, so behaviors work in
+  grouping directories and descriptively named ones. Nothing else changed.
+  0.7 packages that declare `0.3` are invalid (`UNKNOWN_SEEDSPEC_FORMAT`, with
+  a detail naming `0.4`); 0.6 packages keep `0.3` and its rule. Skills keep the
+  rule, because Agent Skills requires it.
+- Every other 0.6 format version is unchanged. `previous_schemas` adds the
+  0.6.2 and 0.6.3 copies, and may now list earlier releases of an earlier
+  family.
+
+### Dot paths in module roots
+
+- A module root may hold dot paths, such as
+  `context-modules/dev-env/.devcontainer/devcontainer.json`, and the new
+  formats' paths may name them. Dot paths stay invalid at the package root,
+  directly under `context-modules/` or a grouping directory, and under
+  `bundled-packages/` except inside a bundled child's own module roots
+  (`UNSAFE_PACKAGE_CONTENT`). Symbolic links stay invalid. 0.6 and 0.5
+  packages allow no dot paths, as before.
 
 ### Linked files
 
@@ -79,13 +100,21 @@ site sync. Everything here can still change.
   module formats; they never change the exit code.
 - Conformance cases may list the exact `warnings` and `info` codes a package
   tree reports.
+- The content report counts hidden files: `Hidden files (dot paths): 2`, and
+  `--verbose` lists each with its size and module. `inspect --json` adds
+  `hidden_files`, `hidden`, and a `CONTAINS_HIDDEN_FILES` warning. It never
+  changes validity.
+- `seedspec repin` re-pins children whose module roots hold dot paths, and
+  `seedspec modules sync` does not look inside dot paths for entrypoints.
 
 ### Conformance
 
-- Add 29 cases: the five new formats (one valid package, eight invalid), file
-  name hints and the mismatch warning, the required `SKILL.md`, host and
-  unknown types, seven `linked_files` cases, mixed families, a 0.7 package
-  with 0.6.3 schema copies, and six cases that 0.6 packages keep 0.6 rules.
+- Add 40 cases: the five new formats (one valid package, eight invalid), file
+  name hints and the mismatch warning, no hint for host or unknown types, a
+  type typo with a built-in format, the required `SKILL.md`, host and unknown
+  types, behavior names as hints and `0.3` refused under 0.7, five dot-path
+  cases, seven `linked_files` cases, mixed families, a 0.7 package with a
+  0.6.3 schema copy, and eight cases that 0.6 packages keep 0.6 rules.
 - `reject-design-entrypoint` now targets `"0.6"`, the family whose rule it
   tests.
 ## 0.6.4 — Unreleased

@@ -491,7 +491,9 @@ the module as Markdown. Any other type that is not built in is unknown:
 validation accepts it with a warning (`UNKNOWN_MODULE_TYPE`) that names the
 closest built-in type when one is close, so a typo such as `behaviour` still
 surfaces. A module with a host-defined or unknown type cannot declare a
-built-in format (`MODULE_FORMAT_TYPE_MISMATCH`).
+built-in format (`MODULE_FORMAT_TYPE_MISMATCH`); when the type is close to the
+format's type, the error names it, so `conection` with
+`dev.seedspec.connection` asks "Did you mean connection?".
 
 When `path` is used, it points directly to a Markdown entrypoint under
 `context-modules/` in a directory package. Its parent directory is the module
@@ -501,6 +503,17 @@ root. Modules may sit in grouping directories, such as
 or token files, sit under its module root, and the module's Markdown points at
 them by relative path (for example `./code/dialog.jsx`) so a consumer loads them
 only when the Markdown sends it there. Code is material, not a module type.
+
+A module root may hold dot paths (a path segment that starts with `.`), such
+as `context-modules/dev-env/.devcontainer/devcontainer.json`, so material
+whose own standard uses a hidden name travels as it is. Dot paths are invalid
+everywhere else in a package (`UNSAFE_PACKAGE_CONTENT`): at the package root,
+directly under `context-modules/` or a grouping directory, and under
+`bundled-packages/` except inside a bundled child's own module roots. A module
+whose entrypoint sits directly in `context-modules/` has no module root of its
+own and allows none. Dot paths are covered by the digest like any other path,
+and validation reports them in the content report. Symbolic links stay invalid
+everywhere. Packages that target 0.6 or 0.5 allow no dot paths.
 
 Each built-in type has a canonical entrypoint name. The name is singular when
 the module is one thing and plural when it is a set read together, so
@@ -528,9 +541,11 @@ module must use `SKILL.md` (`INVALID_CONTEXT_MODULE_PATH`), because Agent
 Skills defines a skill as a directory that contains `SKILL.md`. No other
 type's rules depend on its file name; the design format's token files and
 generated table are found from the module root and the file's own content.
-When a module's file name is the canonical or accepted name of a different
-type, validation accepts it with a warning (`MODULE_FILE_NAME_HINT`). Names are
-compared without regard to letter case. `module-formats.json` lists the names
+When a module of a built-in type uses a file name that is the canonical or
+accepted name of a different type, validation accepts it with a warning
+(`MODULE_FILE_NAME_HINT`). A host-defined or unknown type has no canonical name
+to compare with, so it gets no file-name warning. Names are compared without
+regard to letter case. `module-formats.json` lists the names
 as `canonical_names`.
 
 When `inline` is used, it contains nonempty Markdown content directly in the
@@ -568,7 +583,7 @@ an unknown format.
 | --- | --- | --- | --- | --- |
 | `dev.seedspec.intent` | `0.2` | `intent` | none | `name`, `description`, `format`, optional `overrides` |
 | `dev.seedspec.skill` | `1` | `skill` | `SKILL.md` | Agent Skills 1 fields |
-| `dev.seedspec.behavior` | `0.3` | `behavior` | none | `name`, `description`, `format`, optional `strength`, `applies-when` |
+| `dev.seedspec.behavior` | `0.4` | `behavior` | none | `name`, `description`, `format`, optional `strength`, `applies-when` |
 | `dev.seedspec.evaluation` | `0.2` | `evaluation` | none | `name`, `description`, `format`, `checks` |
 | `dev.seedspec.policy` | `0.3` | `policy` | none | `name`, `description`, `format`, and policy controls |
 | `dev.seedspec.reference` | `0.2` | `reference` | none | `name`, `description`, `format` |
@@ -580,10 +595,16 @@ an unknown format.
 | `dev.seedspec.environment` | `0.1` | `environment` | none | `name`, `description`, `format`, optional `needs`, `files`, `image` |
 | `dev.seedspec.dependency` | `0.1` | `dependency` | none | `name`, `description`, `format`, optional `ecosystem`, `manager`, `suggested`, `files` |
 
-Protocol 0.7 keeps every 0.6 format version unchanged. What was an entrypoint
-rule of `dev.seedspec.behavior/0.3`, `dev.seedspec.implementation-profile/0.2`,
-and `dev.seedspec.design/0.1` in 0.6 is a canonical-name hint in 0.7; the
-formats' content rules are the same. Every built-in format requires `name` and
+Protocol 0.7 keeps every 0.6 format version unchanged except
+`dev.seedspec.behavior`, which moves from `0.3` to `0.4`: a behavior's `name`
+is a hint, like its file name, and no longer has to equal the module directory
+name, so a behavior can sit in a grouping directory or a descriptively named
+one. Its other rules are the same as `0.3`. A 0.7 package that declares
+`dev.seedspec.behavior/0.3` is invalid (`UNKNOWN_SEEDSPEC_FORMAT`); packages
+that target 0.6 keep `0.3` and its directory-name rule. What was an entrypoint
+rule of `dev.seedspec.implementation-profile/0.2` and `dev.seedspec.design/0.1`
+in 0.6 is a canonical-name hint in 0.7; the formats' content rules are the
+same. Every built-in format requires `name` and
 `description`, so a harness can offer any formatted module as a skill: the
 description always visible, the body loaded on demand.
 
@@ -628,7 +649,8 @@ schema and applies these rules:
 - Entrypoint frontmatter must match the format's schema. Built-in formats other
   than `dev.seedspec.skill` require frontmatter `format: <id>/<version>`, using
   the declared ID. Skills carry no `format` key, and their `name` must equal
-  the module directory name.
+  the module directory name, because Agent Skills requires it. No other
+  built-in format ties `name` to a directory.
 - `dev.seedspec.behavior` content has `## Outcome` and `## Recovery` sections
   and may have `## Known failures` and `## Judge`. Headings inside fenced code
   blocks are not sections. `## Judge` is opaque in this release: validation
@@ -650,8 +672,9 @@ schema and applies these rules:
   ignoring cell padding. A missing, extra, changed, or reordered row is
   invalid.
 - The 0.1 formats of `asset`, `fixture`, `connection`, `environment`, and
-  `dependency` name files by paths relative to the module root. Each path must
-  stay inside the module root and exist: every `assets[].path`,
+  `dependency` name files by paths relative to the module root, which may
+  include dot segments such as `.devcontainer/devcontainer.json`. Each path
+  must stay inside the module root and exist: every `assets[].path`,
   `environment` `files[].path`, and `dependency` `files[]` is a file, a
   `fixture` `directory` is a directory, and a `connection` `server` that is
   not an HTTPS URL is a JSON file. An inline module that names such a path is
@@ -697,9 +720,10 @@ fails when the package or a bundled schema differs.
 
 #### Behavior frontmatter
 
-`dev.seedspec.behavior/0.3` frontmatter has only author-facing fields:
+`dev.seedspec.behavior/0.4` frontmatter has only author-facing fields:
 
-- `name` and `description`.
+- `name` and `description`. `name` is a hint; it need not equal the module
+  directory name.
 - `strength`: `must`, `should`, or `may` (default `must`), the author's
   intended strength. What a consumer does with it is the consumer's choice.
 - `applies-when`: the condition, in words. Absent means always, within the
@@ -1042,7 +1066,8 @@ digests, anchors, and bundled-child validity.
 
 Validation reports binary and executable contents as warnings, never as
 errors, and they never change validity. A package may include binaries,
-executables, and archives.
+executables, and archives. It also counts hidden files (dot paths), which 0.7
+allows inside module roots, so they are never invisible.
 
 Validation also reports diagnostics that never make a package invalid: a
 warning is something the author should look at, such as an unknown module type

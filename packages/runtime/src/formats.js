@@ -12,6 +12,7 @@ import {
 import { SeedSpecError } from "./errors.js";
 import { parseSpecSource } from "./manifest.js";
 import { compileConfigurationSchema, formatSchemaErrors } from "./schema.js";
+import { closestType } from "./suggest.js";
 
 export const BUILT_IN_FORMATS_FILE = "module-formats.json";
 export const DESIGN_TABLE_BEGIN = "<!-- generated:start (do not edit: regenerate from tokens/*.tokens.json) -->";
@@ -514,11 +515,13 @@ async function checkModuleMaterial(entry, moduleRoot, frontmatter, manifest, err
 
 // A declaration names a built-in format by its own id and one of its versions,
 // or by an upstream alias, which resolves to the newest version of the profile.
-function findBuiltInFormat(builtIn, format) {
+function findBuiltInFormat(builtIn, format, family) {
+  let known = null;
   for (const entry of builtIn.formats) {
     if (entry.id === format.id) {
       const version = format.version ?? entry.versions[0];
       if (entry.versions.includes(version)) return { entry, version, alias: false };
+      known = entry;
       break;
     }
     const alias = (entry.aliases ?? []).find(({ id, version }) => (
@@ -529,7 +532,10 @@ function findBuiltInFormat(builtIn, format) {
   if (format.id.startsWith(RESERVED_PREFIX)) {
     throw new SeedSpecError(`Unknown SeedSpec format ${format.id}/${format.version ?? ""}`, {
       code: "UNKNOWN_SEEDSPEC_FORMAT",
-      details: [`format ids starting with ${RESERVED_PREFIX} are reserved for the built-in formats`]
+      details: [
+        `format ids starting with ${RESERVED_PREFIX} are reserved for the built-in formats`,
+        ...(known ? [`target_protocol "${family}" has ${known.id} version ${known.versions.join(", ")}`] : [])
+      ]
     });
   }
   return null;
@@ -654,7 +660,7 @@ export async function validateModuleFormats(root, manifest, label, family = prot
       });
       continue;
     }
-    const match = findBuiltInFormat(builtIn, module.format);
+    const match = findBuiltInFormat(builtIn, module.format, family);
     const entry = match?.entry;
     const version = match?.version ?? module.format.version;
     const key = `${module.format.id}/${module.format.version ?? version ?? ""}`;
@@ -678,8 +684,10 @@ export async function validateModuleFormats(root, manifest, label, family = prot
       continue;
     }
     if (!entry.types.includes(module.type)) {
+      const suggestion = closestType(module.type, entry.types);
       throw new SeedSpecError(
-        `Context module ${module.id} declares ${entry.id}, a format for ${entry.types.join(", ")}`,
+        `Context module ${module.id} declares ${entry.id}, a format for ${entry.types.join(", ")}`
+          + (entry.types.includes(suggestion) ? `, but has type ${module.type}. Did you mean ${suggestion}?` : ""),
         { code: "MODULE_FORMAT_TYPE_MISMATCH" }
       );
     }

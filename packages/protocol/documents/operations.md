@@ -36,7 +36,8 @@ Compute the digest for a directory package as follows:
 1. Collect every regular file below the package root. Do not follow symbolic
    links.
 2. Express each relative path as portable ASCII with `/` separators and no
-   package-root prefix.
+   package-root prefix. A path segment may start with `.` only inside a module
+   root of a package that targets 0.7, or of a bundled child that allows it.
 3. Sort the paths by their unsigned UTF-8 bytes in ascending lexical order.
 4. Hash each file's bytes with SHA-256. Encode that hash as 64 lowercase ASCII
    hexadecimal characters. Do not normalize the file bytes.
@@ -53,8 +54,9 @@ a stdin stream with identical bytes, an inline bundled package with identical
 bytes, and a directory containing only `SPEC.md` with identical bytes all
 produce the same digest.
 
-Reject symbolic links, non-regular files, non-portable paths, and paths that
-collide after ASCII case folding. The conformance suite supplies fixed package
+Reject symbolic links, non-regular files, non-portable paths, dot paths outside
+the module roots that allow them, and paths that collide after ASCII case
+folding. The conformance suite supplies fixed package
 digest vectors for independent implementations.
 
 ## `inspect`

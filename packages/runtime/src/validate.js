@@ -9,7 +9,7 @@ import {
 import { SeedSpecError } from "./errors.js";
 import { loadBuiltInFormats, validateModuleFormats } from "./formats.js";
 import { resolvePackageLocation } from "./files.js";
-import { computePackageDigest, computeSingleFileDigest } from "./integrity.js";
+import { computePackageDigest, computeSingleFileDigest, isPortablePath } from "./integrity.js";
 import {
   assertFile,
   collectSuccessAnchors,
@@ -23,6 +23,7 @@ import {
   compileProtocolSchema,
   formatSchemaErrors
 } from "./schema.js";
+import { closestType } from "./suggest.js";
 
 function assertUnique(items, label, id = (item) => item.id) {
   const seen = new Set();
@@ -240,40 +241,6 @@ async function validateLocalReferences(root, manifest, family) {
   }
 }
 
-function editDistance(left, right) {
-  const rows = Array.from({ length: left.length + 1 }, (_, index) => [index]);
-  for (let column = 1; column <= right.length; column += 1) rows[0][column] = column;
-  for (let row = 1; row <= left.length; row += 1) {
-    for (let column = 1; column <= right.length; column += 1) {
-      const cost = left[row - 1] === right[column - 1] ? 0 : 1;
-      rows[row][column] = Math.min(
-        rows[row - 1][column] + 1,
-        rows[row][column - 1] + 1,
-        rows[row - 1][column - 1] + cost
-      );
-      if (row > 1 && column > 1 && left[row - 1] === right[column - 2] && left[row - 2] === right[column - 1]) {
-        rows[row][column] = Math.min(rows[row][column], rows[row - 2][column - 2] + 1);
-      }
-    }
-  }
-  return rows[left.length][right.length];
-}
-
-const TYPE_ALIASES = { eval: "evaluation", evals: "evaluation", profile: "implementation-profile", deps: "dependency" };
-
-function closestType(type, builtInTypes) {
-  if (TYPE_ALIASES[type]) return TYPE_ALIASES[type];
-  let best = null;
-  for (const candidate of builtInTypes) {
-    const distance = Math.min(
-      editDistance(type, candidate),
-      editDistance(type.replace(/(?:ies|s)$/u, (end) => (end === "ies" ? "y" : "")), candidate)
-    );
-    if (distance <= 2 && (best === null || distance < best.distance)) best = { candidate, distance };
-  }
-  return best?.candidate ?? null;
-}
-
 // From 0.7 a module type and an entrypoint file name are the author's hints.
 // Validation reports what a consumer should know; it never rejects on them.
 async function moduleTypeDiagnostics(manifest, family) {
@@ -304,7 +271,7 @@ async function moduleTypeDiagnostics(manifest, family) {
           + (suggestion ? `. Did you mean ${suggestion}?` : "")
       });
     }
-    if (!module.path) continue;
+    if (!module.path || !known) continue;
     const owner = owners.get(path.basename(module.path).toUpperCase());
     if (owner && owner !== module.type) {
       diagnostics.push({
@@ -350,6 +317,22 @@ async function validateLinkedFiles(root, manifest) {
       }
     }
   }
+}
+
+// From 0.7 a dot path may sit inside a module's own directory, so material such
+// as .devcontainer/ travels as it is. A bundled child's allowances carry up to
+// every package that contains it; nothing else in a package may be hidden.
+function hiddenPathRoots(root, manifest, family, bundledPackages) {
+  const roots = family !== "0.7" ? [] : (manifest.context_modules ?? [])
+    .filter((module) => module.path)
+    .map((module) => path.posix.dirname(path.posix.normalize(module.path.split(path.sep).join("/"))))
+    .filter((directory) => directory !== "context-modules" && isPortablePath(directory));
+  for (const { record } of bundledPackages) {
+    if (record.root === null) continue;
+    const prefix = path.relative(root, record.root).split(path.sep).join("/");
+    roots.push(...record.hiddenRoots.map((directory) => `${prefix}/${directory}`));
+  }
+  return [...new Set(roots)];
 }
 
 function targetFamily(manifest) {
@@ -507,8 +490,11 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
 
   assertOverrideTargets(moduleFormats, bundledPackages);
 
+  const hiddenRoots = mode === "directory"
+    ? hiddenPathRoots(root, expanded.manifest, family, bundledPackages)
+    : [];
   const digest = mode === "directory"
-    ? await computePackageDigest(root)
+    ? await computePackageDigest(root, { hidden: { roots: hiddenRoots, explain: family === "0.7" } })
     : computeSingleFileDigest(authored.rawBytes);
 
   const record = {
@@ -530,6 +516,7 @@ async function validateAuthoredTree({ mode, root, specPath, manifestPath, author
     bundledPackages,
     moduleFormats,
     protocolFamily: family,
+    hiddenRoots,
     diagnostics
   };
   assertIdentity(record, state.packages);

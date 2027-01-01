@@ -75,14 +75,14 @@ context_modules:
     type: behavior
     description: Long text wraps inside its card.
     path: context-modules/card-text-fits/BEHAVIOR.md
-    format: { id: dev.seedspec.behavior, version: "0.3" }
+    format: { id: dev.seedspec.behavior, version: "0.4" }
 ```
 
 ```markdown
 ---
 name: card-text-fits
 description: Long card text wraps inside its card at 11 pt or larger.
-format: dev.seedspec.behavior/0.3
+format: dev.seedspec.behavior/0.4
 strength: should
 applies-when: A prompt in the list has more than 40 characters.
 ---
@@ -106,7 +106,9 @@ page again and look at it.
   when its sibling applies.
 - The body has `## Outcome` and `## Recovery`, and may have
   `## Known failures` and `## Judge`. `## Judge` is opaque to validation in
-  `dev.seedspec.behavior/0.3`; its content belongs to whichever judge reads it.
+  `dev.seedspec.behavior/0.4`; its content belongs to whichever judge reads it.
+- `name` is a hint. It need not equal the directory name, so a behavior can
+  sit in `context-modules/hubspot-ui/` or a grouping directory.
 - The owner's facts win over vendor behaviors, including `must`s and
   conflicts the owner never named. The owner overrides a vendor module,
   `must` included, only with an `overrides` entry

@@ -77,11 +77,18 @@ No field was removed or made required.
   `implementation-profile` module; `DESIGN.md` and `PROFILE.md` are canonical
   names, not requirements. A `skill` module still requires `SKILL.md`.
 - A file name that is another type's canonical name validates with a warning
-  (`MODULE_FILE_NAME_HINT`).
+  (`MODULE_FILE_NAME_HINT`), for built-in types only. A host-defined or
+  unknown type gets no file-name warning.
+- `dev.seedspec.behavior` moves to `0.4`: `name` no longer has to equal the
+  module directory name, so behaviors can sit in grouping or descriptively
+  named directories. Nothing else changed. A skill's `name` still equals its
+  directory name, because Agent Skills requires it.
+- A module root may hold dot paths such as `.devcontainer/devcontainer.json`.
+  They are refused elsewhere, and validation counts them in the content report.
 - Built-in formats add `dev.seedspec.asset`, `.fixture`, `.connection`,
-  `.environment`, and `.dependency`, each at version `0.1`. Every 0.6 format
-  version is unchanged; a bundled byte-identical copy of its 0.6.0, 0.6.1,
-  0.6.2, or 0.6.3 schema still validates.
+  `.environment`, and `.dependency`, each at version `0.1`. Every other 0.6
+  format version is unchanged; a bundled byte-identical copy of its 0.6.0,
+  0.6.1, 0.6.2, or 0.6.3 schema still validates.
 
 ### Retarget
 
@@ -98,7 +105,12 @@ No field was removed or made required.
    Container or Compose file to `environment`, an MCP server or API contract
    to `connection`, libraries and lock files to `dependency`, test and preview
    data to `fixture`, logos and fonts to `asset`.
-4. Run `seedspec validate` with a 0.7 CLI and read the warnings.
+4. Change a behavior's `dev.seedspec.behavior/0.3`, in its declaration and
+   its frontmatter `format`, to `0.4`. Nothing else in it needs to change.
+5. Move a `.devcontainer/` or other dotfile that 0.6 forced you to rename back
+   to its own name inside the module root, if the module's Markdown points at
+   it.
+6. Run `seedspec validate` with a 0.7 CLI and read the warnings.
 
 ### Mixed families
 

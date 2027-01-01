@@ -103,6 +103,7 @@ async function walk(root, relative, files) {
     return files;
   }
   for (const entry of entries.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))) {
+    if (entry.name.startsWith(".")) continue;
     const child = posix(path.join(relative, entry.name));
     if (entry.isDirectory()) await walk(root, child, files);
     else if (entry.isFile()) files.push(child);

@@ -66,6 +66,9 @@ archives as warnings. They never make a package invalid and never change the
   not inspected.
 - Script: a text file that starts with `#!`. It is source, not an
   executable, and is counted separately for information.
+- Hidden file: a dot path such as `.devcontainer/devcontainer.json`, which a
+  0.7 package may carry inside a module root only. It is counted so it is
+  never invisible.
 
 Detection reads bytes only. File names are hints and permission bits are not
 part of the package digest, so neither is used. Bundled packages are scanned
@@ -80,6 +83,7 @@ Contains binary files: 3
 Contains executables: 1
 Contains archives (contents not inspected): 1
 Scripts (text with #!, not executables): 1
+Hidden files (dot paths): 1
 ```
 
 `--verbose` adds one line per file: path, size, kind, and where it sits (a
@@ -96,11 +100,14 @@ Binary files:
   data/bundle.zip  512 bytes  archive (zip), contents not inspected  package root / unreferenced
 Scripts:
   scripts/run.sh  64 bytes  script (#!/bin/sh)  package root / unreferenced
+Hidden files:
+  context-modules/dev-env/.devcontainer/devcontainer.json  91 bytes  module dev-env (context-modules/dev-env)
 ```
 
 `inspect --json` and `check --json` always include the full list under
 `contents`, with `warnings` codes `CONTAINS_BINARY_FILES`,
-`CONTAINS_EXECUTABLES`, and `CONTAINS_ARCHIVES`.
+`CONTAINS_EXECUTABLES`, `CONTAINS_ARCHIVES`, and `CONTAINS_HIDDEN_FILES`.
+Hidden files are listed under `contents.hidden`.
 
 ## Syncing context module entries
 

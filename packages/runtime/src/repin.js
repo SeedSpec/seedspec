@@ -74,8 +74,10 @@ async function readText(file, context) {
   return text;
 }
 
+// Lists dot paths wherever they are; validating the re-pinned tree afterwards
+// refuses any that sit outside a module's directory.
 async function overlayDigest(root, context) {
-  const files = await listPackageFiles(root);
+  const files = await listPackageFiles(root, { hidden: { any: true } });
   return computeFileSetDigest(await Promise.all(files.map(async ({ absolutePath, relativePath }) => ({
     relativePath,
     content: context.overlay.has(absolutePath)

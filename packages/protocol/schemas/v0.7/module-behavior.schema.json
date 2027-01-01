@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://seedspec.dev/releases/0.7.0/schemas/module-behavior.schema.json",
-  "title": "SeedSpec behavior frontmatter (format dev.seedspec.behavior, version 0.3)",
+  "title": "SeedSpec behavior frontmatter (format dev.seedspec.behavior, version 0.4)",
   "description": "One behavior per module (canonical file name BEHAVIOR.md, a hint): what must be true of the delivered work, and how to recover when it is not. The body has ## Outcome and ## Recovery, and may have ## Known failures and ## Judge. This format version treats ## Judge as opaque; the validator checks the body sections, not this schema.",
   "type": "object",
   "additionalProperties": false,
@@ -15,7 +15,8 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 64,
-      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "The behavior's name, a hint like the file name. It need not equal the module directory name, so a behavior can sit in a grouping or descriptively named folder."
     },
     "description": {
       "type": "string",
@@ -23,7 +24,7 @@
       "maxLength": 1024
     },
     "format": {
-      "const": "dev.seedspec.behavior/0.3"
+      "const": "dev.seedspec.behavior/0.4"
     },
     "strength": {
       "enum": [

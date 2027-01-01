@@ -19,6 +19,15 @@ Resolve every package path inside the package root. Reject traversal,
 absolute paths, symlinks, and duplicate YAML keys. Parse YAML as data,
 not as executable tags.
 
+## Hidden files
+
+A 0.7 package may carry dot paths, such as `.devcontainer/` or
+`.tool-versions`, inside a module root only; they are refused at the package
+root and everywhere else. Validation counts them in the content report
+(`Hidden files (dot paths)`), and `--verbose` lists each one with its module,
+so a reviewer sees them. A hidden file is material like any other: carrying
+it never authorizes running it.
+
 ## Binary and executable contents
 
 A package may contain binary files, executables, and archives. Validation
