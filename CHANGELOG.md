@@ -5,6 +5,69 @@ The protocol family, schema package, conformance suite, runtime, and CLI retain
 distinct identities but use one coordinated first-party release version; see
 [versioning](docs/versioning.md).
 
+## 0.6.4 — Unreleased
+
+Experimental. Tooling only: no field, type, format version, or validity
+changes, and every package keeps its digest. `seedspec install` changes
+behavior: it installs only the module types you name.
+
+### Installing by type
+
+- `seedspec install <package>` installs exactly the types named with
+  `--skills`, `--behaviors`, `--references`, `--designs`, `--intent`,
+  `--evaluations`, `--policies`, `--profiles`, repeatable `--type <type>`
+  (singular or plural), or `--all`. The named types replace the package's
+  recorded selection; skills of types no longer named are removed and listed.
+- With no type named, `install` asks on a terminal: it lists the types the
+  package has (with counts, bundled packages included), shows what it would
+  write, and writes after confirmation. Off a terminal, or with `--json`, it
+  writes nothing, prints the types and the exact flags, and exits nonzero
+  with `INSTALL_TYPES_REQUIRED`. Scripts that ran `install <package>` must
+  now name types; `--skills --behaviors --references --designs --intent` is
+  what 0.6.3 installed.
+- New fixed templates for `evaluation` (the checks as data, with what the
+  bridge cannot run), `policy` (session rules, with requested enforcement
+  labelled as not applied), and `implementation-profile` (only the profile
+  selected in `.seedspec/project.yaml`). Installing an evaluation or a policy
+  prints a warning, as a `must` behavior already did. The `skill`,
+  `behavior`, `reference`, `design`, and `intent` templates are unchanged
+  and produce the same bytes as 0.6.3.
+- Owner `overrides` skip vendor modules whether or not `--intent` is named;
+  installing vendor skills without the owner's decisions prints a warning.
+
+### Lock, verify, and sync
+
+- `.seedspec/install-lock.json` records each package's selected `types`.
+  `install sync` reinstalls exactly those types. `install verify` also fails
+  when the recorded types, with the current project state, would produce
+  different skills (for example after the selected profile changes).
+- A lock written by 0.6.3 or earlier has no `types`. It is read as the types
+  those versions installed (`behavior`, `design`, `intent`, `reference`,
+  `skill`), so upgrading and running `install verify` or `install sync` keeps
+  every installed skill byte for byte. The lock version stays 1.
+
+### The SeedSpec skill
+
+- Add `seedspec skill install [--harness <id>]... [--dir <project>]`, which
+  installs a static `seedspec` skill shipped in the CLI: what a SeedSpec
+  package is, its structure, precedence, one paragraph per module type, the
+  untrusted-content rule, `seedspec inspect --json` and `seedspec check`, and
+  a pointer to `seedspec-engineer`. It names types, never file names.
+- `install <package>` never writes it, even with `--all`, unless
+  `--with-seedspec-skill` is given. The lock records it; `install verify` and
+  `install sync` cover it.
+- `seedspec skill` now prints this skill. It replaces the
+  `implement-seedspec` skill, whose rules (run `seedspec check`; your own
+  judgment is not evidence) it carries.
+- Its per-type section is generated from the release's module type list by
+  `packages/cli/scripts/seedspec-skill.mjs`; a test fails when the shipped
+  file drifts.
+- The runtime exports `installSeedSpecSkill`, `summarizeInstallTypes`,
+  `formatInstallTypes`, `formatSeedSpecSkillInstall`, `normalizeInstallTypes`,
+  `installTypeFromWord`, `INSTALL_TYPES`, `INSTALL_TYPE_FLAGS`,
+  `LEGACY_INSTALL_TYPES`, and `SEEDSPEC_SKILL_NAME`. `installPackage` now
+  requires `types`; `planInstall` defaults to the 0.6.3 types.
+
 ## 0.6.3 — 2027-01-01
 
 | Surface | Version |

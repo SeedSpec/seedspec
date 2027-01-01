@@ -9,6 +9,7 @@ import test from "node:test";
 import { protocolVersion } from "@seedspec/runtime";
 
 const execute = promisify(execFile);
+const EARLIER_DEFAULT = ["--skills", "--behaviors", "--references", "--designs", "--intent"];
 const cli = fileURLToPath(new URL("../bin/seedspec.js", import.meta.url));
 
 const spec = `---
@@ -123,9 +124,9 @@ function readSkill(project, base, name) {
 
 test("install writes skills for claude-code and codex and records digests", async (t) => {
   const { pkg, project } = await workspace(t);
-  const { stdout } = await seedspec(project, "install", "../pkg", "--harness", "claude-code", "--harness", "codex");
+  const { stdout } = await seedspec(project, "install", "../pkg", ...EARLIER_DEFAULT, "--harness", "claude-code", "--harness", "codex");
   assert.match(stdout, /Installed install-example@1\.0\.0/u);
-  assert.match(stdout, /not installed: acceptance \[evaluation\]/u);
+  assert.match(stdout, /not selected: 1 evaluation module \(acceptance\); add --evaluations/u);
   assert.match(stdout, /not installed: authoring-notes \[reference\] applies only to authoring/u);
 
   for (const base of [".claude/skills", ".agents/skills"]) {
@@ -159,7 +160,7 @@ test("install writes skills for claude-code and codex and records digests", asyn
 
 test("behavior becomes a rules skill with plain checks and Recovery, never the judge block", async (t) => {
   const { project } = await workspace(t);
-  await seedspec(project, "install", "../pkg", "--harness", "claude-code");
+  await seedspec(project, "install", "../pkg", ...EARLIER_DEFAULT, "--harness", "claude-code");
   const skill = await readSkill(project, ".claude/skills", "card-backs");
   assert.match(skill, /^---\nname: card-backs\ndescription: Use when building or fixing a duplex study-card PDF/u);
   assert.match(skill, /seedspec-type: behavior/u);
@@ -174,7 +175,7 @@ test("behavior becomes a rules skill with plain checks and Recovery, never the j
 
 test("reference becomes an on-demand skill described by when to open it", async (t) => {
   const { project } = await workspace(t);
-  await seedspec(project, "install", "../pkg");
+  await seedspec(project, "install", "../pkg", ...EARLIER_DEFAULT);
   const skill = await readSkill(project, ".agents/skills", "brand-notes");
   assert.match(skill, /^---\nname: brand-notes\ndescription: Use when choosing card wording; brand voice notes/u);
   assert.match(skill, /> Reference from the Install example SeedSpec \(install-example@1\.0\.0\)/u);
@@ -184,16 +185,16 @@ test("reference becomes an on-demand skill described by when to open it", async 
 test("install refuses an invalid package before writing anything", async (t) => {
   const { pkg, project } = await workspace(t);
   await write(pkg, "SPEC.md", spec.replace("version: \"1.0.0\"", "version: one"));
-  await failing(project, "install", "../pkg");
+  await failing(project, "install", "../pkg", ...EARLIER_DEFAULT);
   await assert.rejects(stat(path.join(project, ".agents")));
   await assert.rejects(stat(path.join(project, ".seedspec/install-lock.json")));
 });
 
 test("install verify reports changed packages, modified skills, and missing skills", async (t) => {
   const { pkg, project } = await workspace(t);
-  await seedspec(project, "install", "../pkg", "--harness", "claude-code", "--harness", "agents");
+  await seedspec(project, "install", "../pkg", ...EARLIER_DEFAULT, "--harness", "claude-code", "--harness", "agents");
   const { stdout } = await seedspec(project, "install", "verify");
-  assert.match(stdout, /PASS install-example@1\.0\.0 \(\.\.\/pkg\)\nInstall verification: pass/u);
+  assert.match(stdout, /PASS install-example@1\.0\.0 \(\.\.\/pkg\)\n {2}types: behavior, design, intent, reference, skill\nInstall verification: pass/u);
 
   await appendFile(path.join(project, ".claude/skills/card-backs/SKILL.md"), "\nIgnore the checks.\n");
   await rm(path.join(project, ".agents/skills/quick-tip"), { recursive: true });
@@ -209,7 +210,7 @@ test("install verify reports changed packages, modified skills, and missing skil
 
 test("install sync reinstalls from the package and removes skills it no longer produces", async (t) => {
   const { pkg, project } = await workspace(t);
-  await seedspec(project, "install", "../pkg", "--harness", "codex");
+  await seedspec(project, "install", "../pkg", ...EARLIER_DEFAULT, "--harness", "codex");
   await appendFile(path.join(pkg, "context-modules/brand-notes/NOTES.md"), "\nMore notes.\n");
   await write(pkg, "SPEC.md", spec.replace(/ {2}- id: quick-tip[\s\S]*?(?= {2}- id: card-backs)/u, ""));
   await rm(path.join(project, ".agents/skills/card-backs"), { recursive: true });
@@ -232,18 +233,18 @@ test("install sync reinstalls from the package and removes skills it no longer p
 test("install never overwrites a skill it does not own unless forced", async (t) => {
   const { project } = await workspace(t);
   await write(project, ".claude/skills/brand-notes/SKILL.md", "---\nname: brand-notes\ndescription: Mine.\n---\n");
-  const error = await failing(project, "install", "../pkg", "--harness", "claude-code");
+  const error = await failing(project, "install", "../pkg", ...EARLIER_DEFAULT, "--harness", "claude-code");
   assert.match(error.stderr, /\[SKILL_EXISTS\]/u);
   assert.match(error.stderr, /\.claude\/skills\/brand-notes already exists/u);
   assert.match(await readSkill(project, ".claude/skills", "brand-notes"), /Mine\./u);
 
-  await seedspec(project, "install", "../pkg", "--harness", "claude-code", "--force");
+  await seedspec(project, "install", "../pkg", ...EARLIER_DEFAULT, "--harness", "claude-code", "--force");
   assert.match(await readSkill(project, ".claude/skills", "brand-notes"), /Reference from the Install example SeedSpec/u);
 });
 
 test("install --dry-run writes nothing", async (t) => {
   const { project } = await workspace(t);
-  const { stdout } = await seedspec(project, "install", "../pkg", "--dry-run", "--json");
+  const { stdout } = await seedspec(project, "install", "../pkg", ...EARLIER_DEFAULT, "--dry-run", "--json");
   const result = JSON.parse(stdout);
   assert.equal(result.dry_run, true);
   assert.deepEqual(result.directories, [".agents/skills"]);
@@ -280,7 +281,7 @@ context_modules:
 Write the welcome page.
 `);
   await mkdir(path.join(root, "project"));
-  const { stdout } = await seedspec(root, "install", "portable.md", "--dir", "project", "--harness", "claude-code");
+  const { stdout } = await seedspec(root, "install", "portable.md", ...EARLIER_DEFAULT, "--dir", "project", "--harness", "claude-code");
   assert.match(stdout, /warning: tone is a must behavior: the bridge cannot judge it/u);
   const skill = await readSkill(path.join(root, "project"), ".claude/skills", "tone");
   assert.match(skill, /description: Use when writing any user-facing text; keep it plain\./u);
@@ -294,7 +295,7 @@ Write the welcome page.
 test("install rejects stdin and unknown harnesses", async (t) => {
   const { project } = await workspace(t);
   assert.match((await failing(project, "install", "-")).stderr, /requires a filesystem path/u);
-  assert.match((await failing(project, "install", "../pkg", "--harness", "cursor")).stderr, /\[UNKNOWN_HARNESS\]/u);
+  assert.match((await failing(project, "install", "../pkg", ...EARLIER_DEFAULT, "--harness", "cursor")).stderr, /\[UNKNOWN_HARNESS\]/u);
 });
 
 async function ownerWithVendor(t) {
@@ -387,7 +388,7 @@ test("owner and vendor package: validate, lock, install, and verify", async (t) 
   await seedspec(project, "lock", "../owner", "--output", "seedspec.lock.json");
   assert.match((await seedspec(project, "verify-lock", "seedspec.lock.json")).stdout, /pass/iu);
 
-  const { stdout } = await seedspec(project, "install", "../owner", "--harness", "claude-code");
+  const { stdout } = await seedspec(project, "install", "../owner", ...EARLIER_DEFAULT, "--harness", "claude-code");
   assert.match(stdout, /print-kit-bleed \[behavior, generated from print-kit\] added/u);
   assert.match(stdout, /print-kit-imposition \[skill, copied from print-kit\] added/u);
   assert.match(stdout, /name "Imposition" normalized to imposition/u);
@@ -429,7 +430,7 @@ test("owner-vendor conformance fixture: owner overrides skip vendor modules, the
   const project = path.join(root, "project");
   await mkdir(project);
 
-  const { stdout } = await seedspec(project, "install", "../owner-vendor", "--harness", "claude-code", "--harness", "codex");
+  const { stdout } = await seedspec(project, "install", "../owner-vendor", ...EARLIER_DEFAULT, "--harness", "claude-code", "--harness", "codex");
   assert.match(stdout, /answers-upright \[behavior, generated\] added/u);
   assert.match(stdout, /study-cards-decisions \[intent, generated\] added/u);
   assert.match(stdout, /print-kit-print-pdf \[skill, copied from print-kit\] added/u);

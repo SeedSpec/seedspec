@@ -123,17 +123,26 @@ experimental and untested.
 
 ## Without native support
 
-An installer can turn skills, behaviors, references, and design modules
-into Agent Skills for an agent that has no SeedSpec harness. The agent then
-sees the outcome, the recovery steps, and the design values, but:
+An installer can turn modules into Agent Skills for an agent that has no
+SeedSpec harness. `seedspec install` writes only the types you name; every
+type has a fixed template. The agent then sees the outcome, the rules, the
+recovery steps, and the values, but:
 
 - nothing judges the delivery independently, so the agent checks its own work;
 - `strength` and `applies-when` become plain advice;
 - the owner's intent becomes a decisions skill the agent must choose to open,
   not always-on context; vendor modules the owner's intent `overrides` are
   not installed;
-- `## Judge` is never copied, and evaluation, policy, and
-  implementation-profile modules are not installed.
+- `## Judge` is never copied;
+- an evaluation becomes checks the builder can read but nothing runs
+  independently;
+- a policy becomes rules the builder reads on demand; nothing enforces them
+  or keeps them in context;
+- only the implementation profile selected in project state is installed,
+  and nothing checks that the work follows it.
+
+A separate, static `seedspec` skill (`seedspec skill install`) explains to
+an agent what a package is, by type, without naming any package's files.
 
 The implementing agent reads module content and judges it for itself.
 Visibility is not mutation, installation, or execution. Non-primary

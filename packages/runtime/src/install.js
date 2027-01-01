@@ -29,11 +29,59 @@ const STRENGTH_LINES = {
   may: "**Strength:** may. Optional guidance."
 };
 const NOT_INSTALLED = {
-  intent: "a bundled package's intent is not installed; the owner's decisions take precedence",
-  evaluation: "evaluation checks belong to an independent runner, not the builder",
-  policy: "policy needs always-on rules or OS controls, not an on-demand skill",
-  "implementation-profile": "implementation profiles are selected as project state"
+  intent: "a bundled package's intent is not installed; the owner's decisions take precedence"
 };
+export const INSTALL_TYPES = Object.freeze([
+  "intent",
+  "skill",
+  "behavior",
+  "evaluation",
+  "policy",
+  "reference",
+  "implementation-profile",
+  "design"
+]);
+export const LEGACY_INSTALL_TYPES = Object.freeze(["behavior", "design", "intent", "reference", "skill"]);
+export const INSTALL_TYPE_FLAGS = Object.freeze({
+  intent: "intent",
+  skill: "skills",
+  behavior: "behaviors",
+  evaluation: "evaluations",
+  policy: "policies",
+  reference: "references",
+  "implementation-profile": "profiles",
+  design: "designs"
+});
+const TYPE_WORDS = new Map([
+  ...INSTALL_TYPES.flatMap((type) => [[type, type], [INSTALL_TYPE_FLAGS[type], type]]),
+  ["intents", "intent"],
+  ["implementation-profiles", "implementation-profile"],
+  ["profile", "implementation-profile"]
+]);
+export const SEEDSPEC_SKILL_NAME = "seedspec";
+
+export function installTypeFromWord(word) {
+  return TYPE_WORDS.get(String(word).toLowerCase()) ?? null;
+}
+
+export function normalizeInstallTypes(words) {
+  const types = new Set();
+  for (const word of words) {
+    if (String(word).toLowerCase() === "all") {
+      for (const type of INSTALL_TYPES) types.add(type);
+      continue;
+    }
+    const type = installTypeFromWord(word);
+    if (!type) {
+      throw installError(
+        `Unknown module type: ${word} (types: ${INSTALL_TYPES.join(", ")}, or all)`,
+        "UNKNOWN_INSTALL_TYPE"
+      );
+    }
+    types.add(type);
+  }
+  return [...types].sort(lexicalCompare);
+}
 
 function installError(message, code, details) {
   return new SeedSpecError(message, { code, details });
@@ -170,8 +218,7 @@ function overridesFrom(frontmatter, label) {
   return overrides.map((entry) => ({ module: entry.module, reason: String(entry.reason ?? "").trim() }));
 }
 
-async function buildDecisionsSkill(context, modules) {
-  const { record } = context;
+async function readIntents(record, modules) {
   const loaded = [];
   for (const module of modules) {
     const label = moduleLabel(module);
@@ -184,6 +231,11 @@ async function buildDecisionsSkill(context, modules) {
       overrides: overridesFrom(frontmatter, label)
     });
   }
+  return loaded;
+}
+
+function buildDecisionsSkill(context, modules, loaded) {
+  const { record } = context;
   const name = skillNameFor(`${record.manifest.id}-decisions`, `Package ${record.manifest.id}`);
   const lines = [
     `# ${record.manifest.name}: owner decisions`,
@@ -467,11 +519,247 @@ async function buildDesignSkill(context, module) {
   };
 }
 
+function codeSpan(text) {
+  const value = String(text);
+  const longest = Math.max(0, ...[...value.matchAll(/`+/gu)].map((match) => match[0].length));
+  const fence = "`".repeat(longest + 1);
+  const pad = value.startsWith("`") || value.endsWith("`") ? " " : "";
+  return `${fence}${pad}${value}${pad}${fence}`;
+}
+
+function packageLine(context, kind) {
+  const { record } = context;
+  return vendorLine(context)
+    ?? `> ${kind} from the ${record.manifest.name} SeedSpec (${record.manifest.id}@${record.manifest.version}).`;
+}
+
+function moduleBody(sections, body) {
+  const content = (sections.title ? body.replace(/^#\s+.+$/mu, "") : body).trim();
+  return content ? demoteHeadings(content) : "";
+}
+
+function structuredList(value, label, notes) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.some((entry) => entry === null || typeof entry !== "object")) {
+    notes.push(`${label} in the frontmatter is not a list of entries; only the module text is used`);
+    return [];
+  }
+  return value;
+}
+
+const EVALUATION_WORDING = [
+  "These checks say how the delivered work will be judged. Use them to understand what done means, "
+    + "and build work that would pass them. Do not change the checks, or the files and fixtures they read, "
+    + "to make them pass.",
+  "",
+  "**What this skill cannot do.** An evaluation is meant to be run by someone other than the builder: on a "
+    + "read-only copy of the delivery, outside the builder's reach, and only with the operator's authorization, "
+    + "because commands from a package are untrusted content. Installed as a skill, the checks sit inside the "
+    + "builder's reach and nothing runs them. Do not run them unless the owner or operator asks you to, and do "
+    + "not report your own run as a check result. To run them as evidence, the operator uses "
+    + "`seedspec check <package> --evaluate <script> --workspace <dir>` with an evaluator they supply, or their "
+    + "own runner."
+];
+
+async function buildEvaluationSkill(context, module) {
+  const label = moduleLabel(module);
+  const loaded = await loadModule(context.record, module);
+  const { frontmatter, body } = splitFrontmatter(loaded.text, label);
+  const metadata = frontmatter ?? {};
+  const notes = [];
+  const name = context.name(skillNameFor(module.id, label));
+  const sections = markdownSections(body);
+  const checks = structuredList(metadata.checks, "checks", notes);
+  const lines = [
+    `# ${sections.title ?? metadata.name ?? module.id} (evaluation)`,
+    "",
+    packageLine(context, "Evaluation"),
+    "",
+    ...EVALUATION_WORDING,
+    ""
+  ];
+  const criteria = module.applies_to?.success_criteria;
+  if (criteria) lines.push(`**Success criteria:** ${criteria.map(codeSpan).join(", ")}`, "");
+  if (checks.length > 0) {
+    lines.push("## Checks", "");
+    for (const check of checks) {
+      const bound = check.criterion ? ` (criterion ${codeSpan(check.criterion)})` : "";
+      lines.push(`- ${codeSpan(check.id ?? "check")}${bound}: ${String(check.description ?? "").trim()}`);
+      const argv = Array.isArray(check.run?.argv) ? check.run.argv : null;
+      if (argv) {
+        const timeout = check.run.timeout_seconds ? `, timeout ${check.run.timeout_seconds} s` : "";
+        lines.push(`  ${check.kind ?? "command"}${timeout}: ${codeSpan(JSON.stringify(argv))}`);
+      }
+    }
+    lines.push("");
+  } else {
+    notes.push("no checks in the frontmatter; the module text is the evaluation");
+  }
+  const text = moduleBody(sections, body);
+  if (text) lines.push("## From the module", "", text, "");
+  const description = descriptionFor(
+    `${String(metadata.description ?? module.description).trim()} Open to see how the delivered work will be judged; `
+      + "do not run or change these checks without the operator's authorization.",
+    notes
+  );
+  const skillFrontmatter = { name, description, metadata: provenance(context, module, "evaluation") };
+  assertSkillFrontmatter(skillFrontmatter, label);
+  return {
+    name,
+    module: module.id,
+    type: "evaluation",
+    kind: "generated",
+    notes,
+    warnings: [`${name} is an evaluation: the bridge cannot run it independently, so its checks are only words to the builder`],
+    files: [
+      skillFile(skillFrontmatter, lines.join("\n")),
+      ...companionsWithoutSkill(loaded.companions, label)
+    ]
+  };
+}
+
+const POLICY_WORDING = [
+  "These rules hold for the whole session while you work in this project, whether or not this skill is open. "
+    + "Follow every `must` rule. Follow `should` rules unless the owner says otherwise, and say when you did not. "
+    + "If a rule blocks the work, stop and say so instead of working around it.",
+  "",
+  "**What this skill cannot do.** A skill is read on demand, so these rules are not always-on context, and "
+    + "nothing here enforces them. Protected files, network limits, and confined writes need operating-system or "
+    + "harness controls; command and content patterns are advisory even where a harness applies them. Where a "
+    + "rule names enforcement, this skill only states what the package asks a harness to do."
+];
+
+function enforcementText(enforce) {
+  if (enforce === null || typeof enforce !== "object" || Array.isArray(enforce)) return null;
+  const labels = (entries) => (Array.isArray(entries) ? entries.map((entry) => entry?.label ?? entry?.regex).join(", ") : "");
+  const parts = [];
+  for (const [key, value] of Object.entries(enforce)) {
+    if (key === "protect" && Array.isArray(value)) parts.push(`protect ${value.map(codeSpan).join(", ")}`);
+    else if (key === "network") parts.push(`network ${value}`);
+    else if (key === "confine_writes") parts.push(value ? "writes confined to the workspace" : "writes not confined");
+    else if (key === "runtime_trap" && Array.isArray(value)) parts.push(`runtime trap on ${value.join(", ")}`);
+    else if (key === "allowed_imports" && Array.isArray(value)) parts.push(`allowed imports ${value.map(codeSpan).join(", ")}`);
+    else if (key === "deny_exec") parts.push(`deny commands matching ${labels(value)} (advisory)`);
+    else if (key === "deny_content") {
+      const paths = Array.isArray(value?.paths) ? ` in ${value.paths.map(codeSpan).join(", ")}` : "";
+      parts.push(`deny content matching ${labels(value?.patterns)}${paths} (advisory)`);
+    } else parts.push(codeSpan(key));
+  }
+  return parts.length > 0 ? parts.join("; ") : null;
+}
+
+async function buildPolicySkill(context, module) {
+  const label = moduleLabel(module);
+  const loaded = await loadModule(context.record, module);
+  const { frontmatter, body } = splitFrontmatter(loaded.text, label);
+  const metadata = frontmatter ?? {};
+  const notes = [];
+  const name = context.name(skillNameFor(module.id, label));
+  const sections = markdownSections(body);
+  const rules = structuredList(metadata.rules, "rules", notes);
+  const lines = [
+    `# ${sections.title ?? metadata.name ?? module.id} (policy)`,
+    "",
+    packageLine(context, "Policy"),
+    "",
+    ...POLICY_WORDING,
+    ""
+  ];
+  if (typeof metadata.workspace === "string") lines.push(`**Workspace:** ${codeSpan(metadata.workspace)}`, "");
+  if (typeof metadata.on_conflict === "string") lines.push(`**On conflict:** ${metadata.on_conflict.trim()}`, "");
+  if (rules.length > 0) {
+    lines.push("## Rules", "");
+    for (const rule of rules) {
+      const strength = Object.hasOwn(STRENGTH_LINES, rule.strength) ? rule.strength : "must";
+      const enforcement = enforcementText(rule.enforce);
+      lines.push(`- **${strength}** ${codeSpan(rule.id ?? "rule")}: ${String(rule.rule ?? "").trim()}`
+        + (enforcement ? ` Enforcement the package asks for, not applied by this skill: ${enforcement}.` : ""));
+    }
+    lines.push("");
+  } else {
+    notes.push("no rules in the frontmatter; the module text is the policy");
+  }
+  const text = moduleBody(sections, body);
+  if (text) lines.push("## From the module", "", text, "");
+  const description = descriptionFor(
+    `${String(metadata.description ?? module.description).trim()} Rules for the whole session: read before starting any work in this project.`,
+    notes
+  );
+  const skillFrontmatter = { name, description, metadata: provenance(context, module, "policy") };
+  assertSkillFrontmatter(skillFrontmatter, label);
+  return {
+    name,
+    module: module.id,
+    type: "policy",
+    kind: "generated",
+    notes,
+    warnings: [`${name} is a policy: the bridge cannot enforce it or keep it in context, so its rules are only words to the builder`],
+    files: [
+      skillFile(skillFrontmatter, lines.join("\n")),
+      ...companionsWithoutSkill(loaded.companions, label)
+    ]
+  };
+}
+
+const PROFILE_WORDING = [
+  "Build with this profile: its stack, structure, and conventions are the route this project chose. It does not "
+    + "change what done means. The owner's request, SPEC.md, and its success criteria still decide that, and they "
+    + "win where this profile disagrees.",
+  "",
+  "**What this skill cannot do.** Nothing checks that the work follows this profile. If the project selects a "
+    + "different profile, this skill stays until `seedspec install sync` replaces it; `seedspec install verify` "
+    + "reports the change."
+];
+
+async function buildProfileSkill(context, module) {
+  const label = moduleLabel(module);
+  const { record } = context;
+  const loaded = await loadModule(record, module);
+  const { frontmatter, body } = splitFrontmatter(loaded.text, label);
+  const metadata = frontmatter ?? {};
+  const notes = [];
+  const name = context.name(skillNameFor(module.id, label));
+  const sections = markdownSections(body);
+  const lines = [
+    `# ${sections.title ?? metadata.name ?? module.id} (implementation profile)`,
+    "",
+    `> The implementation profile selected for the ${record.manifest.name} SeedSpec `
+      + `(${record.manifest.id}@${record.manifest.version}) in \`.seedspec/project.yaml\`. `
+      + "Only the selected profile is installed; the package's other profiles are not.",
+    "",
+    ...PROFILE_WORDING,
+    ""
+  ];
+  const text = moduleBody(sections, body);
+  if (text) lines.push("## From the module", "", text, "");
+  const description = descriptionFor(
+    `${String(metadata.description ?? module.description).trim()} The implementation profile this project selected; `
+      + "use when choosing the stack, structure, or tools.",
+    notes
+  );
+  const skillFrontmatter = { name, description, metadata: provenance(context, module, "implementation-profile") };
+  assertSkillFrontmatter(skillFrontmatter, label);
+  return {
+    name,
+    module: module.id,
+    type: "implementation-profile",
+    kind: "generated",
+    notes,
+    files: [
+      skillFile(skillFrontmatter, lines.join("\n")),
+      ...companionsWithoutSkill(loaded.companions, label)
+    ]
+  };
+}
+
 const BUILDERS = {
   skill: buildSkillModule,
   behavior: buildBehaviorSkill,
   reference: buildReferenceSkill,
-  design: buildDesignSkill
+  design: buildDesignSkill,
+  evaluation: buildEvaluationSkill,
+  policy: buildPolicySkill,
+  "implementation-profile": buildProfileSkill
 };
 
 function packageContext(record, owner, prefix, decisions = null) {
@@ -490,12 +778,30 @@ function excludedReason(module, build) {
   return null;
 }
 
-export async function planInstall(record, { optionalPackages = [] } = {}) {
+function notSelectedReason(type) {
+  return `type not selected (install it with --${INSTALL_TYPE_FLAGS[type]})`;
+}
+
+function profileReason(module, vendorId, profile) {
+  if (vendorId) return "a bundled package's implementation profile is not selected by project state";
+  if (profile === module.id) return null;
+  return profile
+    ? `not the selected implementation profile (${profile} is selected in ${DEFAULT_PROJECT_FILE})`
+    : `no implementation profile is selected in ${DEFAULT_PROJECT_FILE}`;
+}
+
+export async function planInstall(record, {
+  optionalPackages = [],
+  types = LEGACY_INSTALL_TYPES,
+  profile = null
+} = {}) {
+  const selected = new Set(normalizeInstallTypes(types));
   const skills = [];
   const skipped = [];
   const bundled = [];
   const warnings = [];
   const overridden = new Map();
+  let ownerIntentsSkipped = false;
   const add = (built, vendorId) => {
     const clash = skills.find((skill) => skill.name === built.name);
     if (clash) {
@@ -508,6 +814,9 @@ export async function planInstall(record, { optionalPackages = [] } = {}) {
     built.digest = computeFileSetDigest(built.files);
     skills.push(built);
   };
+  const skip = (module, reason, vendorId, extra = {}) => {
+    skipped.push({ module: module.id, type: module.type, reason, ...(vendorId ? { package: vendorId } : {}), ...extra });
+  };
   const visit = async (context) => {
     const vendorId = context.owner ? context.record.manifest.id : undefined;
     const ownerIntents = [];
@@ -515,13 +824,7 @@ export async function planInstall(record, { optionalPackages = [] } = {}) {
       const override = vendorId ? overridden.get(`${vendorId}/${module.id}`) : undefined;
       if (override) {
         override.used = true;
-        skipped.push({
-          module: module.id,
-          type: module.type,
-          package: vendorId,
-          overridden: true,
-          reason: `overridden by the owner${override.reason ? `: ${override.reason}` : ""}`
-        });
+        skip(module, `overridden by the owner${override.reason ? `: ${override.reason}` : ""}`, vendorId, { overridden: true });
         continue;
       }
       if (!vendorId && module.type === "intent" && !excludedReason(module, buildDecisionsSkill)) {
@@ -529,19 +832,28 @@ export async function planInstall(record, { optionalPackages = [] } = {}) {
         continue;
       }
       const build = BUILDERS[module.type];
-      const reason = excludedReason(module, build);
+      const reason = excludedReason(module, build)
+        ?? (selected.has(module.type) ? null : notSelectedReason(module.type))
+        ?? (module.type === "implementation-profile" ? profileReason(module, vendorId, profile) : null);
       if (reason) {
-        skipped.push({ module: module.id, type: module.type, reason, ...(vendorId ? { package: vendorId } : {}) });
+        skip(module, reason, vendorId, selected.has(module.type) || build === undefined ? {} : { not_selected: true });
         continue;
       }
       add(await build(context, module), vendorId);
     }
     let decisions = context.decisions;
     if (ownerIntents.length > 0) {
-      const built = await buildDecisionsSkill(context, ownerIntents);
-      add(built.skill);
-      decisions = built.skill.name;
-      for (const override of built.overrides) overridden.set(override.module, { ...override, used: false });
+      const loaded = await readIntents(context.record, ownerIntents);
+      const overrides = loaded.flatMap((entry) => entry.overrides);
+      if (selected.has("intent")) {
+        const built = buildDecisionsSkill(context, ownerIntents, loaded);
+        add(built.skill);
+        decisions = built.skill.name;
+      } else {
+        ownerIntentsSkipped = true;
+        for (const module of ownerIntents) skip(module, notSelectedReason("intent"), undefined, { not_selected: true });
+      }
+      for (const override of overrides) overridden.set(override.module, { ...override, used: false });
     }
     for (const { declaration, record: child } of context.record.bundledPackages ?? []) {
       if (declaration.optional && !optionalPackages.includes(declaration.id)) {
@@ -560,6 +872,9 @@ export async function planInstall(record, { optionalPackages = [] } = {}) {
   for (const [module, override] of overridden) {
     if (!override.used) warnings.push(`the owner overrides ${module}, but no installed bundled package has that module`);
   }
+  if (ownerIntentsSkipped && skills.some((skill) => skill.package)) {
+    warnings.push("skills from bundled packages are installed without the owner's decisions; add --intent so they take precedence");
+  }
   return {
     package: {
       id: record.manifest.id,
@@ -567,11 +882,76 @@ export async function planInstall(record, { optionalPackages = [] } = {}) {
       version: record.manifest.version,
       digest: record.digest
     },
+    types: [...selected].sort(lexicalCompare),
     bundled,
     skills,
     skipped,
     warnings: [...skills.flatMap((skill) => skill.warnings ?? []), ...warnings]
   };
+}
+
+function countModules(record, optionalPackages, counts = new Map(), isBundled = false) {
+  for (const module of record.manifest.context_modules ?? []) {
+    const entry = counts.get(module.type) ?? { type: module.type, modules: 0, bundled: 0, skills: 0 };
+    entry.modules += 1;
+    if (isBundled) entry.bundled += 1;
+    counts.set(module.type, entry);
+  }
+  for (const { declaration, record: child } of record.bundledPackages ?? []) {
+    if (declaration.optional && !optionalPackages.includes(declaration.id)) continue;
+    countModules(child, optionalPackages, counts, true);
+  }
+  return counts;
+}
+
+export async function summarizeInstallTypes(input, { directory = process.cwd() } = {}) {
+  if (typeof input !== "string" || input === "-") {
+    throw installError("seedspec install requires a package directory or SPEC.md path, not stdin", "INVALID_ARGUMENTS");
+  }
+  const projectDirectory = path.resolve(directory);
+  const state = await projectState(projectDirectory);
+  const record = await validatePackage(input);
+  const plan = await planInstall(record, { ...state, types: INSTALL_TYPES });
+  const counts = countModules(record, state.optionalPackages);
+  for (const skill of plan.skills) {
+    const entry = counts.get(skill.type);
+    if (entry) entry.skills += 1;
+  }
+  const lock = await readInstallLock(projectDirectory);
+  const previous = lock.packages[record.manifest.id];
+  return {
+    package: plan.package,
+    source: sourceFor(projectDirectory, input),
+    recorded_types: previous ? (previous.types ?? [...LEGACY_INSTALL_TYPES]) : null,
+    types: INSTALL_TYPES.filter((type) => counts.has(type)).map((type) => {
+      const entry = counts.get(type);
+      const reasons = entry.skills === 0
+        ? [...new Set(plan.skipped.filter((skipped) => skipped.type === type).map((skipped) => skipped.reason))]
+        : [];
+      return { ...entry, flag: `--${INSTALL_TYPE_FLAGS[type]}`, ...(reasons.length ? { reasons } : {}) };
+    })
+  };
+}
+
+function plural(count, word) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+export function formatInstallTypes(summary) {
+  const lines = [`${summary.package.id}@${summary.package.version} has these context module types:`];
+  if (summary.types.length === 0) lines.push("  (none)");
+  const rows = summary.types.map((entry) => [
+    entry.type,
+    plural(entry.modules, "module") + (entry.bundled > 0 ? ` (${entry.bundled} bundled)` : ""),
+    entry.skills === 0 ? "no skills" : plural(entry.skills, "skill"),
+    entry.flag + (entry.reasons ? `  (${entry.reasons.join("; ")})` : "")
+  ]);
+  const widths = [0, 1, 2].map((column) => Math.max(...rows.map((row) => row[column].length)));
+  for (const row of rows) {
+    lines.push(`  ${row.slice(0, 3).map((cell, column) => cell.padEnd(widths[column])).join("  ")}  ${row[3]}`);
+  }
+  if (summary.recorded_types) lines.push(`Recorded in ${INSTALL_LOCK_FILE}: ${summary.recorded_types.join(", ")}`);
+  return lines.join("\n");
 }
 
 function harnessDirectories(harnesses) {
@@ -621,12 +1001,19 @@ async function writeSkill(target, files) {
   }
 }
 
-function owners(lock, exceptId) {
+const SEEDSPEC_SKILL_OWNER = "the seedspec skill (seedspec skill install)";
+
+function owners(lock, exceptId, { includeSeedSpecSkill = true } = {}) {
   const owned = new Map();
   for (const [id, entry] of Object.entries(lock.packages)) {
     if (id === exceptId) continue;
     for (const directory of harnessDirectories(entry.harnesses ?? [])) {
       for (const name of Object.keys(entry.skills ?? {})) owned.set(`${directory}/${name}`, id);
+    }
+  }
+  if (includeSeedSpecSkill && lock.seedspec_skill) {
+    for (const directory of harnessDirectories(lock.seedspec_skill.harnesses ?? [])) {
+      owned.set(`${directory}/${SEEDSPEC_SKILL_NAME}`, SEEDSPEC_SKILL_OWNER);
     }
   }
   return owned;
@@ -637,30 +1024,48 @@ function sourceFor(directory, input) {
   return relative === "" ? "." : relative;
 }
 
-async function enabledOptionalPackages(projectDirectory) {
+async function projectState(projectDirectory) {
   const file = path.join(projectDirectory, DEFAULT_PROJECT_FILE);
-  if (!(await pathExists(file))) return [];
-  return (await loadProject(file)).optional_packages;
+  if (!(await pathExists(file))) return { optionalPackages: [], profile: null };
+  const project = await loadProject(file);
+  return { optionalPackages: project.optional_packages, profile: project.profile };
+}
+
+function selectedHarnesses(harnesses, previous) {
+  const selected = harnesses.length > 0
+    ? harnesses
+    : (previous?.harnesses?.length ? previous.harnesses : [...DEFAULT_INSTALL_HARNESSES]);
+  return [...new Set([...(previous?.harnesses ?? []), ...selected])].sort();
+}
+
+async function writeLockFile(file, lock) {
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, `${JSON.stringify(sortKeys(lock), null, 2)}\n`, "utf8");
 }
 
 export async function installPackage(input, {
   directory = process.cwd(),
   harnesses = [],
+  types,
   force = false,
   dryRun = false
 } = {}) {
   if (typeof input !== "string" || input === "-") {
     throw installError("seedspec install requires a package directory or SPEC.md path, not stdin", "INVALID_ARGUMENTS");
   }
+  if (!Array.isArray(types) || types.length === 0) {
+    throw installError(
+      `Name the module types to install (${INSTALL_TYPES.join(", ")}, or all)`,
+      "INSTALL_TYPES_REQUIRED"
+    );
+  }
+  const selectedTypes = normalizeInstallTypes(types);
   const projectDirectory = path.resolve(directory);
   const lock = await readInstallLock(projectDirectory);
   const record = await validatePackage(input);
-  const plan = await planInstall(record, { optionalPackages: await enabledOptionalPackages(projectDirectory) });
+  const plan = await planInstall(record, { ...(await projectState(projectDirectory)), types: selectedTypes });
   const previous = lock.packages[plan.package.id];
-  const selected = harnesses.length > 0
-    ? harnesses
-    : (previous?.harnesses?.length ? previous.harnesses : [...DEFAULT_INSTALL_HARNESSES]);
-  const harnessList = [...new Set([...(previous?.harnesses ?? []), ...selected])].sort();
+  const harnessList = selectedHarnesses(harnesses, previous);
   const directories = harnessDirectories(harnessList);
   const previousSkills = previous?.skills ?? {};
   const changes = plan.skills.map((skill) => ({
@@ -676,7 +1081,7 @@ export async function installPackage(input, {
     }
   }
   const removed = Object.keys(previousSkills).filter((name) => !plan.skills.some((skill) => skill.name === name));
-  changes.push(...removed.map((name) => ({ name, change: "removed" })));
+  changes.push(...removed.map((name) => ({ name, change: "removed", type: previousSkills[name].type })));
 
   const taken = owners(lock, plan.package.id);
   const conflicts = [];
@@ -699,6 +1104,9 @@ export async function installPackage(input, {
     directory: projectDirectory,
     harnesses: harnessList,
     directories,
+    types: plan.types,
+    previous_types: previous ? (previous.types ?? null) : null,
+    legacy_lock: Boolean(previous && !Array.isArray(previous.types)),
     lock: path.join(projectDirectory, INSTALL_LOCK_FILE),
     dry_run: dryRun,
     bundled: plan.bundled,
@@ -726,6 +1134,7 @@ export async function installPackage(input, {
     digest: plan.package.digest,
     source: result.package.source,
     harnesses: harnessList,
+    types: plan.types,
     bundled: plan.bundled,
     skills: Object.fromEntries(plan.skills.map((skill) => [skill.name, {
       module: skill.module,
@@ -736,8 +1145,73 @@ export async function installPackage(input, {
     }])),
     skipped: plan.skipped
   };
-  await mkdir(path.dirname(result.lock), { recursive: true });
-  await writeFile(result.lock, `${JSON.stringify(sortKeys(lock), null, 2)}\n`, "utf8");
+  await writeLockFile(result.lock, lock);
+  return result;
+}
+
+function seedspecSkillFiles(files) {
+  if (!Array.isArray(files) || !files.some((file) => file.relativePath === "SKILL.md")) {
+    throw installError("The seedspec skill files are missing SKILL.md", "INVALID_SKILL");
+  }
+  return [...files]
+    .map(({ relativePath, content, mode }) => ({ relativePath, content: Buffer.from(content), mode: mode ?? 0o644 }))
+    .sort((left, right) => lexicalCompare(left.relativePath, right.relativePath));
+}
+
+export async function installSeedSpecSkill({
+  directory = process.cwd(),
+  harnesses = [],
+  files,
+  version = null,
+  force = false,
+  dryRun = false
+} = {}) {
+  const skillFiles = seedspecSkillFiles(files);
+  const { frontmatter } = splitFrontmatter(
+    skillFiles.find((file) => file.relativePath === "SKILL.md").content.toString("utf8"),
+    "The seedspec skill"
+  );
+  assertSkillFrontmatter(frontmatter ?? {}, "The seedspec skill");
+  if (frontmatter.name !== SEEDSPEC_SKILL_NAME) {
+    throw installError(`The seedspec skill must be named ${SEEDSPEC_SKILL_NAME}`, "INVALID_SKILL");
+  }
+  const projectDirectory = path.resolve(directory);
+  const lock = await readInstallLock(projectDirectory);
+  const previous = lock.seedspec_skill;
+  const harnessList = selectedHarnesses(harnesses, previous);
+  const directories = harnessDirectories(harnessList);
+  const digest = computeFileSetDigest(skillFiles);
+  let change = !previous ? "added" : previous.digest === digest ? "unchanged" : "updated";
+  if (change === "unchanged") {
+    for (const base of directories) {
+      if (await installedDigest(path.join(projectDirectory, base, SEEDSPEC_SKILL_NAME)) !== digest) change = "restored";
+    }
+  }
+  const taken = owners(lock, null, { includeSeedSpecSkill: false });
+  const conflicts = [];
+  for (const base of directories) {
+    const key = `${base}/${SEEDSPEC_SKILL_NAME}`;
+    if (taken.has(key)) conflicts.push(`${key} belongs to ${taken.get(key)}`);
+    else if (!force && !previous && await pathExists(path.join(projectDirectory, base, SEEDSPEC_SKILL_NAME))) {
+      conflicts.push(`${key} already exists and is not recorded in ${INSTALL_LOCK_FILE} (use --force to replace it)`);
+    }
+  }
+  if (conflicts.length > 0) {
+    throw installError("Install would overwrite skills it does not own", "SKILL_EXISTS", conflicts);
+  }
+  const result = {
+    skill: { name: SEEDSPEC_SKILL_NAME, digest, version },
+    directory: projectDirectory,
+    harnesses: harnessList,
+    directories,
+    lock: path.join(projectDirectory, INSTALL_LOCK_FILE),
+    dry_run: dryRun,
+    change
+  };
+  if (dryRun) return result;
+  for (const base of directories) await writeSkill(path.join(projectDirectory, base, SEEDSPEC_SKILL_NAME), skillFiles);
+  lock.seedspec_skill = { version, digest, harnesses: harnessList };
+  await writeLockFile(result.lock, lock);
   return result;
 }
 
@@ -750,43 +1224,96 @@ async function installedDigest(target) {
   }
 }
 
-export async function verifyInstall({ directory = process.cwd() } = {}) {
+async function installedProblems(projectDirectory, harnesses, name, digest) {
+  const problems = [];
+  for (const base of harnessDirectories(harnesses ?? [])) {
+    const target = path.join(projectDirectory, base, name);
+    if (!(await pathExists(target))) {
+      problems.push(`${base}/${name} is missing`);
+      continue;
+    }
+    const installed = await installedDigest(target);
+    if (installed === null) problems.push(`${base}/${name} cannot be read as a skill folder (symbolic link or unreadable file)`);
+    else if (installed !== digest) problems.push(`${base}/${name} was modified: locked ${digest}; now ${installed}`);
+  }
+  return problems;
+}
+
+function selectionProblems(entry, types, plan) {
+  const problems = [];
+  for (const [name, skill] of Object.entries(entry.skills ?? {})) {
+    if (!types.includes(skill.type)) problems.push(`${name} has type ${skill.type}, which is not a recorded type`);
+  }
+  for (const skill of plan.skills) {
+    const locked = entry.skills?.[skill.name];
+    if (!locked) {
+      problems.push(`${skill.name} [${skill.type}] is not installed, but the package produces it for the recorded types (run seedspec install sync)`);
+    } else if (locked.digest !== skill.digest) {
+      problems.push(`${skill.name} no longer matches what the package produces for the recorded types (run seedspec install sync)`);
+    }
+  }
+  for (const name of Object.keys(entry.skills ?? {})) {
+    if (!plan.skills.some((skill) => skill.name === name)) {
+      problems.push(`${name} is recorded, but the package no longer produces it for the recorded types (run seedspec install sync)`);
+    }
+  }
+  return problems;
+}
+
+export async function verifyInstall({ directory = process.cwd(), seedspecSkill = null } = {}) {
   const projectDirectory = path.resolve(directory);
   const lock = await readInstallLock(projectDirectory);
+  const state = await projectState(projectDirectory);
   const packages = [];
   for (const [id, entry] of Object.entries(lock.packages)) {
     const problems = [];
+    const legacy = !Array.isArray(entry.types);
+    const types = legacy ? [...LEGACY_INSTALL_TYPES] : entry.types;
     try {
       const record = await validatePackage(path.resolve(projectDirectory, entry.source));
       if (record.manifest.id !== id) problems.push(`package at ${entry.source} is now ${record.manifest.id}`);
       if (record.digest !== entry.digest) {
         problems.push(`package changed: locked ${entry.digest}; now ${record.digest} (run seedspec install sync)`);
+      } else if (record.manifest.id === id) {
+        problems.push(...selectionProblems(entry, types, await planInstall(record, { ...state, types })));
       }
     } catch (error) {
       problems.push(`package at ${entry.source} no longer validates: ${error.message}`);
     }
-    for (const base of harnessDirectories(entry.harnesses ?? [])) {
-      for (const [name, skill] of Object.entries(entry.skills ?? {})) {
-        const target = path.join(projectDirectory, base, name);
-        if (!(await pathExists(target))) {
-          problems.push(`${base}/${name} is missing`);
-          continue;
-        }
-        const digest = await installedDigest(target);
-        if (digest === null) problems.push(`${base}/${name} cannot be read as a skill folder (symbolic link or unreadable file)`);
-        else if (digest !== skill.digest) problems.push(`${base}/${name} was modified: locked ${skill.digest}; now ${digest}`);
+    for (const [name, skill] of Object.entries(entry.skills ?? {})) {
+      problems.push(...await installedProblems(projectDirectory, entry.harnesses, name, skill.digest));
+    }
+    packages.push({
+      id,
+      version: entry.version,
+      source: entry.source,
+      types,
+      legacy_types: legacy,
+      status: problems.length ? "fail" : "pass",
+      problems
+    });
+  }
+  let skill = null;
+  if (lock.seedspec_skill) {
+    const locked = lock.seedspec_skill;
+    const problems = await installedProblems(projectDirectory, locked.harnesses, SEEDSPEC_SKILL_NAME, locked.digest);
+    if (seedspecSkill?.files) {
+      const shipped = computeFileSetDigest(seedspecSkillFiles(seedspecSkill.files));
+      if (shipped !== locked.digest) {
+        problems.push(`this CLI ships a different seedspec skill (${shipped}); run seedspec install sync`);
       }
     }
-    packages.push({ id, version: entry.version, source: entry.source, status: problems.length ? "fail" : "pass", problems });
+    skill = { version: locked.version ?? null, status: problems.length ? "fail" : "pass", problems };
   }
   return {
-    status: packages.every((entry) => entry.status === "pass") ? "pass" : "fail",
+    status: packages.every((entry) => entry.status === "pass") && (skill?.status ?? "pass") === "pass" ? "pass" : "fail",
     lock: path.join(projectDirectory, INSTALL_LOCK_FILE),
-    packages
+    packages,
+    seedspec_skill: skill
   };
 }
 
-export async function syncInstall({ directory = process.cwd(), dryRun = false } = {}) {
+export async function syncInstall({ directory = process.cwd(), dryRun = false, seedspecSkill = null } = {}) {
   const projectDirectory = path.resolve(directory);
   const lock = await readInstallLock(projectDirectory);
   const results = [];
@@ -794,16 +1321,29 @@ export async function syncInstall({ directory = process.cwd(), dryRun = false } 
     results.push(await installPackage(path.resolve(projectDirectory, entry.source), {
       directory: projectDirectory,
       harnesses: entry.harnesses,
+      types: Array.isArray(entry.types) ? entry.types : [...LEGACY_INSTALL_TYPES],
       dryRun
     }));
   }
-  return { lock: path.join(projectDirectory, INSTALL_LOCK_FILE), dry_run: dryRun, packages: results };
+  let skill = null;
+  if (lock.seedspec_skill && seedspecSkill?.files) {
+    skill = await installSeedSpecSkill({
+      directory: projectDirectory,
+      harnesses: lock.seedspec_skill.harnesses,
+      files: seedspecSkill.files,
+      version: seedspecSkill.version ?? null,
+      dryRun
+    });
+  }
+  return { lock: path.join(projectDirectory, INSTALL_LOCK_FILE), dry_run: dryRun, packages: results, seedspec_skill: skill };
 }
 
 export function formatInstall(result) {
   const lines = [
     `${result.dry_run ? "Would install" : "Installed"} ${result.package.id}@${result.package.version} (${result.package.digest})`,
-    `Harnesses: ${result.harnesses.join(", ")} -> ${result.directories.join(", ")}`
+    `Harnesses: ${result.harnesses.join(", ")} -> ${result.directories.join(", ")}`,
+    `Types: ${result.types.join(", ")}`
+      + (result.legacy_lock ? ` (${INSTALL_LOCK_FILE} recorded no types; these are the types earlier CLIs installed)` : "")
   ];
   for (const skill of result.skills) {
     const change = result.changes.find((entry) => entry.name === skill.name)?.change;
@@ -814,21 +1354,48 @@ export function formatInstall(result) {
   for (const entry of result.changes.filter((change) => change.change === "removed")) {
     lines.push(`  ${entry.name} removed`);
   }
+  const unselected = new Map();
   for (const entry of result.skipped) {
+    if (entry.not_selected) {
+      const group = unselected.get(entry.type) ?? [];
+      group.push(entry.package ? `${entry.package}/${entry.module}` : entry.module);
+      unselected.set(entry.type, group);
+      continue;
+    }
     const subject = entry.module ? `${entry.module} [${entry.type}${entry.package ? ` from ${entry.package}` : ""}]` : `${entry.package} [${entry.type}]`;
     lines.push(`  not installed: ${subject} ${entry.reason}`);
+  }
+  for (const [type, modules] of unselected) {
+    lines.push(`  not selected: ${modules.length} ${type} module${modules.length === 1 ? "" : "s"} (${modules.join(", ")}); add --${INSTALL_TYPE_FLAGS[type]}`);
   }
   for (const warning of result.warnings ?? []) lines.push(`  warning: ${warning}`);
   if (!result.dry_run) lines.push(`Lock: ${result.lock}`);
   return lines.join("\n");
 }
 
+export function formatSeedSpecSkillInstall(result) {
+  const version = result.skill.version ? `CLI ${result.skill.version}, ` : "";
+  const lines = [
+    `${result.dry_run ? "Would install" : "Installed"} the seedspec skill (${version}${result.skill.digest})`,
+    `Harnesses: ${result.harnesses.join(", ")} -> ${result.directories.join(", ")}`,
+    `  ${SEEDSPEC_SKILL_NAME} [seedspec skill] ${result.change}`
+  ];
+  if (!result.dry_run) lines.push(`Lock: ${result.lock}`);
+  return lines.join("\n");
+}
+
 export function formatInstallVerification(report) {
-  if (report.packages.length === 0) return `No packages recorded in ${report.lock}`;
+  if (report.packages.length === 0 && !report.seedspec_skill) return `No packages recorded in ${report.lock}`;
   const lines = [];
   for (const entry of report.packages) {
     lines.push(`${entry.status.toUpperCase()} ${entry.id}@${entry.version} (${entry.source})`);
+    lines.push(`  types: ${entry.types.join(", ")}${entry.legacy_types ? " (not recorded; the types earlier CLIs installed)" : ""}`);
     for (const problem of entry.problems) lines.push(`  - ${problem}`);
+  }
+  if (report.seedspec_skill) {
+    const skill = report.seedspec_skill;
+    lines.push(`${skill.status.toUpperCase()} seedspec skill${skill.version ? ` (CLI ${skill.version})` : ""}`);
+    for (const problem of skill.problems) lines.push(`  - ${problem}`);
   }
   lines.push(`Install verification: ${report.status}`);
   return lines.join("\n");

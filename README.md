@@ -79,8 +79,8 @@ npx @seedspec/cli check ./package
 npx @seedspec/cli preview ./package
 npx @seedspec/cli project ./package
 npx @seedspec/cli lock ./package
-npx @seedspec/cli skill
-npx @seedspec/cli install ./package --harness claude-code
+npx @seedspec/cli skill install
+npx @seedspec/cli install ./package --skills --behaviors --harness claude-code
 npx @seedspec/cli conformance
 ```
 

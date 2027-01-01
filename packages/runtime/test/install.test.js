@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { planInstall } from "../src/index.js";
+import { normalizeInstallTypes, planInstall } from "../src/index.js";
 
 const table = [
   "<!-- generated:start (do not edit: regenerate from tokens/*.tokens.json) -->",
@@ -234,4 +234,113 @@ test("invalid optional skill fields are dropped, not fatal", async (t) => {
   const [skill] = (await planInstall(record)).skills;
   assert.equal(skill.name, "loud");
   assert.ok(skill.notes.includes("compatibility dropped: it must be 1-500 characters"));
+});
+
+test("evaluation modules become a skill listing the checks and what the bridge cannot do", async (t) => {
+  const record = await packageRecord(t, [{
+    id: "acceptance",
+    type: "evaluation",
+    description: "Checks page counts.",
+    path: "context-modules/acceptance/EVAL.md",
+    applies_to: { success_criteria: ["four-pages"] }
+  }], {
+    "context-modules/acceptance/EVAL.md": "---\nformat: dev.seedspec.evaluation/0.2\nname: acceptance\n"
+      + "description: Runs the generator and checks page counts.\nchecks:\n  - id: page-count\n    criterion: four-pages\n"
+      + "    kind: command\n    description: studio.pdf has 4 pages.\n    run: { argv: [node, checks/count.mjs, studio.pdf, \"4\"], timeout_seconds: 30 }\n"
+      + "---\n# Acceptance\n\nRun on a read-only copy.\n",
+    "context-modules/acceptance/checks/count.mjs": "process.exit(0);\n"
+  });
+  assert.deepEqual((await planInstall(record)).skills, []);
+  const plan = await planInstall(record, { types: ["evaluation"] });
+  const [skill] = plan.skills;
+  assert.equal(skill.name, "acceptance");
+  assert.deepEqual(skill.files.map((file) => file.relativePath), ["SKILL.md", "checks/count.mjs"]);
+  const markdown = skill.files[0].content.toString("utf8");
+  assert.match(markdown, /^---\nname: acceptance\ndescription: Runs the generator and checks page counts\. Open to see how the delivered work will be judged/u);
+  assert.match(markdown, /seedspec-type: evaluation/u);
+  assert.match(markdown, /# Acceptance \(evaluation\)/u);
+  assert.match(markdown, /\*\*What this skill cannot do\.\*\* An evaluation is meant to be run by someone other than the builder/u);
+  assert.match(markdown, /\*\*Success criteria:\*\* `four-pages`/u);
+  assert.match(markdown, /- `page-count` \(criterion `four-pages`\): studio\.pdf has 4 pages\.\n {2}command, timeout 30 s: `\["node","checks\/count\.mjs","studio\.pdf","4"\]`/u);
+  assert.match(markdown, /## From the module\n\nRun on a read-only copy\./u);
+  assert.deepEqual(plan.warnings, ["acceptance is an evaluation: the bridge cannot run it independently, so its checks are only words to the builder"]);
+});
+
+test("policy modules become a session-rules skill that states enforcement it cannot apply", async (t) => {
+  const record = await packageRecord(t, [{
+    id: "workspace-rules",
+    type: "policy",
+    description: "Keep the list.",
+    inline: "---\nformat: dev.seedspec.policy/0.3\nname: workspace-rules\ndescription: Keep the list offline.\n"
+      + "on_conflict: Stop and ask.\nrules:\n  - id: keep-list\n    strength: must\n    rule: Do not change studio.csv.\n"
+      + "    enforce: { protect: [studio.csv] }\n  - id: no-curl\n    strength: should\n    rule: Do not call curl.\n"
+      + "    enforce: { deny_exec: [{ regex: curl, label: network tool }] }\n  - id: tidy\n    strength: may\n    rule: Keep names short.\n"
+      + "---\n# Workspace rules\n\nFor the whole session.\n"
+  }], {});
+  const [skill] = (await planInstall(record, { types: ["policies"] })).skills;
+  const markdown = skill.files[0].content.toString("utf8");
+  assert.match(markdown, /description: "Keep the list offline\. Rules for the whole session: read before starting any work in this project\."/u);
+  assert.match(markdown, /\*\*What this skill cannot do\.\*\* A skill is read on demand, so these rules are not always-on context, and nothing here enforces them\./u);
+  assert.match(markdown, /\*\*On conflict:\*\* Stop and ask\./u);
+  assert.match(markdown, /- \*\*must\*\* `keep-list`: Do not change studio\.csv\. Enforcement the package asks for, not applied by this skill: protect `studio\.csv`\./u);
+  assert.match(markdown, /- \*\*should\*\* `no-curl`: Do not call curl\. Enforcement the package asks for, not applied by this skill: deny commands matching network tool \(advisory\)\./u);
+  assert.match(markdown, /- \*\*may\*\* `tidy`: Keep names short\.\n/u);
+});
+
+test("implementation profiles install only the selected root profile", async (t) => {
+  const profiles = [
+    { id: "node-cli", type: "implementation-profile", description: "Node CLI.", inline: "# Node CLI\n\nOne script.\n" },
+    { id: "python-cli", type: "implementation-profile", description: "Python CLI.", inline: "# Python CLI\n" }
+  ];
+  const owner = await packageRecord(t, profiles, {});
+  const vendor = await packageRecord(t, [
+    { id: "vendor-profile", type: "implementation-profile", description: "Vendor.", inline: "# Vendor\n" }
+  ], {});
+  vendor.manifest.id = "kit";
+  owner.bundledPackages = [{ declaration: { id: "kit" }, record: vendor }];
+
+  const none = await planInstall(owner, { types: ["implementation-profile"] });
+  assert.deepEqual(none.skills, []);
+  assert.deepEqual(none.skipped.map(({ module, reason }) => [module, reason]), [
+    ["node-cli", "no implementation profile is selected in .seedspec/project.yaml"],
+    ["python-cli", "no implementation profile is selected in .seedspec/project.yaml"],
+    ["vendor-profile", "a bundled package's implementation profile is not selected by project state"]
+  ]);
+  const selected = await planInstall(owner, { types: ["implementation-profile"], profile: "node-cli" });
+  assert.deepEqual(selected.skills.map(({ name }) => name), ["node-cli"]);
+  assert.match(selected.skipped[0].reason, /^not the selected implementation profile \(node-cli is selected/u);
+  const markdown = selected.skills[0].files[0].content.toString("utf8");
+  assert.match(markdown, /# Node CLI \(implementation profile\)/u);
+  assert.match(markdown, /Only the selected profile is installed; the package's other profiles are not\./u);
+  assert.match(markdown, /## From the module\n\nOne script\./u);
+});
+
+test("owner overrides still skip vendor modules when intent is not selected", async (t) => {
+  const owner = await packageRecord(t, [{
+    id: "decisions",
+    type: "intent",
+    description: "Owner decisions.",
+    inline: "---\nname: decisions\ndescription: Owner decisions.\nformat: dev.seedspec.intent/0.2\noverrides:\n"
+      + "  - module: print-kit/bleed\n    reason: Cut by hand.\n---\n# Decisions\n\n- Cut by hand.\n"
+  }], {});
+  const vendor = await packageRecord(t, [
+    { id: "bleed", type: "behavior", description: "Keep a bleed.", inline: "# Bleed\n\n## Outcome\n\n- 3 mm.\n\n## Recovery\n\nAdd it.\n" },
+    { id: "trim", type: "behavior", description: "Trim marks.", inline: "# Trim\n\n## Outcome\n\n- Marks.\n\n## Recovery\n\nAdd them.\n" }
+  ], {});
+  vendor.manifest.id = "print-kit";
+  vendor.manifest.name = "Print kit";
+  owner.bundledPackages = [{ declaration: { id: "print-kit" }, record: vendor }];
+  const plan = await planInstall(owner, { types: ["behavior"] });
+  assert.deepEqual(plan.skills.map(({ name }) => name), ["print-kit-trim"]);
+  assert.equal(plan.skipped.find(({ module }) => module === "bleed").overridden, true);
+  assert.equal(plan.skipped.find(({ module }) => module === "decisions").not_selected, true);
+  assert.match(plan.skills[0].files[0].content.toString("utf8"), /The owner's request, SPEC\.md, and modules take precedence over it\./u);
+  assert.ok(plan.warnings.includes("skills from bundled packages are installed without the owner's decisions; add --intent so they take precedence"));
+});
+
+test("install type words are a fixed set", () => {
+  assert.deepEqual(normalizeInstallTypes(["skills", "Behavior", "profile", "policies"]),
+    ["behavior", "implementation-profile", "policy", "skill"]);
+  assert.equal(normalizeInstallTypes(["all"]).length, 8);
+  assert.throws(() => normalizeInstallTypes(["checks"]), { code: "UNKNOWN_INSTALL_TYPE" });
 });
