@@ -143,3 +143,12 @@ in its `context_modules` entry and `format: dev.seedspec.intent/0.2` in its
 frontmatter; otherwise remove the key. Packages that target `"0.5"` are
 unaffected. A package that bundles a byte-identical copy of a 0.6.0 or 0.6.1
 built-in schema still validates.
+
+### 0.6.3
+
+0.6.3 changes tooling only and needs no migration. `validate`, `check`, and
+`inspect` report binary files, executables, and archives as warnings; they
+never change validity or the `check` status, and packages may include them.
+`seedspec modules sync` proposes `context_modules` entries for undeclared
+module entrypoints. A package that bundles a byte-identical copy of a 0.6.0,
+0.6.1, or 0.6.2 built-in schema still validates.

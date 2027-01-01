@@ -1,4 +1,4 @@
-suite_version: "0.6.2"
+suite_version: "0.6.3"
 protocol_version: "0.6"
 
 cases:
@@ -444,6 +444,13 @@ cases:
     description: A package may bundle a byte-identical copy of a built-in format schema from the 0.6.1 exact release.
     operation: validate
     package: fixtures/builtin-format-copy-0.6.1
+    expect:
+      result: pass
+
+  - id: validate-0-6-2-builtin-format-copy
+    description: A package may bundle a byte-identical copy of a built-in format schema from the 0.6.2 exact release.
+    operation: validate
+    package: fixtures/builtin-format-copy-0.6.2
     expect:
       result: pass
 

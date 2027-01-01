@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://seedspec.dev/releases/0.6.2/schemas/seedspec.schema.json",
+  "$id": "https://seedspec.dev/releases/0.6.3/schemas/seedspec.schema.json",
   "title": "SeedSpec Protocol 0.6 package manifest",
   "type": "object",
   "additionalProperties": false,
