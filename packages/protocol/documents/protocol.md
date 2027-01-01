@@ -678,8 +678,9 @@ schema and applies these rules:
   `environment` `files[].path`, and `dependency` `files[]` is a file, a
   `fixture` `directory` is a directory, and a `connection` `server` that is
   not an HTTPS URL is a JSON file. An inline module that names such a path is
-  invalid, because it has no module root. An `environment` `image` is the `id`
-  of an entry in the package's `linked_files`. Validation does not parse the
+  invalid, because it has no module root. An `environment` `image` and a
+  `dependency` `suggested[].linked_file` are each the `id` of an entry in the
+  package's `linked_files`. Validation does not parse the
   files against their own standards and never fetches a URL.
 
 Content that fails these rules is invalid, except that an Agent Skill with a
@@ -824,12 +825,26 @@ image: dev-image
 A dependency module says which libraries and packages the code is meant to use,
 for one ecosystem: `ecosystem` (such as `npm`, `rubygems`, `pypi`, `crates`, or
 `go`), `manager` (such as `pnpm`, `bun`, `npm`, `yarn`, `bundler`, `uv`, `pip`,
-`cargo`, or `go`), `suggested` entries with a `name` and an optional version or
-range in the ecosystem's syntax, and `files`: manifests and lock files beside
-the module, such as `package.json`, `pnpm-lock.yaml`, `bun.lock`,
-`Gemfile.lock`, `pyproject.toml`, `uv.lock`, `requirements.txt`, `Cargo.lock`,
-`go.mod`, or `go.sum`. Everything in it is a suggestion: an implementing agent
-in another language or stack imitates the choices rather than installing them.
+`cargo`, or `go`), `suggested` entries with a `name`, an optional version or
+range in the ecosystem's syntax, and an optional `linked_file`, and `files`:
+manifests and lock files beside the module, such as `package.json`,
+`pnpm-lock.yaml`, `bun.lock`, `Gemfile.lock`, `pyproject.toml`, `uv.lock`,
+`requirements.txt`, `Cargo.lock`, `go.mod`, or `go.sum`. Everything in it is a
+suggestion: an implementing agent in another language or stack imitates the
+choices rather than installing them.
+
+A `suggested` entry's `linked_file` is the `id` of a `linked_files` entry that
+holds the exact bytes realizing the suggestion, such as the Wasm build an npm
+package loads. The entry still names a suggestion; the reference says which
+bytes the author's realization used, pinned by digest. Validation checks that
+the id exists (`MODULE_FORMAT_INVALID`), as for an environment `image`, and
+never fetches the file.
+
+```yaml
+suggested:
+  - { name: "@example/card-engine", version: "1.4.2", linked_file: card-engine-wasm }
+  - { name: react, version: "^19.0.0" }
+```
 
 The choice of package manager belongs in a dependency module's `manager`. An
 environment module may also list that manager under `needs.toolchains`, with a

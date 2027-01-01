@@ -505,11 +505,16 @@ async function checkModuleMaterial(entry, moduleRoot, frontmatter, manifest, err
       }
     }
   }
-  if (entry.id === "dev.seedspec.environment" && frontmatter.image !== undefined) {
-    const linked = new Set((manifest.linked_files ?? []).map(({ id }) => id));
-    if (!linked.has(frontmatter.image)) {
-      errors.push(`image: ${frontmatter.image} is not an id in the package's linked_files`);
-    }
+  const linked = new Set((manifest.linked_files ?? []).map(({ id }) => id));
+  if (entry.id === "dev.seedspec.environment" && frontmatter.image !== undefined && !linked.has(frontmatter.image)) {
+    errors.push(`image: ${frontmatter.image} is not an id in the package's linked_files`);
+  }
+  if (entry.id === "dev.seedspec.dependency") {
+    (frontmatter.suggested ?? []).forEach(({ linked_file: id }, index) => {
+      if (id !== undefined && !linked.has(id)) {
+        errors.push(`suggested[${index}].linked_file: ${id} is not an id in the package's linked_files`);
+      }
+    });
   }
 }
 

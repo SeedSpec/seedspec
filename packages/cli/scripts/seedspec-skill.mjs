@@ -146,10 +146,13 @@ const TYPES = {
   dependency: {
     line: "the libraries, packages, and package manager the code is meant to use, for one ecosystem.",
     expect: "Markdown naming an ecosystem (npm, PyPI, crates, gems, Go), a suggested package manager, and suggested "
-      + "packages with versions in the ecosystem's syntax, often with manifests and lock files beside it. "
+      + "packages with versions in the ecosystem's syntax, sometimes with a suggestion pinned to a linked file by digest, often "
+      + "with manifests and lock files beside it. "
       + "Everything in it is a suggestion.",
     uses: [
       "In the same ecosystem, start from these packages, versions, and lock files, with the suggested manager.",
+      "When a suggestion names a linked file, those are the exact bytes the author used (such as a Wasm build): "
+        + "check the file's size and digest before using it, and get authorization before running it.",
       "In another language or stack, pick equivalents that do the same jobs rather than installing these.",
       "An environment module may also list the manager as a tool to install; both are fine."
     ]

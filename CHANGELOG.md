@@ -70,6 +70,11 @@ site sync. Everything here can still change.
   `linked_files[].license` already accepted `NOASSERTION` and expressions
   such as `MIT AND Apache-2.0`; its description now says so.
 
+- A `dev.seedspec.dependency/0.1` `suggested` entry may carry `linked_file`,
+  the id of the root `linked_files` entry holding the exact bytes that realize
+  it (such as an npm package's Wasm build). Validation checks the id as it
+  checks an environment `image` (`MODULE_FORMAT_INVALID`).
+
 ### Dot paths in module roots
 
 - A module root may hold dot paths, such as
@@ -124,13 +129,13 @@ site sync. Everything here can still change.
 
 ### Conformance
 
-- Add 43 cases: the five new formats (one valid package, eight invalid), file
+- Add 45 cases: the five new formats (one valid package, eight invalid), file
   name hints and the mismatch warning, no hint for host or unknown types, a
   type typo with a built-in format, the required `SKILL.md`, host and unknown
   types, behavior names as hints and `0.3` refused under 0.7, five dot-path
-  cases, three `needs.host` cases, seven `linked_files` cases, mixed
-  families, a 0.7 package with a 0.6.3 schema copy, and eight cases that 0.6
-  packages keep 0.6 rules.
+  cases, three `needs.host` cases, two dependency `linked_file` cases, seven
+  `linked_files` cases, mixed families, a 0.7 package with a 0.6.3 schema
+  copy, and eight cases that 0.6 packages keep 0.6 rules.
 - `reject-design-entrypoint` now targets `"0.6"`, the family whose rule it
   tests.
 ## 0.6.4 — Unreleased

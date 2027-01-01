@@ -681,6 +681,23 @@ cases:
       result: fail
       code: MODULE_FORMAT_INVALID
 
+  - id: validate-dependency-linked-file
+    description: A suggested package may name the linked_files entry holding the exact bytes that realize it.
+    operation: validate
+    package: fixtures/dependency-linked-file-0.7
+    expect:
+      result: pass
+      warnings: []
+      info: []
+
+  - id: reject-dependency-unknown-linked-file
+    description: A suggested package's linked_file must be an id in root linked_files.
+    operation: validate
+    package: fixtures/invalid-dependency-linked-file-0.7
+    expect:
+      result: fail
+      code: MODULE_FORMAT_INVALID
+
   - id: reject-linked-file-duplicate-id
     description: Linked file ids are unique.
     operation: validate

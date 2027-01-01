@@ -60,6 +60,13 @@
             "minLength": 1,
             "maxLength": 100,
             "description": "Version or range in the ecosystem's own syntax."
+          },
+          "linked_file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$",
+            "description": "id of an entry in the package's root linked_files holding the exact bytes that realize this suggestion, such as the Wasm build an npm package loads. The entry still names a suggestion. Validation checks that the id exists; it never fetches the file."
           }
         }
       }

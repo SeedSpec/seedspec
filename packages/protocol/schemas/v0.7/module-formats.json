@@ -387,7 +387,7 @@
         "dependency"
       ],
       "schema": "https://seedspec.dev/releases/0.7.0/schemas/module-dependency.schema.json",
-      "schema_digest": "sha256:c637c945e58d6d27faa976aedffbf27b55dee625e89edf9d6c17d6e3c4522e13",
+      "schema_digest": "sha256:e6c5423cf1e7b2adb939537c93d404259eb487af31fd7df90788746e38e5089c",
       "format_key": true,
       "invalid_policy": "read-only"
     }
